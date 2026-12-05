@@ -559,35 +559,50 @@ def run_publish(args, cwd):
         if to_push:
             step(f"push {len(to_push)} branch(es), fast-forward only", ["git", "push", "--atomic", remote,
                  *[f"refs/slice-publish/{b}:refs/heads/{b}" for b in to_push]])
-        numbers = []
+        repo = step("read the repository name", [gh, "repo", "view", "--json", "nameWithOwner",
+                    "--jq", ".nameWithOwner"], readonly=True).strip()
+
+        def read_stacks(numbers):
+            found, problems = set(), []
+            for position, number in enumerate(numbers, 1):
+                got = json.loads(step(f"check PR #{number}", [gh, "api", f"repos/{repo}/pulls/{number}"],
+                                      readonly=True))
+                stack = got.get("stack") or {}
+                found.add(stack.get("number"))
+                if stack.get("position") != position:
+                    problems.append(f"PR #{number} is at stack position {stack.get('position')}, "
+                                    f"expected {position}")
+            if len(found) != 1 or None in found:
+                problems.append(f"the PRs are not in one stack: {sorted(map(str, found))}")
+            return found, problems
+
+        numbers, opened = [], False
         for i, s in enumerate(slices):
             below = base if i == 0 else slices[i - 1]["branch"]
             listed = step(f"find an open PR for {s['branch']}", [gh, "pr", "list", "--head", s["branch"],
-                          "--state", "open", "--json", "number"], readonly=True)
-            existing = json.loads(listed)[0]["number"] if listed.strip() not in ("", "[]") else None
-            if existing:
-                step(f"retitle PR #{existing}", [gh, "pr", "edit", str(existing), "--base", below,
+                          "--state", "open", "--json", "number,baseRefName"], readonly=True)
+            found = json.loads(listed) if listed.strip() not in ("", "[]") else []
+            if found:
+                existing = found[0]["number"]
+                # A PR inside a GitHub stack refuses a base change, even to the same base.
+                rebase = ["--base", below] if found[0].get("baseRefName") != below else []
+                step(f"retitle PR #{existing}", [gh, "pr", "edit", str(existing), *rebase,
                      "--title", s["title"], "--body-file", s["body_file"]])
                 numbers.append(str(existing))
             else:
+                opened = True
                 url = step(f"open a draft PR for {s['branch']}", [gh, "pr", "create", "--draft", "--base", below,
                            "--head", s["branch"], "--title", s["title"], "--body-file", s["body_file"]])
                 numbers.append(url.strip().rstrip("/").rsplit("/", 1)[-1] if url else f"<PR {i + 1}>")
-        step("link the PRs into one stack", [gh, "stack", "link", "--base", base, *numbers])
+        already_stacked = not opened and not read_stacks(numbers)[1]
+        if already_stacked:
+            print("- the PRs already form one stack in this order; not linking again")
+        else:
+            step("link the PRs into one stack", [gh, "stack", "link", "--base", base, *numbers])
         if args.dry_run:
             print("Dry run: nothing was fetched, pushed or opened.")
             return []
-        repo = step("read the repository name", [gh, "repo", "view", "--json", "nameWithOwner",
-                    "--jq", ".nameWithOwner"]).strip()
-        stacks = set()
-        for position, number in enumerate(numbers, 1):
-            got = json.loads(step(f"check PR #{number}", [gh, "api", f"repos/{repo}/pulls/{number}"]))
-            stack = got.get("stack") or {}
-            stacks.add(stack.get("number"))
-            if stack.get("position") != position:
-                errors.append(f"PR #{number} is at stack position {stack.get('position')}, expected {position}")
-        if len(stacks) != 1 or None in stacks:
-            errors.append(f"the PRs are not in one stack: {sorted(map(str, stacks))}")
+        stacks, errors = read_stacks(numbers)
         if errors:
             return errors
         print(f"Stack #{stacks.pop()}: " + " ".join(f"#{n}" for n in numbers))
@@ -1000,7 +1015,10 @@ creates = [l for l in open({log_path!r}).read().splitlines() if l.startswith("pr
 if a[:2] == ["pr", "list"]:
     b = a[a.index("--head") + 1]
     found = [100 + i for i, l in enumerate(creates, 1) if f"--head {{b}} " in l + " "]
-    print(json.dumps([{{"number": found[0], "state": "OPEN", "isDraft": True}}] if found else []))
+    base = [l.split("--base ")[1].split()[0] for l in creates if f"--head {{b}} " in l + " "]
+    print(json.dumps([{{"number": found[0], "state": "OPEN", "isDraft": True, "baseRefName": base[0]}}] if found else []))
+elif a[:2] == ["pr", "edit"] and "--base" in a and "stack link" in open({log_path!r}).read():
+    sys.exit("GraphQL: Cannot change the base branch because the pull request is part of a stack.")
 elif a[:2] == ["pr", "create"]: print(f"https://example.test/o/r/pull/{{100 + len(creates)}}")
 elif a[:2] == ["pr", "checks"]:
     print(json.dumps([{{"name": "tsc", "bucket": "pass"}}, {{"name": "lint", "bucket": "fail" if a[2] == "102" else "pass"}}]))
@@ -1043,7 +1061,8 @@ elif a[:1] == ["api"]:
     code, text = run(dev, "publish", "--manifest", manifest)
     calls = open(log_path).read()
     case("publish after restack fast-forwards the branches and retitles the open PRs",
-         code == 0 and "pr edit 101" in calls and "pr edit 102" in calls
+         code == 0 and "pr edit 101 --title" in calls and "pr edit 102 --title" in calls
+         and "not linking again" in text and calls.count("stack link") == 1
          and git("ls-remote", "--heads", remote, "S-2-b").stdout.split()[0] == out("rev-parse", "S-2-b", cwd=src).strip()
          and "behind the published one" in text, text + calls)
 

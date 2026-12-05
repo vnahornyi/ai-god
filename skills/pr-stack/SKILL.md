@@ -31,7 +31,9 @@ implementation (STRONG_GENERAL); running the slicer is mechanical.
 When the developer names a PR or branch to stack, run steps 1–6 without stopping, then stop once.
 
 1. **Read.** `gh pr view <n> --json baseRefName,headRefName,title,body`; fetch both branches. The
-   PR's base is the stack's base; the change is the diff from their merge base. When the branch lags
+   PR's base is the stack's base; the change is the diff from their merge base. Rebuild and build on
+   that merge base, so every slice's diff on GitHub is only its own; the manifest's `base` stays the
+   branch name. When the branch lags
    the base so far that its diff carries other work, stop: merging the base in is the developer's
    commit.
 2. **Map.** Draft the Slice map by §1 and §2 from that diff and its imports: every changed code file
@@ -46,7 +48,12 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
    Every answer is fixed in the map or rejected with the reason before step 3. One model drafting
    and checking its own grouping joins changes that only touch the same files.
 3. **Rebuild** in a scratch clone (`git clone --local --no-checkout <repo> <scratch dir>`), on a branch
-   at the base, after the project's setup (dependencies, compiled generated files):
+   at the base, after the project's setup (dependencies, compiled generated files). The clone has
+   only the repository's local branches: fetch the PR head into it first (`git fetch <repo>
+   +refs/remotes/origin/<head>:refs/remotes/pr/<n>`). When the base is not what the developer's
+   checkout holds, `--setup` installs the base's own dependencies from its lockfile; copied ones fail
+   `--verify` on the base itself. Keep the PR's author as the commits' author (`GIT_AUTHOR_NAME`,
+   `GIT_AUTHOR_EMAIL` from its commits) when the code is someone else's:
    `slice rebuild --map <map> --source origin/<head> --after-each '<project hook>'`. It fails unless
    the result equals the PR.
 4. **Build and verify** there: `slice build` as in §5. A failure is a slicing defect: fix the map and
