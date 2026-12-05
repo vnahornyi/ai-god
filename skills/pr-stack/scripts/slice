@@ -1,0 +1,714 @@
+#!/usr/bin/env python3
+"""Slicer: turn a branch of slice-tagged commits into a stack of branches, each merge-safe alone.
+
+  slice check --base REF [--head REF] [--contract-from N] [--allow-destructive]
+  slice build --base REF --prefix NAME [--head REF] [--sep /] [--verify CMD] [--setup CMD]
+              [--contract-from N] [--allow-destructive] [--dry-run]
+  slice rebuild --map FILE --source REF [--after-each CMD]
+  slice publish --manifest FILE [--dry-run]        (the developer runs this, never the agent)
+  slice preview --manifest FILE                    (= publish --dry-run; safe for the agent)
+  slice --self-test
+
+Every commit in base..head carries exactly one trailer `Slice: <n>-<slug>` (pr-stack → Commits).
+`check` is read-only: trailers, linear history, per-slice size, and destructive changes (deleted or
+renamed files, removed exported symbols) in a slice below the contract slices. `--contract-from N`
+names the first slice allowed to delete; the default is the last slice.
+
+`build` never touches the current checkout and never pushes. In a temporary detached worktree it
+runs `--setup` once and `--verify` on the base (a failure there is a setup gap, not a slice defect),
+cherry-picks each slice's commits on top of the slice below, runs `--verify` at every slice tip
+(cwd = the worktree), checks that the top tree equals the head tree, and only when
+everything passes creates the branches `<prefix><sep><n>-<slug>`. It refuses existing branch names.
+
+`rebuild` turns a finished branch with no trailers into slice-tagged commits on the current branch
+(clean, cut from the stack's base). The map file holds one header line per slice, `<n>|<slug>|<commit
+subject>`, followed by that slice's paths, one per line; `-<path>` deletes the path. For each slice
+it takes the paths from `--source`, runs `--after-each` (cwd = repository root, env SLICE_N,
+SLICE_SLUG, SLICE_LAST, SLICE_SOURCE) to regenerate derived files such as i18n catalogues, stages the
+mapped paths and every tracked file the command changed, and commits with the `Slice:` trailer. It
+fails when a path is mapped twice, and at the end when the tree differs from `--source`.
+
+`publish` is the one command the developer runs at the end. The manifest (JSON) names `source` (the
+clone holding the built branches), `remote`, `base` and `slices` — each `{branch, title, body_file}`,
+bottom first. In the current repository it fetches the branches from `source` (refusing to move an
+existing local branch), pushes them atomically (skipping ones already on the remote at the same
+commit, refusing any that differ), opens a draft PR per slice based on the branch below — or retitles
+the open PR of that branch — with the given title and body, links the PRs into one GitHub stack with
+`gh stack link`, and checks through the API that every PR sits in that stack in order. Nothing is
+forced. `--dry-run` validates and prints the steps. SLICE_GH overrides the `gh` binary (tests).
+
+Exit codes: 0 ok · 1 a check failed · 2 usage error.
+"""
+import argparse
+import collections
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+SLICE = re.compile(r"^(\d+)-([a-z0-9][a-z0-9-]*)$")
+EXPORT = re.compile(r"^\s*export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?"
+                    r"(?:const|let|var|function\*?|class|type|interface|enum)\s+([A-Za-z_$][\w$]*)")
+EXPORT_LIST = re.compile(r"^\s*export\s*(?:type\s*)?\{([^}]*)\}")
+CODE = re.compile(r"\.(?:[cm]?[jt]sx?|json)$")
+
+
+class Fail(Exception):
+    pass
+
+
+def git(*args, cwd=None, check=True):
+    p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if check and p.returncode != 0:
+        raise Fail(f"git {' '.join(args)}: {p.stderr.strip() or p.stdout.strip()}")
+    return p
+
+
+def out(*args, cwd=None):
+    return git(*args, cwd=cwd).stdout
+
+
+def exported_names(line):
+    m = EXPORT.match(line)
+    if m:
+        return {m.group(1)}
+    m = EXPORT_LIST.match(line)
+    if m:
+        return {part.split(" as ")[-1].strip() for part in m.group(1).split(",") if part.strip()}
+    return set()
+
+
+def read_commits(base, head, cwd):
+    merges = out("rev-list", "--merges", f"{base}..{head}", cwd=cwd).split()
+    errors = [f"merge commit {m[:10]} in {base}..{head}: the slicer needs linear history" for m in merges]
+    commits = []
+    for sha in out("rev-list", "--reverse", "--topo-order", f"{base}..{head}", cwd=cwd).split():
+        subject = out("log", "-1", "--format=%s", sha, cwd=cwd).strip()
+        raw = out("log", "-1", "--format=%(trailers:key=Slice,valueonly,separator=%x1f)", sha, cwd=cwd).strip()
+        values = [v.strip() for v in raw.split("\x1f") if v.strip()]
+        if len(values) != 1:
+            errors.append(f"{sha[:10]} \"{subject}\": needs exactly one `Slice: <n>-<slug>` trailer, has {len(values)}")
+            continue
+        m = SLICE.match(values[0])
+        if not m:
+            errors.append(f"{sha[:10]} \"{subject}\": `Slice: {values[0]}` is not <n>-<slug> (lowercase)")
+            continue
+        commits.append({"sha": sha, "subject": subject, "n": int(m.group(1)), "slug": m.group(2)})
+    return commits, errors
+
+
+def group(commits):
+    slices = collections.OrderedDict()
+    errors = []
+    for c in sorted(commits, key=lambda c: c["n"]):
+        s = slices.setdefault(c["n"], {"n": c["n"], "slug": c["slug"], "commits": []})
+        if s["slug"] != c["slug"]:
+            errors.append(f"slice {c['n']} has two names: {s['slug']} and {c['slug']} ({c['sha'][:10]})")
+        s["commits"].append(c)
+    return slices, errors
+
+
+def analyse(slice_, cwd):
+    files, added, removed = set(), 0, 0
+    deleted, renamed, dropped, exports_out, exports_in = [], [], [], set(), set()
+    for c in slice_["commits"]:
+        for line in out("show", "--numstat", "--format=", "-M", c["sha"], cwd=cwd).splitlines():
+            a, r, path = line.split("\t", 2)
+            files.add(path)
+            added += int(a) if a.isdigit() else 0
+            removed += int(r) if r.isdigit() else 0
+        for line in out("show", "--name-status", "--format=", "-M", c["sha"], cwd=cwd).splitlines():
+            parts = line.split("\t")
+            if parts[0].startswith("D"):
+                (deleted if CODE.search(parts[1]) else dropped).append(parts[1])
+            elif parts[0].startswith("R") and CODE.search(parts[1]):
+                renamed.append(f"{parts[1]} -> {parts[2]}")
+        current = ""
+        for line in out("show", "-U0", "--format=", c["sha"], cwd=cwd).splitlines():
+            if line.startswith("diff --git "):
+                current = line.rsplit(" b/", 1)[-1]
+            if not CODE.search(current):
+                continue
+            if line.startswith("-") and not line.startswith("---"):
+                exports_out |= exported_names(line[1:])
+            elif line.startswith("+") and not line.startswith("+++"):
+                exports_in |= exported_names(line[1:])
+    slice_.update(files=sorted(files), added=added, removed=removed, deleted=deleted, renamed=renamed,
+                  dropped=dropped,
+                  removed_exports=sorted(exports_out - exports_in))
+    destructive = [f"deletes {p}" for p in deleted] + [f"renames {p}" for p in renamed]
+    destructive += [f"removes export {n}" for n in slice_["removed_exports"]]
+    slice_["destructive"] = destructive
+
+
+def run_check(args, cwd):
+    commits, errors = read_commits(args.base, args.head, cwd)
+    if not commits and not errors:
+        raise Fail(f"no commits in {args.base}..{args.head}")
+    slices, group_errors = group(commits)
+    errors += group_errors
+    contract_from = args.contract_from if args.contract_from is not None else (max(slices) if slices else 0)
+    for s in slices.values():
+        analyse(s, cwd)
+        if s["n"] < contract_from and s["destructive"] and not args.allow_destructive:
+            errors += [f"slice {s['n']}-{s['slug']} {d}: destructive change below the contract slices "
+                       f"(first is {contract_from}); move it up, or rerun with --allow-destructive after "
+                       f"the developer agreed" for d in s["destructive"]]
+    print(f"Slices in {args.base}..{args.head} (contract slices from {contract_from}):")
+    for s in slices.values():
+        order = [c["sha"][:7] for c in s["commits"]]
+        print(f"  {s['n']}-{s['slug']}: {len(s['commits'])} commit(s) {' '.join(order)} · "
+              f"{len(s['files'])} file(s) · +{s['added']} -{s['removed']}")
+        for d in s["destructive"]:
+            print(f"      destructive: {d}")
+        for d in s["dropped"]:
+            print(f"      deletes non-code file (not destructive): {d}")
+    return slices, errors
+
+
+def branch_names(args, slices, cwd):
+    names = {n: f"{args.prefix}{args.sep}{n}-{s['slug']}" for n, s in slices.items()}
+    errors = []
+    for name in names.values():
+        if git("check-ref-format", "--branch", name, cwd=cwd, check=False).returncode != 0:
+            errors.append(f"{name}: not a valid branch name")
+        if git("show-ref", "--verify", "--quiet", f"refs/heads/{name}", cwd=cwd, check=False).returncode == 0:
+            errors.append(f"{name}: branch exists; the slicer never overwrites a branch")
+        parts = name.split("/")
+        for i in range(1, len(parts)):
+            parent = "/".join(parts[:i])
+            if git("show-ref", "--verify", "--quiet", f"refs/heads/{parent}", cwd=cwd, check=False).returncode == 0:
+                errors.append(f"{name}: branch {parent} exists, so {name} cannot be created; use --sep -")
+    return names, sorted(set(errors))
+
+
+def shell(cmd, cwd):
+    p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
+    tail = (p.stdout + p.stderr).strip().splitlines()[-15:]
+    return p.returncode, "\n".join(tail)
+
+
+def run_build(args, cwd):
+    slices, errors = run_check(args, cwd)
+    names, name_errors = branch_names(args, slices, cwd)
+    errors += name_errors
+    if errors:
+        return errors
+    tmp = tempfile.mkdtemp(prefix="slice-")
+    wt = os.path.join(tmp, "wt")
+    tips, verify = {}, {}
+    try:
+        git("worktree", "add", "--detach", "-q", wt, args.base, cwd=cwd)
+        if args.setup:
+            code, tail = shell(args.setup, wt)
+            if code:
+                return [f"--setup failed ({code}):\n{tail}"]
+        if args.verify:
+            code, tail = shell(args.verify, wt)
+            if code:
+                return [f"{args.base} itself fails --verify in a fresh worktree, so no slice can be judged: "
+                        f"make --setup provide what the checkout lacks (dependencies, generated files).\n{tail}"]
+        for n, s in slices.items():
+            for c in s["commits"]:
+                p = git("cherry-pick", "--allow-empty", c["sha"], cwd=wt, check=False)
+                if p.returncode:
+                    conflicted = out("diff", "--name-only", "--diff-filter=U", cwd=wt).split()
+                    git("cherry-pick", "--abort", cwd=wt, check=False)
+                    return [f"slice {n}-{s['slug']}: {c['sha'][:10]} \"{c['subject']}\" does not apply on the "
+                            f"slices below it ({', '.join(conflicted) or p.stderr.strip()}). It depends on a "
+                            f"higher slice: retag it to that slice or split the commit."]
+            tips[n] = out("rev-parse", "HEAD", cwd=wt).strip()
+        top = tips[max(tips)]
+        if out("rev-parse", f"{top}^{{tree}}", cwd=cwd) != out("rev-parse", f"{args.head}^{{tree}}", cwd=cwd):
+            return [f"top slice tree differs from {args.head}: the slices lost or doubled a change"]
+        if args.verify:
+            for n, sha in tips.items():
+                git("checkout", "--detach", "-q", sha, cwd=wt)
+                verify[n] = shell(args.verify, wt)
+        failed = [n for n, (code, _) in verify.items() if code]
+        print("\nStack (bottom first):")
+        for n, s in slices.items():
+            state = "not verified" if not args.verify else ("FAIL" if verify[n][0] else "pass")
+            print(f"  {names[n]}  {tips[n][:10]}  verify: {state}")
+            if verify.get(n, (0, ""))[0]:
+                print("      " + verify[n][1].replace("\n", "\n      "))
+        if failed:
+            return [f"slice {n}-{slices[n]['slug']} fails --verify on its own: it is not merge-safe alone"
+                    for n in failed]
+        if args.dry_run:
+            print("\nDry run: no branches created.")
+            return []
+        for n in slices:
+            git("branch", names[n], tips[n], cwd=cwd)
+        print("\nCreated: " + " ".join(names[n] for n in slices))
+        trunk = args.base
+        for remote in out("remote", cwd=cwd).split():
+            if trunk.startswith(remote + "/"):
+                trunk = trunk[len(remote) + 1:]
+        print(f"Register locally: gh stack init --base {trunk} " + " ".join(names[n] for n in slices))
+        return []
+    finally:
+        git("worktree", "remove", "--force", wt, cwd=cwd, check=False)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def read_map(path):
+    slices, seen, errors = [], {}, []
+    for number, raw in enumerate(open(path, encoding="utf-8"), 1):
+        line = raw.rstrip("\n")
+        if not line.strip() or line.startswith("#"):
+            continue
+        m = re.match(r"^(\d+)\|([a-z0-9][a-z0-9-]*)\|(.+)$", line)
+        if m:
+            slices.append({"n": int(m.group(1)), "slug": m.group(2), "subject": m.group(3), "paths": []})
+            continue
+        if not slices:
+            raise Fail(f"{path}:{number}: a path before the first `<n>|<slug>|<subject>` line")
+        target = line[1:] if line.startswith("-") else line
+        if target in seen:
+            errors.append(f"{target}: mapped to slice {seen[target]} and {slices[-1]['n']}")
+        seen[target] = slices[-1]["n"]
+        slices[-1]["paths"].append(line)
+    numbers = [s["n"] for s in slices]
+    if numbers != sorted(numbers) or len(set(numbers)) != len(numbers):
+        errors.append(f"slice numbers must be unique and ascending: {numbers}")
+    return slices, errors
+
+
+def run_rebuild(args, cwd):
+    slices, errors = read_map(args.map)
+    if errors:
+        return errors
+    if out("status", "--porcelain", "--untracked-files=no", cwd=cwd).strip():
+        return ["the working tree has uncommitted changes; rebuild needs a clean branch cut from the base"]
+    root = out("rev-parse", "--show-toplevel", cwd=cwd).strip()
+    for i, s in enumerate(slices):
+        mapped = []
+        for path in s["paths"]:
+            if path.startswith("-"):
+                git("rm", "-q", "--ignore-unmatch", "--", path[1:], cwd=root)
+            else:
+                git("checkout", args.source, "--", path, cwd=root)
+                mapped.append(path)
+        if args.after_each:
+            env = dict(os.environ, SLICE_N=str(s["n"]), SLICE_SLUG=s["slug"], SLICE_SOURCE=args.source,
+                       SLICE_LAST="1" if i == len(slices) - 1 else "0")
+            p = subprocess.run(args.after_each, shell=True, cwd=root, env=env, capture_output=True, text=True)
+            if p.returncode:
+                return [f"slice {s['n']}-{s['slug']}: --after-each failed ({p.returncode}):\n"
+                        + "\n".join((p.stdout + p.stderr).strip().splitlines()[-15:])]
+        git("add", "-u", cwd=root)
+        if mapped:
+            git("add", "-A", "--", *mapped, cwd=root)
+        if not out("diff", "--cached", "--name-only", cwd=root).strip():
+            return [f"slice {s['n']}-{s['slug']}: nothing to commit; its paths already match {args.source}"]
+        git("commit", "-q", "-m", s["subject"], "-m", f"Slice: {s['n']}-{s['slug']}", cwd=root)
+        stat = out("show", "--shortstat", "--format=", "HEAD", cwd=root).strip()
+        print(f"  {s['n']}-{s['slug']}: {stat}")
+    rest = out("diff", "--name-only", args.source, "HEAD", cwd=root).split()
+    if rest:
+        return [f"the rebuilt tree differs from {args.source} in {len(rest)} file(s) — unmapped, or not "
+                f"regenerated by --after-each:\n  " + "\n  ".join(rest[:30])]
+    print(f"Rebuilt {len(slices)} slice(s); the tree equals {args.source}.")
+    return []
+
+
+def gh_bin():
+    return os.environ.get("SLICE_GH", "gh")
+
+
+def run_publish(args, cwd):
+    import json
+    try:
+        manifest = json.load(open(args.manifest, encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        return [f"cannot read the manifest {args.manifest}: {e}"]
+    source, remote, base = manifest.get("source"), manifest.get("remote", "origin"), manifest.get("base")
+    slices = manifest.get("slices") or []
+    errors = []
+    if not source or not base or not slices:
+        errors.append("the manifest needs `source`, `base` and a non-empty `slices` list")
+    for i, s in enumerate(slices, 1):
+        for key in ("branch", "title", "body_file"):
+            if not s.get(key):
+                errors.append(f"slice {i}: `{key}` is missing")
+        if s.get("body_file") and not os.path.isfile(s["body_file"]):
+            errors.append(f"slice {i}: body file {s['body_file']} does not exist")
+    if errors:
+        return errors
+    root = out("rev-parse", "--show-toplevel", cwd=cwd).strip()
+    shas = {}
+    for s in slices:
+        p = git("rev-parse", "--verify", "--quiet", f"refs/heads/{s['branch']}", cwd=source, check=False)
+        if p.returncode:
+            errors.append(f"{s['branch']}: not a branch in {source}")
+            continue
+        shas[s["branch"]] = p.stdout.strip()
+        local = git("rev-parse", "--verify", "--quiet", f"refs/heads/{s['branch']}", cwd=root, check=False)
+        if local.returncode == 0 and local.stdout.strip() != shas[s["branch"]]:
+            errors.append(f"{s['branch']}: a different local branch of that name exists; nothing is moved")
+    if errors:
+        return errors
+    remote_heads = {}
+    for line in out("ls-remote", "--heads", remote, *[s["branch"] for s in slices], cwd=root).splitlines():
+        sha, ref = line.split("\t")
+        remote_heads[ref.removeprefix("refs/heads/")] = sha
+    to_push = []
+    for s in slices:
+        on_remote = remote_heads.get(s["branch"])
+        if on_remote and on_remote != shas[s["branch"]]:
+            errors.append(f"{s['branch']}: already on {remote} at another commit; publish never forces")
+        elif not on_remote:
+            to_push.append(s["branch"])
+    if errors:
+        return errors
+
+    def step(label, argv, run_cwd=root, readonly=False):
+        if not readonly:
+            print(f"$ {' '.join(argv)}" if args.dry_run else f"- {label}")
+        if args.dry_run and not readonly:
+            return ""
+        p = subprocess.run(argv, cwd=run_cwd, capture_output=True, text=True)
+        if p.returncode:
+            raise Fail(f"{label} failed: {(p.stderr or p.stdout).strip()}")
+        return p.stdout
+
+    gh = gh_bin()
+    try:
+        step("fetch the slice branches", ["git", "fetch", "-q", source,
+             *[f"refs/heads/{s['branch']}:refs/heads/{s['branch']}" for s in slices]])
+        if to_push:
+            step(f"push {len(to_push)} branch(es)", ["git", "push", "--atomic", remote, *to_push])
+        numbers = []
+        for i, s in enumerate(slices):
+            below = base if i == 0 else slices[i - 1]["branch"]
+            listed = step(f"find an open PR for {s['branch']}", [gh, "pr", "list", "--head", s["branch"],
+                          "--state", "open", "--json", "number"], readonly=True)
+            existing = json.loads(listed)[0]["number"] if listed.strip() not in ("", "[]") else None
+            if existing:
+                step(f"retitle PR #{existing}", [gh, "pr", "edit", str(existing), "--base", below,
+                     "--title", s["title"], "--body-file", s["body_file"]])
+                numbers.append(str(existing))
+            else:
+                url = step(f"open a draft PR for {s['branch']}", [gh, "pr", "create", "--draft", "--base", below,
+                           "--head", s["branch"], "--title", s["title"], "--body-file", s["body_file"]])
+                numbers.append(url.strip().rstrip("/").rsplit("/", 1)[-1] if url else f"<PR {i + 1}>")
+        step("link the PRs into one stack", [gh, "stack", "link", "--base", base, *numbers])
+        if args.dry_run:
+            print("Dry run: nothing was fetched, pushed or opened.")
+            return []
+        repo = step("read the repository name", [gh, "repo", "view", "--json", "nameWithOwner",
+                    "--jq", ".nameWithOwner"]).strip()
+        stacks = set()
+        for position, number in enumerate(numbers, 1):
+            got = json.loads(step(f"check PR #{number}", [gh, "api", f"repos/{repo}/pulls/{number}"]))
+            stack = got.get("stack") or {}
+            stacks.add(stack.get("number"))
+            if stack.get("position") != position:
+                errors.append(f"PR #{number} is at stack position {stack.get('position')}, expected {position}")
+        if len(stacks) != 1 or None in stacks:
+            errors.append(f"the PRs are not in one stack: {sorted(map(str, stacks))}")
+        if errors:
+            return errors
+        print(f"Stack #{stacks.pop()}: " + " ".join(f"#{n}" for n in numbers))
+        return []
+    except Fail as e:
+        return [str(e), "Nothing was forced; rerun publish after fixing — it skips what is already done."]
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(prog="slice", description=__doc__.split("\n")[0])
+    parser.add_argument("--self-test", action="store_true")
+    sub = parser.add_subparsers(dest="cmd")
+    pb = sub.add_parser("publish")
+    pb.add_argument("--manifest", required=True)
+    pb.add_argument("--dry-run", action="store_true")
+    pv = sub.add_parser("preview")
+    pv.add_argument("--manifest", required=True)
+    rb = sub.add_parser("rebuild")
+    rb.add_argument("--map", required=True)
+    rb.add_argument("--source", required=True)
+    rb.add_argument("--after-each")
+    for name in ("check", "build"):
+        p = sub.add_parser(name)
+        p.add_argument("--base", required=True)
+        p.add_argument("--head", default="HEAD")
+        p.add_argument("--contract-from", type=int)
+        p.add_argument("--allow-destructive", action="store_true")
+        if name == "build":
+            p.add_argument("--prefix", required=True)
+            p.add_argument("--sep", default="/")
+            p.add_argument("--verify")
+            p.add_argument("--setup")
+            p.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    if args.self_test:
+        return self_test()
+    if not args.cmd:
+        parser.print_help()
+        return 2
+    cwd = os.getcwd()
+    try:
+        if args.cmd == "preview":
+            args.dry_run = True
+        if args.cmd in ("publish", "preview"):
+            errors = run_publish(args, cwd)
+        elif args.cmd == "rebuild":
+            errors = run_rebuild(args, cwd)
+        elif args.cmd == "check":
+            _, errors = run_check(args, cwd)
+        else:
+            errors = run_build(args, cwd)
+    except Fail as e:
+        errors = [str(e)]
+    for e in errors:
+        print(f"error: {e}", file=sys.stderr)
+    return 1 if errors else 0
+
+
+def self_test():
+    import contextlib
+    import io
+
+    env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+    os.environ.update(env)
+    results = []
+
+    def repo():
+        d = tempfile.mkdtemp(prefix="slice-test-")
+        git("init", "-q", "-b", "main", cwd=d)
+        write(d, "app.ts", "export const a = 1;\n")
+        commit(d, "base", None)
+        git("checkout", "-q", "-b", "work", cwd=d)
+        return d
+
+    def write(d, path, text):
+        os.makedirs(os.path.dirname(os.path.join(d, path)) or d, exist_ok=True)
+        with open(os.path.join(d, path), "w") as f:
+            f.write(text)
+
+    def commit(d, msg, slice_):
+        git("add", "-A", cwd=d)
+        body = msg + (f"\n\nSlice: {slice_}" if slice_ else "")
+        git("commit", "-q", "-m", body, cwd=d)
+
+    def run(d, *argv):
+        buf = io.StringIO()
+        old = os.getcwd()
+        os.chdir(d)
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                code = main(list(argv))
+        finally:
+            os.chdir(old)
+        return code, buf.getvalue()
+
+    def case(name, ok, detail=""):
+        results.append((name, ok))
+        print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"\n{detail}"))
+
+    def branches(d):
+        return out("branch", "--format=%(refname:short)", cwd=d).split()
+
+    # 1. Happy path with a late fix to the bottom slice.
+    d = repo()
+    write(d, "price.ts", "export function price() { return 1; }\n"); commit(d, "extract price", "1-extract")
+    write(d, "api.ts", "export type Refund = { id: string };\n"); commit(d, "contract", "2-contract")
+    write(d, "price.ts", "export function price() { return 2; }\n"); commit(d, "fix price", "1-extract")
+    write(d, "ui.ts", "import { price } from './price';\nexport const ui = price();\n"); commit(d, "ui", "3-ui")
+    code, text = run(d, "build", "--base", "main", "--prefix", "T-1", "--verify", "test -f app.ts")
+    tips = {b: out("rev-list", "--count", f"main..{b}", cwd=d).strip() for b in branches(d) if b.startswith("T-1/")}
+    case("happy path builds three branches bottom-up", code == 0 and tips == {
+        "T-1/1-extract": "2", "T-1/2-contract": "3", "T-1/3-ui": "4"}, text)
+    case("late fix lands in its own slice", out("show", "T-1/1-extract:price.ts", cwd=d).strip()
+         == "export function price() { return 2; }", text)
+    case("top tree equals head tree", out("rev-parse", "T-1/3-ui^{tree}", cwd=d) == out("rev-parse", "HEAD^{tree}", cwd=d))
+    case("current checkout untouched", out("rev-parse", "--abbrev-ref", "HEAD", cwd=d).strip() == "work"
+         and not out("status", "--porcelain", cwd=d).strip() and len(out("worktree", "list", cwd=d).splitlines()) == 1)
+    code, text = run(d, "build", "--base", "main", "--prefix", "T-1")
+    case("refuses existing branches", code == 1 and "branch exists" in text, text)
+
+    # 2. Trailer errors.
+    d = repo()
+    write(d, "x.ts", "export const x = 1;\n"); commit(d, "no trailer", None)
+    code, text = run(d, "check", "--base", "main")
+    case("missing trailer fails", code == 1 and "exactly one" in text, text)
+    d = repo()
+    write(d, "x.ts", "1\n"); commit(d, "two trailers", "1-a\nSlice: 2-b")
+    code, text = run(d, "check", "--base", "main")
+    case("two trailers fail", code == 1 and "has 2" in text, text)
+    d = repo()
+    write(d, "x.ts", "1\n"); commit(d, "a", "1-a")
+    write(d, "y.ts", "1\n"); commit(d, "b", "1-b")
+    code, text = run(d, "check", "--base", "main")
+    case("one number with two names fails", code == 1 and "two names" in text, text)
+    d = repo()
+    write(d, "x.ts", "1\n"); commit(d, "a", "1-Bad_Name")
+    code, text = run(d, "check", "--base", "main")
+    case("malformed slice id fails", code == 1 and "not <n>-<slug>" in text, text)
+
+    # 3. Destructive changes.
+    d = repo()
+    os.remove(os.path.join(d, "app.ts")); commit(d, "drop app", "1-cleanup")
+    write(d, "b.ts", "1\n"); commit(d, "add b", "2-feature")
+    code, text = run(d, "check", "--base", "main")
+    case("file deletion below the contract slice fails", code == 1 and "deletes app.ts" in text, text)
+    code, text = run(d, "check", "--base", "main", "--allow-destructive")
+    case("--allow-destructive lets it through", code == 0, text)
+    code, text = run(d, "check", "--base", "main", "--contract-from", "1")
+    case("--contract-from moves the contract boundary", code == 0, text)
+    d = repo()
+    write(d, "b.ts", "1\n"); commit(d, "add b", "1-feature")
+    os.remove(os.path.join(d, "app.ts")); commit(d, "drop app", "2-cleanup")
+    code, text = run(d, "check", "--base", "main")
+    case("deletion in the top slice passes", code == 0, text)
+    d = repo()
+    write(d, "app.ts", "export const b = 1;\n"); commit(d, "rename export", "1-x")
+    write(d, "c.ts", "1\n"); commit(d, "c", "2-y")
+    code, text = run(d, "check", "--base", "main")
+    case("removed export below the contract slice fails", code == 1 and "removes export a" in text, text)
+    d = repo()
+    write(d, "app.ts", "// moved\nexport const a = 2;\n"); commit(d, "edit export", "1-x")
+    write(d, "c.ts", "1\n"); commit(d, "c", "2-y")
+    code, text = run(d, "check", "--base", "main")
+    case("changed but kept export passes", code == 0, text)
+
+    # 4. Verification and dependency failures create nothing.
+    d = repo()
+    write(d, "a.ts", "ok\n"); commit(d, "a", "1-a")
+    write(d, "b.ts", "1\n"); commit(d, "b", "2-b")
+    code, text = run(d, "build", "--base", "main", "--prefix", "V", "--verify", "test ! -f b.ts")
+    case("slice failing --verify blocks the build", code == 1 and "not merge-safe alone" in text
+         and not [b for b in branches(d) if b.startswith("V/")], text)
+    d = repo()
+    write(d, "a.ts", "one\n"); commit(d, "a", "2-b")
+    write(d, "a.ts", "two\n"); commit(d, "fix a", "1-a")
+    code, text = run(d, "build", "--base", "main", "--prefix", "C")
+    case("commit that needs a higher slice is reported", code == 1 and "depends on a higher slice" in text
+         and not [b for b in branches(d) if b.startswith("C/")], text)
+    case("failed build leaves no worktree behind", len(out("worktree", "list", cwd=d).splitlines()) == 1)
+
+    d = repo()
+    write(d, ".gitignore", "deps\n"); write(d, "a.ts", "1\n"); commit(d, "a", "1-a")
+    code, text = run(d, "build", "--base", "main", "--prefix", "S", "--setup", "touch deps",
+                     "--verify", "test -f deps", "--dry-run")
+    case("--setup prepares the worktree once for every --verify", code == 0, text)
+    code, text = run(d, "build", "--base", "main", "--prefix", "S", "--verify", "test -f deps")
+    case("base failing --verify is reported as a setup gap, not a slice defect",
+         code == 1 and "itself fails --verify" in text and "not merge-safe" not in text, text)
+    code, text = run(d, "build", "--base", "main", "--prefix", "S", "--setup", "exit 3")
+    case("failing --setup stops the build", code == 1 and "--setup failed" in text, text)
+
+    # 5. History and naming.
+    d = repo()
+    git("checkout", "-q", "-b", "side", "main", cwd=d)
+    write(d, "s.ts", "1\n"); commit(d, "s", "1-s")
+    git("checkout", "-q", "work", cwd=d)
+    write(d, "w.ts", "1\n"); commit(d, "w", "1-s")
+    git("merge", "-q", "--no-edit", "side", cwd=d)
+    code, text = run(d, "check", "--base", "main")
+    case("merge commit fails", code == 1 and "linear history" in text, text)
+    d = repo()
+    git("branch", "T-2", cwd=d)
+    write(d, "x.ts", "1\n"); commit(d, "x", "1-x")
+    code, text = run(d, "build", "--base", "main", "--prefix", "T-2", "--dry-run")
+    case("prefix that is itself a branch is refused", code == 1 and "--sep -" in text, text)
+    code, text = run(d, "build", "--base", "main", "--prefix", "T-2", "--sep", "-", "--dry-run")
+    case("--sep - avoids the clash; dry run creates nothing", code == 0 and "Dry run" in text
+         and "T-2-1-x" not in branches(d), text)
+
+    # 6. Non-code deletions and rebuild.
+    d = repo()
+    write(d, "old.ts.conserved", "export const old = 1;\n"); write(d, "NOTES.md", "x\n")
+    git("add", "-A", cwd=d); git("commit", "-q", "-m", "keep copies", cwd=d)
+    git("branch", "-f", "main", "HEAD", cwd=d)
+    os.remove(os.path.join(d, "old.ts.conserved")); os.remove(os.path.join(d, "NOTES.md")); commit(d, "drop copies", "1-x")
+    write(d, "b.ts", "1\n"); commit(d, "b", "2-y")
+    code, text = run(d, "check", "--base", "main")
+    case("deleting non-code files below the contract slices passes", code == 0 and "not destructive" in text, text)
+
+    d = repo()
+    git("checkout", "-q", "main", cwd=d)
+    write(d, "catalog.txt", ""); commit(d, "catalog", None)
+    git("checkout", "-q", "-b", "done", cwd=d)
+    write(d, "lib.ts", "export const lib = 1;\n"); write(d, "ui.ts", "import { lib } from './lib';\n")
+    write(d, "catalog.txt", "1-lib\n2-ui\n"); os.remove(os.path.join(d, "app.ts")); commit(d, "finished work", None)
+    git("checkout", "-q", "-b", "stack", "main", cwd=d)
+    map_path = os.path.join(tempfile.mkdtemp(prefix="slice-map-"), "slices.map")
+    with open(map_path, "w") as f:
+        f.write("1|lib|T-9 add lib\nlib.ts\n2|ui|T-9 use lib\nui.ts\n-app.ts\n")
+    after = "printf '%s\\n' \"$SLICE_N-$SLICE_SLUG\" >> catalog.txt"
+    code, text = run(d, "rebuild", "--map", map_path, "--source", "done", "--after-each", after)
+    log = [l for l in out("log", "--format=%(trailers:key=Slice,valueonly)", "main..HEAD", cwd=d).split() if l]
+    case("rebuild makes one tagged commit per slice and ends equal to the source",
+         code == 0 and "equals done" in text and log == ["2-ui", "1-lib"], text)
+    code, text = run(d, "check", "--base", "main")
+    case("rebuilt branch passes check", code == 0, text)
+    dup_path = os.path.join(os.path.dirname(map_path), "dup.map")
+    with open(dup_path, "w") as f:
+        f.write("1|a|x\nlib.ts\n2|b|y\nlib.ts\n")
+    code, text = run(d, "rebuild", "--map", dup_path, "--source", "done")
+    case("a path mapped twice is refused", code == 1 and "mapped to slice 1 and 2" in text, text)
+
+    # 7. Publish with a bare remote and a fake gh.
+    import json
+    remote = tempfile.mkdtemp(prefix="slice-remote-")
+    git("init", "-q", "--bare", remote)
+    src = repo()
+    git("remote", "add", "origin", remote, cwd=src)
+    git("push", "-q", "origin", "main", cwd=src)
+    write(src, "a.ts", "1\n"); commit(src, "a", "1-a"); git("branch", "S-1-a", cwd=src)
+    write(src, "b.ts", "1\n"); commit(src, "b", "2-b"); git("branch", "S-2-b", cwd=src)
+    dev = tempfile.mkdtemp(prefix="slice-dev-")
+    git("clone", "-q", remote, dev)
+    tmp = tempfile.mkdtemp(prefix="slice-gh-")
+    log_path = os.path.join(tmp, "calls.log")
+    fake = os.path.join(tmp, "gh")
+    with open(fake, "w") as f:
+        f.write(f"""#!/usr/bin/env python3
+import json, sys
+a = sys.argv[1:]
+open({log_path!r}, "a").write(" ".join(a) + "\\n")
+calls = open({log_path!r}).read().count("pr create")
+if a[:2] == ["pr", "list"]: print("[]")
+elif a[:2] == ["pr", "create"]: print(f"https://example.test/o/r/pull/{{100 + calls}}")
+elif a[:2] == ["repo", "view"]: print("o/r")
+elif a[:1] == ["api"]:
+    n = int(a[1].rsplit("/", 1)[-1]); print(json.dumps({{"stack": {{"number": 7, "position": n - 100}}}}))
+""")
+    os.chmod(fake, 0o755)
+    bodies = []
+    for name in ("one", "two"):
+        bodies.append(os.path.join(tmp, f"{name}.md"))
+        open(bodies[-1], "w").write(f"# {name}\n")
+    manifest = os.path.join(tmp, "manifest.json")
+    json.dump({"source": src, "remote": "origin", "base": "main", "slices": [
+        {"branch": "S-1-a", "title": "T-1 1/2 a", "body_file": bodies[0]},
+        {"branch": "S-2-b", "title": "T-1 2/2 b", "body_file": bodies[1]}]}, open(manifest, "w"))
+    os.environ["SLICE_GH"] = fake
+    code, text = run(dev, "preview", "--manifest", manifest)
+    case("preview prints the steps and changes nothing", code == 0 and "Dry run" in text
+         and git("ls-remote", "--heads", remote, "S-1-a", check=False).stdout == "", text)
+    code, text = run(dev, "publish", "--manifest", manifest)
+    calls = open(log_path).read()
+    case("publish pushes, opens chained draft PRs and links one stack",
+         code == 0 and "Stack #7: #101 #102" in text
+         and git("ls-remote", "--heads", remote, "S-2-b").stdout.strip() != ""
+         and "pr create --draft --base main --head S-1-a" in calls
+         and "pr create --draft --base S-1-a --head S-2-b" in calls
+         and "stack link --base main 101 102" in calls, text + calls)
+    git("branch", "-f", "S-2-b", "S-1-a", cwd=src)
+    code, text = run(dev, "publish", "--manifest", manifest, "--dry-run")
+    case("publish refuses a branch that moved after it was pushed", code == 1 and "different local branch" in text, text)
+    del os.environ["SLICE_GH"]
+
+    failed = [n for n, ok in results if not ok]
+    print(f"\n{len(results) - len(failed)}/{len(results)} passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

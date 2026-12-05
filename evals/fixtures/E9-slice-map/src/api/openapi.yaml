@@ -1,0 +1,22 @@
+openapi: 3.0.3
+info: { title: Shop, version: 1.0.0 }
+paths:
+  /products/{id}:
+    get:
+      operationId: getProduct
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+components:
+  schemas:
+    Product:
+      type: object
+      required: [id, title, price, priceText]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        price: { type: number }
+        priceText: { type: string, description: Legacy preformatted price }

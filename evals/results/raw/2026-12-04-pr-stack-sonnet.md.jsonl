@@ -1,0 +1,8 @@
+{"case": 1, "loads": ["ai-workflow", "wf-plan"], "via": {"ai-workflow": "skill", "wf-plan": "skill"}, "error": null}
+{"case": 3, "loads": ["ai-workflow", "wf-implement"], "via": {"ai-workflow": "skill", "wf-implement": "skill"}, "error": null}
+{"case": 5, "loads": ["ai-workflow", "wf-review"], "via": {"ai-workflow": "skill", "wf-review": "skill"}, "error": null}
+{"case": 6, "loads": ["ai-workflow", "wf-review"], "via": {"ai-workflow": "skill", "wf-review": "skill"}, "error": null}
+{"case": 29, "loads": ["ai-workflow", "wf-plan"], "via": {"ai-workflow": "skill", "wf-plan": "skill"}, "error": null}
+{"case": 38, "loads": ["ai-workflow"], "via": {"ai-workflow": "skill"}, "error": null}
+{"case": 39, "loads": ["ai-workflow", "wf-plan", "pr-stack"], "via": {"ai-workflow": "skill", "wf-plan": "skill", "pr-stack": "skill"}, "error": null}
+{"case": 40, "loads": ["ai-workflow", "wf-review", "pr-stack"], "via": {"ai-workflow": "skill", "wf-review": "skill", "pr-stack": "skill"}, "error": null}

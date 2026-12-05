@@ -44,6 +44,9 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
   developer assigned it for this task — then every value carries its source.
 - Work inline by default. Delegate only an independent piece when it clearly pays for its
   coordination: `references/delegation.md`.
+- **Slices.** When the plan's §4a Slice map is filled, load `pr-stack` and follow its §4: one
+  staged set and commit per slice, each with its `Slice:` trailer, `slice check` before handing it
+  over.
 - **Run mode** comes from the plan (`interactive` or `background`); a direct fix without a plan is
   interactive. A background run follows `references/background.md` — its own worktree, the plan by
   absolute path, questions in the final report instead of waiting.

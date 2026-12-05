@@ -44,7 +44,8 @@ runs the Steps.
    - the project's rules and skills (barrels, data-access layering, i18n pipelines…);
    - style provenance (contract → "Style provenance");
    - "after this merges, who still has the problem?" (`frontend-craft` → `references/problem-framing.md`);
-   - for React/RN, the review checks in `frontend-craft` (Review mode).
+   - for React/RN, the review checks in `frontend-craft` (Review mode);
+   - for a change with a Slice map or a stack of PRs, the per-slice checks in `pr-stack` → §7.
 5. **Second pass** — kill every candidate the contract says to kill; merge duplicates between
    the review engine and step 4. Then run every survivor through `references/ai-review-guard.md`;
    a finding the guard cuts is not reported. This step is mandatory — the developer acts on this

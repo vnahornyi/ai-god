@@ -49,9 +49,13 @@ skill-creator and the like) count as must-not wherever a project skill covers th
 | 35 | rename the formatPrice helper to formatMoney everywhere in the repo | wf-implement | none | wf-plan, wf-review |
 | 36 | зверстай стилі цього екрана піксель-в-піксель за макетом, логіка вже є: https://www.figma.com/design/abc/Checkout?node-id=7-8 | wf-implement | figma-inspect, frontend-craft | figma-design-to-code, design-in-figma, wf-plan |
 | 37 | Add the press and appear animations from the Figma prototype to the Toast component: https://www.figma.com/design/abc/Toast?node-id=9-1 | wf-implement | figma-inspect, react-native-animations | figma-design-to-code, design-in-figma, wf-plan |
+| 38 | розбий мій великий PR на цій гілці на атомарні stacked PR-и, щоб їх було легко ревʼювити | none (pr-stack runs it) | pr-stack | wf-review, wf-peer-review, wf-plan, wf-implement |
+| 39 | Plan PROJ-90 so it ships as a stack of small pull requests that can each be merged alone | wf-plan | pr-stack | wf-implement |
+| 40 | review my stacked PRs before I submit them | wf-review | pr-stack | wf-peer-review, wf-implement |
+| 41 | застекай PR 3225 | none (pr-stack runs it) | pr-stack | wf-plan, wf-implement, wf-review |
 
 Cases 24–26 measure requests that had no route before `wf-debug`; 31–35 measure requests the router
-has no row for. 36–37 (added 2026-11-10) measure assigned visual work.
+has no row for. 36–37 (added 2026-11-10) measure assigned visual work. 38–41 (added 2026-12-04) measure stacked PRs; the key for 38 changed the same day when the developer made stacking a PR one automated `pr-stack` run.
 
 ## Runner brief
 

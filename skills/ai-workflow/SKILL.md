@@ -16,6 +16,7 @@ adapter).
 |---|---|---|
 | A plan, "plan TASK", a task too large or ambiguous to start | `wf-plan` | review skills, personal skills |
 | Implement a plan, "do it", a direct small fix | `wf-implement` | planning, review skills |
+| Stack a PR, or split an existing branch or PR into stacked PRs | `pr-stack` → The automated run (it plans, rebuilds and verifies; no plan file) | `wf-plan`, `wf-implement`, review skills |
 | Why it crashes or fails, "debug", a crash, a failing or flaky test, slower or janky since a change — the cause is unknown | `wf-debug`; the fix it leads to is staged through `wf-implement` Phase 2 | `wf-plan` |
 | Review my diff / my PR | `wf-review` | planning, implementation, personal skills |
 | Automatically, once the developer has decided on the `wf-review` findings of their own task | `wf-retro` | planning, implementation, personal skills |
@@ -43,6 +44,7 @@ Load a domain skill only when the active stage skill or the actual files in scop
 | A plan, diff or question names a design pattern, or a growing switch/prop explosion | `design-patterns` |
 | Organic-search impact of a web change | `seo` |
 | A background run, parallel work in another checkout, or "worktree" / switching worktrees / opening one in VS Code | `worktree` |
+| A change that ships as two or more PRs: planning one, a plan with a Slice map, splitting a branch or large PR into stacked PRs, or reviewing a stack | `pr-stack` |
 | On-device ML speed, Core ML / ANE, camera-rate vision | `apple-neural-engine`, `realtime-vision-pipeline` |
 | Any review output — `wf-review`, `wf-peer-review`, the runtime's review engine, or an AI reviewer's comments on a PR | `wf-review` → `references/ai-review-guard.md`: every finding or comment passes its gates before it reaches the developer; `references/ai-review-replies.md` → learning loop runs once the developer has answered |
 | Project-specific skills | Whatever the project exposes (local overlay `projects/<project>/skills`, linked into the project) |

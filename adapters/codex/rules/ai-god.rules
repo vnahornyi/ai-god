@@ -89,3 +89,17 @@ prefix_rule(
     decision = "forbidden",
     justification = "Nothing is posted on the developer's behalf (AGENTS.md Publishing).",
 )
+
+prefix_rule(
+    pattern = ["gh", "stack", ["submit", "push", "sync", "link", "merge", "rebase", "modify", "unstack", "delete"]],
+    decision = "forbidden",
+    justification = "Pushes, opens PRs, rewrites history or needs a terminal UI: hand the command to the developer (pr-stack → Hard rules).",
+    match = [["gh", "stack", "submit", "--auto"], ["gh", "stack", "rebase", "--upstack"]],
+    not_match = [["gh", "stack", "view", "--json"], ["gh", "stack", "init", "a", "b"]],
+)
+
+prefix_rule(
+    pattern = [["~/Developer/ai-god/skills/pr-stack/scripts/slice", "slice"], "publish"],
+    decision = "forbidden",
+    justification = "slice publish pushes and opens the stack: the developer runs it (pr-stack → The automated run, step 7).",
+)

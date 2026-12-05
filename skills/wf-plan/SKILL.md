@@ -121,6 +121,9 @@ Every step in §4 is **decision-free** — the template's step fields are mandat
 - **scope fields** for the developer: change type · files new/edit/delete · rough diff size ·
   contract change · consumers count · platforms to check · unknowns · people it depends on · tests.
 
+When the change holds two or more concerns that a reviewer would read apart, load `pr-stack` and
+fill §4a Slice map by its rules; every step then names its slice. One concern → §4a says `None`.
+
 Order steps contract/types → pure logic → state/data → UI → i18n → tests. A step stays within about
 three files and a hundred lines of diff; larger work becomes sub-steps of the same task, not separate
 segments or approvals. The plan is self-contained: nothing says "see the ticket".

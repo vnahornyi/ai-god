@@ -88,7 +88,17 @@
       "Bash(gh api *repos/* --field *)",
       "Bash(gh api *repos/* --raw-field *)",
       "Bash(gh api *repos/* --input *)",
-      "Bash(gh api graphql *mutation*)"
+      "Bash(gh api graphql *mutation*)",
+      "Bash(gh stack submit*)",
+      "Bash(gh stack push*)",
+      "Bash(gh stack sync*)",
+      "Bash(gh stack link*)",
+      "Bash(gh stack merge*)",
+      "Bash(gh stack rebase*)",
+      "Bash(gh stack modify*)",
+      "Bash(gh stack unstack*)",
+      "Bash(gh stack delete*)",
+      "Bash(*slice publish*)"
     ]
   },
   "effortLevel": "medium",

@@ -1,0 +1,9 @@
+{
+  "name": "shop-app",
+  "private": true,
+  "scripts": {
+    "tsc": "tsc --noEmit",
+    "generate": "openapi-zod api/openapi.yaml -o api/generated.schemas.ts",
+    "test": "jest"
+  }
+}

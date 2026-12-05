@@ -7,6 +7,7 @@ Sections of the template below:
 - §1 Task
 - §2 Context: what already exists
 - §3 Problem framing & architecture decision
+- §4a Slice map
 - §4 Implementation steps
 - §5 i18n
 - §6 Unit tests
@@ -98,6 +99,18 @@ States enumerated per input: missing · empty · zero · error · stale — each
 
 Any reachable state not in this table → stop condition.
 
+## 4a. Slice map
+
+`None — one PR` when the change has one concern. Otherwise one row per slice, bottom first, filled by
+`pr-stack` → §3. Base branch: `<base>` · branch prefix: `<prefix>` · verification per slice:
+`<command>` · first cleanup slice: `<n | none>`.
+
+| # | Slice id | Kind | One sentence (no "and") | Exposure | Safe alone because | Files (hunks) | Steps | Size |
+|---|----------|------|-------------------------|----------|--------------------|---------------|-------|------|
+| 1 | `1-extract-price` | refactor | … | dark | … | `…` | 1 | ~40 |
+
+Removals across a client/server boundary: none | follow-up in §12 with its trigger.
+
 ## 4. Implementation steps
 
 Every field is filled. The implementer decides nothing that is not written here.
@@ -106,6 +119,7 @@ Every field is filled. The implementer decides nothing that is not written here.
 
 **Goal:** <one sentence about behaviour>
 **Rules:** BR-1, BR-3 (or `none` for a step with no business branch)
+**Slice:** `<n>-<slug>` from §4a (or `none` when §4a is None)
 **Files:** `path/a.tsx` (new) · `path/b.ts` (edit)
 **Copy the shape of:** `path/existing.tsx:40-85`
 **Signatures / names:**
