@@ -37,7 +37,14 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
 2. **Map.** Draft the Slice map by §1 and §2 from that diff and its imports: every changed code file
    imports only changed files of its own or a lower slice — a lower file may import a higher one only
    when it uses nothing new from it (check the symbol, not the file). Write it as a `slice rebuild`
-   map file (format: `scripts/slice --help`), each slice with the project's commit subject.
+   map file (format: `scripts/slice --help`), each slice with the project's commit subject. A file
+   two slices share is mapped by hunk, `<path>#1,3`, with the numbers `slice hunks --source
+   origin/<head> <path>` prints.
+   **Independent check.** A cold reviewer (runtime adapter → cold reviewer) gets only the map — each
+   slice's sentence, kind, exposure and Safe alone because — and each slice's diff, and answers per
+   slice: which hunks serve another sentence, and which slice cannot be judged without the next one.
+   Every answer is fixed in the map or rejected with the reason before step 3. One model drafting
+   and checking its own grouping joins changes that only touch the same files.
 3. **Rebuild** in a scratch clone (`git clone --local --no-checkout <repo> <scratch dir>`), on a branch
    at the base, after the project's setup (dependencies, compiled generated files):
    `slice rebuild --map <map> --source origin/<head> --after-each '<project hook>'`. It fails unless
@@ -45,12 +52,15 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
 4. **Build and verify** there: `slice build` as in §5. A failure is a slicing defect: fix the map and
    repeat from step 3 in a fresh clone.
 5. **Texts.** One title and body per slice from the project's PR template (§6), each in its own file.
+   The top slice's body ends with the map file in a collapsed block: it is the record of how the
+   change was split.
 6. **Manifest** for `slice publish` (JSON): `source` (the scratch clone), `remote`, `base`, `slices`
    bottom first, each `{branch, title, body_file}`. Check it from the developer's repository with
    `slice preview --manifest <manifest>`, which validates everything and changes nothing.
 7. **The one stop.** Show the stack table — slice, its sentence, files, code size without generated
-   files, exposure, verification result — what was not verified, the texts as one file, and exactly
-   one command for the developer:
+   files, exposure, verification result, owners when the repository has CODEOWNERS — the slices
+   `slice check` marks `large`, each with why it is still one sentence or the split it needs, what
+   was not verified, the texts as one file, and exactly one command for the developer:
 
    ```bash
    cd <repo> && <skill dir>/scripts/slice publish --manifest <manifest>
@@ -60,8 +70,10 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
    below (or retitles that branch's open PR), links them into one GitHub stack and checks the stack
    through the API. It forces nothing and skips what is already done, so a rerun after a failure is
    safe. A change the developer asks for here restarts from step 2 with a new branch prefix.
-8. **After.** When the developer says it ran, read every PR's `stack` field through the API and
-   report the stack link. The original PR stays open until the developer closes it.
+8. **After.** When the developer says it ran, run `slice status --manifest <manifest>` (read-only):
+   every PR's stack position and its CI checks. Report the stack link and, per slice, the checks
+   that fail or are still running — CI runs what `--verify` did not (lint, tests). A failing slice
+   is fixed as a review fix (§6). The original PR stays open until the developer closes it.
 
 Done when the developer has the stack link, or the stop is open with a verified build.
 
@@ -84,10 +96,13 @@ A slice is one pull request: one cohesive change a reviewer reads with one quest
   that consumes it. A slice of unrelated small additions "for later" is never one.
 - **Every slice is worth a review on its own.** When a reviewer cannot judge a slice without opening
   the next one, join the two.
+- **Tests and snapshots go with the code they cover**, in the same slice — never a slice of tests
+  for code above it, never code whose tests arrive later.
 - **Every changed file, or every hunk of it, belongs to exactly one slice.** A file two slices need
   is split by hunk, and the plan says which change goes where.
-- **No size number.** The plan shows each slice's expected size; the one-sentence rule decides the
-  split, not a line count.
+- **No size limit.** The plan shows each slice's expected size; the one-sentence rule decides the
+  split, not a line count. `slice check` marks a slice `large` above 400 lines or 25 files of code
+  without generated files — a prompt to recheck the sentence, answered in the stack table.
 - **A one-slice change is an ordinary PR.** A stack is used only when there are two or more slices.
 
 Kinds, bottom to top: `refactor` → `contract` (API schema, generated clients, types) → `logic` →
@@ -177,10 +192,9 @@ template → §4a) and gives every step a `Slice:` field. Done when:
   table; fix any error before asking for the commit.
 - The Slice map changes only in the plan, with the developer's agreement — like any plan deviation.
 
-**Splitting an existing branch** is the automated run above. A file split between slices is
-committed by hand with a filtered patch (`git apply --index`) before `slice rebuild` continues with
-the next slice. The original branch is never rewritten or deleted; the rebuilt commits reach the
-developer's repository only through `slice publish`, which the developer runs.
+**Splitting an existing branch** is the automated run above; a file split between slices is mapped
+by hunk (`<path>#<hunks>`). The original branch is never rewritten or deleted; the rebuilt commits
+reach the developer's repository only through `slice publish`, which the developer runs.
 
 ## 5. Building the stack
 
@@ -222,17 +236,37 @@ but checks out stack branches in the developer's checkout.
 Titles and descriptions follow the project's PR template and language, one per slice, from the Slice
 map: the title carries the task id and `<n>/<total>`; the body opens with the slice's position, the
 branches below and above, its exposure and why it is safe to merge alone, then what changes and how
-it was verified. Claims from the original PR are carried only into the slices they concern, marked
+it was verified, then **Review focus**: the file to read first (the main part of the change), two or
+three questions this slice's reviewer answers, and the generated files the reviewer may skip.
+Claims from the original PR are carried only into the slices they concern, marked
 as taken from it. They are the developer's own PRs: `slice publish` writes them, and the developer
 runs it after seeing the exact text (global instructions → Publishing).
 
-- **Review fixes after publishing.** Commit on the branch of the slice that owns the change, with
-  its trailer. Then hand over `gh stack rebase --upstack` and `gh stack push`. Never rerun
-  `slice build` on a published stack: it would replace every branch.
+- **Review fixes after publishing.** In the clone that holds the slice branches (the manifest's
+  `source`), commit the fix on the branch of the slice that owns it, with its trailer and the
+  project's subject. Then `slice restack --manifest <manifest> --verify '<command>' --setup '<setup>'
+  --message '<project subject, {below} into {branch}>'`: it takes in commits pushed to the PRs
+  meanwhile, merges each slice into the one above and verifies every tip; nothing moves on a
+  conflict or a failure. The stop is the same as step 7, with the same one `slice publish` command:
+  a rerun pushes fast-forwards only and retitles the open PRs. Merging, not rebasing, keeps every
+  published commit and needs no force. Never rerun `slice build` on a published stack: it would
+  replace every branch. The **Rebase stack** button on github.com commits unsigned, as whoever
+  clicked it.
 - **Merging** is the developer's, bottom first. A merged lower slice retargets the ones above; after
   a squash merge, `gh stack sync` rebases them.
-- **Reading stack state** without a terminal UI: `gh stack view --json` only. Exit code 9 means
-  stacked PRs are not enabled for the repository: tell the developer.
+- **Stack retro.** When the developer says the last slice merged, read each PR's `createdAt`,
+  `reviews` and `comments` (`gh pr view <n> --json …`, read-only) and append one row to
+  `memory/<project>/stack-log.md` in the local overlay, staged and handed back like any memory row:
+
+  ```markdown
+  | Date | Task | Slices | Large | Hours to first review, per slice | Join/split asks | CI fails | Note |
+  |---|---|---|---|---|---|---|---|
+  ```
+
+  A join/split ask is a reviewer asking to merge two slices or split one; the Note names which.
+  `wf-retro` reads this file for advice on §1. Numbers only from the API, never estimated.
+- **Reading stack state** without a terminal UI: `slice status` or `gh stack view --json` only. Exit
+  code 9 means stacked PRs are not enabled for the repository: tell the developer.
 - Not supported: forks, and hosts without stacked PRs. There the slicer's branches are still a
   valid chain of PRs, each based on the branch below.
 
@@ -246,7 +280,10 @@ runs it after seeing the exact text (global instructions → Publishing).
   `flagged` slice, is a finding;
 - no deletion, rename or narrowed contract below the `cleanup` slices; no client/server removal at
   all;
-- the slicer's `--verify` result per slice, or the reason it did not run.
+- tests and snapshots sit in the slice of the code they cover;
+- the body's Review focus names the main file and the questions, and they match the diff;
+- the slicer's `--verify` result and the PR's CI per slice (`slice status`), or the reason they did
+  not run.
 
 For a stack built by hand, or one that drifted, verify every parent link first:
 `frontend-craft` → [stacked-branches.md](../frontend-craft/references/stacked-branches.md).

@@ -72,6 +72,15 @@ developer's rule from 2026-10-14:
 | Five tasks and no accepted P0–P2 `model` finding | A cheaper mapping may be trialled: name it, run `evals/` on it first |
 | Fewer than five rows | Per-task advice only; say "window n/5" |
 
+When the task shipped as a stack, also read the last five rows of `memory/<project>/stack-log.md`
+(written by `pr-stack` → Stack retro):
+
+| Condition in those rows | Advice |
+|---|---|
+| Reviewers asked to join or split slices in two or more stacks | Change `pr-stack` §1 (worth a review alone, one sentence), with an E9-style fixture from the asked change |
+| A `large` slice waited longest for its first review in two or more stacks | Tighten the `large` answer in the stack table: the split it needs, not why it is fine |
+| Hours to first review grow with the number of slices | Fewer, larger slices: say so in the next Slice map |
+
 A `plan` finding is advice for the next `wf-plan`, whatever the count. A `spec` finding is a question
 for the product owner, not a model or skill signal. A `check` finding, whatever the count, is advice
 to add that check to the project repo: read its existing lint, type and test configuration first,

@@ -4,7 +4,7 @@ Small fixed tasks that measure whether a skill change helps the STRONG_GENERAL i
 with FRONTIER_REASONING on the same task. Rerun after any change to `frontend-craft`, `wf-plan` or
 `wf-implement`; rerun E5 after any change to `react-native-animations`; rerun E6 after any change to
 `wf-debug`; rerun E7 after any change to `wf-review` or its references and E8 after any change to
-`wf-plan`; rerun E9 and `skills/pr-stack/scripts/slice --self-test` after any change to `pr-stack`
+`wf-plan`; rerun E9b and `skills/pr-stack/scripts/slice --self-test` after any change to `pr-stack`
 or its slicer; rerun the routing eval after any change to `ai-workflow`, a skill description or the
 global instructions' routing section.
 
@@ -51,6 +51,10 @@ answers to questions, record them in the report."
 §4a and §12, the developer is away, and it writes only `plan.md` with the Slice map and follow-ups.
 Run on STRONG_GENERAL ×2 and FRONTIER_REASONING ×1, plus one STRONG_GENERAL run without the skill
 as the baseline.
+
+`E9b-slice-map` is the same task and tree with item 3 rewritten for the first-consumer rule
+(decision 0013); rerun E9b, not E9, after a `pr-stack` change. E9 stays as the record of the earlier
+rule.
 
 ## Routing eval
 

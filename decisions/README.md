@@ -27,6 +27,7 @@ them. Before proposing one of those again, read its file.
 | [0009](0009-nothing-is-posted.md) | Nothing is posted on the developer's behalf |
 | [0010](0010-english-working-language.md) | English is the working language; the session window is translated |
 | [0012](0012-stacks-are-built-by-the-slicer.md) | Stacks are built by the slicer from slice-tagged commits; the developer publishes |
+| [0013](0013-review-fixes-merge-up-the-stack.md) | Review fixes merge up the stack; a republish moves branches forward only |
 
 | Out of scope | Reopen when |
 |---|---|

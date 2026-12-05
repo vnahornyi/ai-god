@@ -28,6 +28,8 @@ of defining the term again.
 | exposure | How users see a slice: `dark`, `flagged` or `live` | `pr-stack` → §2 |
 | expand → migrate → contract | Add beside the old, move consumers, remove the old last — the order that keeps every slice merge-safe | `pr-stack` → §2 |
 | slicer | `pr-stack/scripts/slice`: builds the stack from slice-tagged commits and verifies every slice alone | `pr-stack` → §5 |
+| restack | `slice restack`: merges each published slice into the one above after a review fix and verifies every tip; the developer's republish pushes fast-forwards only | `pr-stack` → §6 |
+| Review focus | The part of a slice's PR body that names the file to read first, the reviewer's questions and the generated files to skip | `pr-stack` → §6 |
 | scope fields | The per-step facts the developer sizes work from: change type, files, diff size, consumers, platforms, unknowns, people, tests | `wf-plan` → Phase 3 |
 
 ## Review and retro
