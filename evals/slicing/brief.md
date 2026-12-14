@@ -4,6 +4,7 @@ You are drafting the Slice map for an existing pull request, step 2 ("Map") of t
 The change is frozen in {run_dir}/input:
 
 - `stat.txt` — every changed file with its size; start here.
+- `seams.txt` — the output of `slice seams` for this change (step 2.1 is done for you).
 - `hunks.txt` — every file's hunks, numbered exactly as `slice hunks` numbers them, with their first
   lines. A file you split between slices is mapped as `<path>#<hunk numbers>`.
 - `diff.patch` — the full diff (deleted files without their content).

@@ -6,6 +6,7 @@
               [--contract-from N] [--allow-destructive] [--dry-run]
   slice rebuild --map FILE --source REF [--after-each CMD]
   slice hunks --source REF [--base REF] PATH...    (numbered hunks for a `path#1,3` map entry)
+  slice seams --source REF [--base REF]            (read-only: candidate cuts for the Slice map)
   slice publish --manifest FILE [--dry-run]        (the developer runs this, never the agent)
   slice preview --manifest FILE                    (= publish --dry-run; safe for the agent)
   slice status --manifest FILE                     (read-only: PRs, stack position, CI per slice)
@@ -170,6 +171,7 @@ def analyse(slice_, cwd):
     slice_["destructive"] = destructive
 
 
+TEXT_CATALOGUES = ["*/locales/*", "*/locale/*", "*/i18n/*", "*/translations/*", "*/translates/*"]
 GENERATED = ["*.snap", "*.po", "*.pot", "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "*.lock",
              "*/generated/*", "generated/*"]
 
@@ -419,6 +421,93 @@ def run_hunks(args, cwd):
             for line in new[j1:j2][:4]:
                 print("     +" + line.rstrip("\n")[:110])
     return errors
+
+
+IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)['"](\.{1,2}/[^'"]+)['"]""", re.M)
+CODE_EXT = ("", ".ts", ".tsx", ".js", ".jsx", ".mjs", "/index.ts", "/index.tsx", "/index.js")
+
+
+def relative_imports(path, text, paths):
+    """Changed paths that `path` imports through a relative specifier."""
+    found = set()
+    for spec in IMPORT.findall(text):
+        target = os.path.normpath(os.path.join(os.path.dirname(path), spec))
+        for ext in CODE_EXT:
+            if target + ext in paths:
+                found.add(target + ext)
+                break
+    return found
+
+
+def run_seams(args, cwd):
+    """Candidate cuts in a change, for the Slice map: a slice is large only after each is weighed."""
+    rows = [l.split("\t") for l in out("diff", "--name-status", "--no-renames", args.base, args.source,
+                                       cwd=cwd).splitlines()]
+    status = {r[-1]: r[0][0] for r in rows}
+    code = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+    text = {p: "".join(file_lines(args.source, p, cwd)) for p, st in status.items()
+            if st != "D" and p.endswith(code)}
+    paths = set(text)
+    imports = {p: relative_imports(p, t, paths) for p, t in text.items()}
+    importers = collections.defaultdict(set)
+    for p, targets in imports.items():
+        for t in targets:
+            importers[t].add(p)
+    new = sorted(p for p, st in status.items() if st == "A" and not is_generated(p, GENERATED)
+                 and p in text)
+    print("New-module units — new files joined by imports among themselves, each listed after what it")
+    print("imports (← in-unit imports). A unit, or a lower part of it, can be its own dark slice below its")
+    print("consumers when it has its own sentence:")
+    seen = set()
+    for start in new:
+        if start in seen:
+            continue
+        unit, todo = set(), [start]
+        while todo:
+            p = todo.pop()
+            if p in unit:
+                continue
+            unit.add(p)
+            todo += [q for q in imports.get(p, set()) | importers.get(p, set()) if q in new]
+        seen |= unit
+        lines = sum(text[p].count("\n") for p in unit)
+        consumers = sorted({q for p in unit for q in importers.get(p, set())} - unit)
+        needs = sorted({q for p in unit for q in imports.get(p, set())} - unit)
+        print(f"  - {len(unit)} file(s), {lines} line(s):")
+        order, placed = [], set()
+        while len(order) < len(unit):
+            ready = sorted(p for p in unit - placed if imports.get(p, set()) & unit <= placed) or sorted(unit - placed)[:1]
+            order += ready
+            placed |= set(ready)
+        for p in order:
+            deps = sorted(imports.get(p, set()) & unit)
+            print(f"      {p} ({text[p].count(chr(10))})" + (f" ← {', '.join(os.path.basename(d) for d in deps)}" if deps else ""))
+        print(f"      used by changed files: {', '.join(consumers) or 'none'}")
+        if needs:
+            print(f"      imports changed files: {', '.join(needs)} — only additive hunks of them may sit below")
+    print("\nAdditive hunks — pure insertions in changed files; each can go to the lowest slice that needs it:")
+    for p in sorted(x for x, st in status.items() if st == "M" and x in text):
+        ops = diff_hunks(file_lines(args.base, p, cwd), file_lines(args.source, p, cwd))
+        new_lines = file_lines(args.source, p, cwd)
+        adds = []
+        for k, (_, i1, i2, j1, j2) in enumerate(ops, 1):
+            if i1 == i2:
+                names = [n for line in new_lines[j1:j2] for n in [exported_names(line)] if n]
+                adds.append(f"#{k}" + (f" exports {', '.join(x for n in names for x in n)}" if names else ""))
+        if adds:
+            print(f"  - {p} ({len(ops)} hunk(s)): {'; '.join(adds)}")
+    texts = sorted(p for p in status if is_generated(p, GENERATED + TEXT_CATALOGUES))
+    print("\nCatalogues and generated files — follow the slice whose sources use each entry:")
+    for p in texts:
+        print(f"  - {p}")
+    print("\nThe author's commits (first parent, no merges) — boundaries the author already drew:")
+    log = out("log", "--first-parent", "--no-merges", "--reverse", "--format=%x01%h %s", "--name-only",
+              f"{args.base}..{args.source}", cwd=cwd)
+    for block in log.split("\x01")[1:]:
+        head, *files = [l for l in block.splitlines() if l.strip()]
+        touched = [f for f in files if f in status]
+        print(f"  - {head[:110]} — {len(touched)} changed file(s)")
+    return []
 
 
 def run_rebuild(args, cwd):
@@ -754,6 +843,9 @@ def main(argv):
     rs.add_argument("--verify")
     rs.add_argument("--setup")
     rs.add_argument("--message", default="Merge {below} into {branch}")
+    sm = sub.add_parser("seams")
+    sm.add_argument("--source", required=True)
+    sm.add_argument("--base", default="HEAD")
     hk = sub.add_parser("hunks")
     hk.add_argument("--source", required=True)
     hk.add_argument("--base", default="HEAD")
@@ -793,6 +885,8 @@ def main(argv):
             errors = run_rebuild(args, cwd)
         elif args.cmd == "hunks":
             errors = run_hunks(args, cwd)
+        elif args.cmd == "seams":
+            errors = run_seams(args, cwd)
         elif args.cmd == "status":
             errors = run_status(args, cwd)
         elif args.cmd == "restack":
@@ -1112,6 +1206,20 @@ elif a[:1] == ["api"]:
     case("size counts code without generated files and flags a large slice as a warning",
          code == 0 and "large:" in big and "large:" not in docs and "1 file(s), 1 line(s)" in docs, text)
     case("owners come from CODEOWNERS", "owners (CODEOWNERS): @ts-team" in big and "@docs-team" in docs, text)
+
+    # 9. Seams.
+    d = repo()
+    git("checkout", "-q", "main", cwd=d)
+    write(d, "a.ts", "export const a = 1;\n"); commit(d, "a", None)
+    git("checkout", "-q", "-b", "seams-src", cwd=d)
+    write(d, "b.ts", "export const b = 2;\n"); write(d, "c.ts", "import { b } from './b';\nexport const c = b;\n")
+    write(d, "a.ts", "import { c } from './c';\nexport const a = 1;\nexport const d = c;\n")
+    commit(d, "unit and consumer", None)
+    code, text = run(d, "seams", "--base", "main", "--source", "seams-src")
+    case("seams joins new files by imports and names their consumer",
+         code == 0 and "2 file(s)" in text and "c.ts (2) ← b.ts" in text and "used by changed files: a.ts" in text, text)
+    case("seams lists additive hunks with their exports and the author's commits",
+         "a.ts (2 hunk(s)): #1; #2 exports d" in text and "unit and consumer" in text, text)
 
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} passed")

@@ -7,10 +7,15 @@ description: Use when the developer asks to stack a PR ("stack PR 3225", "make a
 
 Without this skill the agent writes everything on one branch, splits it by file afterwards, and
 ships layers that only make sense together: a reviewer cannot read one alone, and merging one alone
-breaks the trunk.
+breaks the trunk. With it, the agent's own bias is the reverse of what it last corrected: it either
+cuts code from its consumer or, defending a slice as "one sentence", leaves one slice holding most of
+the change.
 
 ## Hard rules
 
+- **Every slice is atomic** — one logical change that is *whole* (the trunk with it and nothing above
+  is correct), *single* (one intent), *indivisible* (no part of it could stand as its own slice below
+  it) and *revertible* on its own.
 - **The developer publishes.** Pushing, opening the stack, and every `gh stack` command that pushes,
   rewrites history or opens a TUI (`submit`, `push`, `sync`, `link`, `merge`, `rebase`, `modify`,
   `unstack`) are the developer's — in the automated run, as the one `slice publish` command. The
@@ -36,17 +41,41 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
    branch name. When the branch lags
    the base so far that its diff carries other work, stop: merging the base in is the developer's
    commit.
-2. **Map.** Draft the Slice map by §1 and §2 from that diff and its imports: every changed code file
-   imports only changed files of its own or a lower slice — a lower file may import a higher one only
-   when it uses nothing new from it (check the symbol, not the file). Write it as a `slice rebuild`
-   map file (format: `scripts/slice --help`), each slice with the project's commit subject. A file
-   two slices share is mapped by hunk, `<path>#1,3`, with the numbers `slice hunks --source
-   origin/<head> <path>` prints.
-   **Independent check.** A cold reviewer (runtime adapter → cold reviewer) gets only the map — each
-   slice's sentence, kind, exposure and Safe alone because — and each slice's diff, and answers per
-   slice: which hunks serve another sentence, and which slice cannot be judged without the next one.
-   Every answer is fixed in the map or rejected with the reason before step 3. One model drafting
-   and checking its own grouping joins changes that only touch the same files.
+2. **Map.**
+   1. Run `slice seams --base <merge base> --source origin/<head>`: the new-module units in import
+      order, the additive hunks of changed files, the catalogues, and the author's commits.
+   2. **Intents first.** Name the intent of each group of hunks in a few words, using the author's
+      commits as hints. A slice is a set of intents a reviewer cannot judge apart; write its one
+      sentence from them, never a sentence broad enough to cover a screen's worth of intents.
+   3. Draft the Slice map by §1 and §2 from the diff and its imports: every changed code file imports
+      only changed files of its own or a lower slice — a lower file may import a higher one only when
+      it uses nothing new from it (check the symbol, not the file). Write it as a `slice rebuild` map
+      file (format: `scripts/slice --help`), each slice with the project's commit subject. A file two
+      slices share is mapped by hunk, `<path>#1,3`, with the numbers `slice hunks --source
+      origin/<head> <path>` prints.
+   4. **Cut every large slice** (over 400 code lines or 25 code files, without generated files) down
+      this ladder. The mark only starts the ladder: it is never a size to cut to, a reason to keep two
+      slices apart, or a reason to touch a slice under it. Take a rung only for a part that is whole
+      and worth a review alone — it has its own rules, contract or behaviour a reviewer can judge
+      without its consumer. A helper, prop or style whose meaning shows only in its consumer stays
+      with it. Take the largest such part first and stop when none is left:
+      - a new-module unit from `seams`, or a lower part of it in its listed order, with its own
+        sentence → a `dark` slice right below its consumer;
+      - additive hunks of a changed file — a new export, type, prop or function — → the lowest slice
+        that needs them, while the file's other hunks stay with their consumer;
+      - copy and catalogue changes, with the few hunks that show them → their own slice;
+      - a sub-feature that is complete on its own (one flow, one screen state) → its own slice.
+
+      A slice stays large only when every rung was tried; the map records each one not taken as
+      `# kept: <candidate> — <why it cannot stand alone>`. "The parts change each other's props"
+      is a reason only for the hunks that do; the new modules and additive hunks around them still
+      move down.
+   5. **Independent check.** A cold reviewer (runtime adapter → cold reviewer) gets only the map — each
+      slice's sentence, kind, exposure, Safe alone because and `# kept` lines — the `seams` output,
+      each slice's size and diff, and answers per slice: which hunks serve another sentence; which
+      slice cannot be judged without the next one; and which part could stand as its own slice below
+      it. Every answer is fixed in the map or rejected with the reason before step 3. One model
+      drafting and checking its own grouping joins changes that only touch the same files.
 3. **Rebuild** in a scratch clone (`git clone --local --no-checkout <repo> <scratch dir>`), on a branch
    at the base, after the project's setup (dependencies, compiled generated files). The clone has
    only the repository's local branches: fetch the PR head into it first (`git fetch <repo>
@@ -66,7 +95,7 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
    `slice preview --manifest <manifest>`, which validates everything and changes nothing.
 7. **The one stop.** Show the stack table — slice, its sentence, files, code size without generated
    files, exposure, verification result, owners when the repository has CODEOWNERS — the slices
-   `slice check` marks `large`, each with why it is still one sentence or the split it needs, what
+   `slice check` marks `large`, each with its `# kept` lines, what
    was not verified, the texts as one file, and exactly one command for the developer:
 
    ```bash
@@ -80,7 +109,8 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
 8. **After.** When the developer says it ran, run `slice status --manifest <manifest>` (read-only):
    every PR's stack position and its CI checks. Report the stack link and, per slice, the checks
    that fail or are still running — CI runs what `--verify` did not (lint, tests). A failing slice
-   is fixed as a review fix (§6). The original PR stays open until the developer closes it.
+   is fixed as a review fix (§6). The original PR stays open until the developer closes it. When
+   `slice status` shows every slice merged, write the stack retro row (§6).
 
 Done when the developer has the stack link, or the stop is open with a verified build.
 
@@ -98,18 +128,21 @@ A slice is one pull request: one cohesive change a reviewer reads with one quest
   a slice of their own, or in the slice whose source they are generated from; never mixed into logic.
 - **Dependencies point down.** Code in slice k uses only code from slices ≤ k.
 - **A new module, hook or prop goes in the slice of its first consumer**, so the reviewer sees it
-  used. A slice of code nothing uses yet is allowed only for one cohesive unit (a set of hooks, a
-  service) that would make its consumer's slice too large to read; its description names the slice
-  that consumes it. A slice of unrelated small additions "for later" is never one.
+  used — unless that slice is large and the module is a unit a reviewer can judge alone (a set of
+  rules, a check with its hook, a service): then it is its own `dark` slice right below, and its
+  description names the consuming slice. A small helper, an optional prop or a style is never a slice
+  of its own, nor are unrelated small additions "for later".
+- **Cut by layer and by sub-feature.** The kinds below order the layers; within a kind, a
+  sub-feature that is complete on its own (one flow, one state of a screen) is its own slice.
 - **Every slice is worth a review on its own.** When a reviewer cannot judge a slice without opening
   the next one, join the two.
 - **Tests and snapshots go with the code they cover**, in the same slice — never a slice of tests
   for code above it, never code whose tests arrive later.
 - **Every changed file, or every hunk of it, belongs to exactly one slice.** A file two slices need
   is split by hunk, and the plan says which change goes where.
-- **No size limit.** The plan shows each slice's expected size; the one-sentence rule decides the
-  split, not a line count. `slice check` marks a slice `large` above 400 lines or 25 files of code
-  without generated files — a prompt to recheck the sentence, answered in the stack table.
+- **Size is a prompt, not a limit.** A slice over 400 code lines or 25 code files (without generated
+  files; `slice check` marks it `large`) goes down the ladder of the automated run's step 2.4 before
+  it is accepted — a sentence that still fits is not a reason to keep it.
 - **A one-slice change is an ordinary PR.** A stack is used only when there are two or more slices.
 
 Kinds, bottom to top: `refactor` → `contract` (API schema, generated clients, types) → `logic` →
@@ -231,66 +264,8 @@ After the last slice is committed and the developer said to build the stack:
   delete them to rebuild: pick a new prefix.
 - Report the stack table, what each slice was verified with, and what was not verified.
 
-## 6. Handing over, review fixes, merging
+## 6. After publishing, and review
 
-Publishing is `slice publish` (the automated run, step 7), run by the developer. It gives the
-native GitHub stack — stack map, Rebase stack, merge from the top, stack-wide checks; a chain of PRs
-with chained bases alone is not a stack. Without the script the same result takes the developer's
-push, draft PRs each based on the branch below, and `gh stack link --base <base> <PR numbers>` (it
-pushes nothing when given numbers) or **Create stack** on github.com. `gh stack submit` also works
-but checks out stack branches in the developer's checkout.
-
-Titles and descriptions follow the project's PR template and language, one per slice, from the Slice
-map: the title carries the task id and `<n>/<total>`; the body opens with the slice's position, the
-branches below and above, its exposure and why it is safe to merge alone, then what changes and how
-it was verified, then **Review focus**: the file to read first (the main part of the change), two or
-three questions this slice's reviewer answers, and the generated files the reviewer may skip.
-Claims from the original PR are carried only into the slices they concern, marked
-as taken from it. They are the developer's own PRs: `slice publish` writes them, and the developer
-runs it after seeing the exact text (global instructions → Publishing).
-
-- **Review fixes after publishing.** In the clone that holds the slice branches (the manifest's
-  `source`), commit the fix on the branch of the slice that owns it, with its trailer and the
-  project's subject. Then `slice restack --manifest <manifest> --verify '<command>' --setup '<setup>'
-  --message '<project subject, {below} into {branch}>'`: it takes in commits pushed to the PRs
-  meanwhile, merges each slice into the one above and verifies every tip; nothing moves on a
-  conflict or a failure. The stop is the same as step 7, with the same one `slice publish` command:
-  a rerun pushes fast-forwards only and retitles the open PRs. Merging, not rebasing, keeps every
-  published commit and needs no force. Never rerun `slice build` on a published stack: it would
-  replace every branch. The **Rebase stack** button on github.com commits unsigned, as whoever
-  clicked it.
-- **Merging** is the developer's, bottom first. A merged lower slice retargets the ones above; after
-  a squash merge, `gh stack sync` rebases them.
-- **Stack retro.** When the developer says the last slice merged, read each PR's `createdAt`,
-  `reviews` and `comments` (`gh pr view <n> --json …`, read-only) and append one row to
-  `memory/<project>/stack-log.md` in the local overlay, staged and handed back like any memory row:
-
-  ```markdown
-  | Date | Task | Slices | Large | Hours to first review, per slice | Join/split asks | CI fails | Note |
-  |---|---|---|---|---|---|---|---|
-  ```
-
-  A join/split ask is a reviewer asking to merge two slices or split one; the Note names which.
-  `wf-retro` reads this file for advice on §1. Numbers only from the API, never estimated.
-- **Reading stack state** without a terminal UI: `slice status` or `gh stack view --json` only. Exit
-  code 9 means stacked PRs are not enabled for the repository: tell the developer.
-- Not supported: forks, and hosts without stacked PRs. There the slicer's branches are still a
-  valid chain of PRs, each based on the branch below.
-
-## 7. Review of a stacked change
-
-`wf-review` adds per slice, with the slice's diff against the one below:
-
-- the diff matches its one sentence; a hunk that serves another slice's purpose is a finding naming
-  the slice it belongs to;
-- the exposure holds: a path users can reach in a `dark` slice, or an unflagged one in a
-  `flagged` slice, is a finding;
-- no deletion, rename or narrowed contract below the `cleanup` slices; no client/server removal at
-  all;
-- tests and snapshots sit in the slice of the code they cover;
-- the body's Review focus names the main file and the questions, and they match the diff;
-- the slicer's `--verify` result and the PR's CI per slice (`slice status`), or the reason they did
-  not run.
-
-For a stack built by hand, or one that drifted, verify every parent link first:
-`frontend-craft` → [stacked-branches.md](../frontend-craft/references/stacked-branches.md).
+- Texts, review fixes (`slice restack`), merging, `slice status` and the stack retro:
+  [references/after-publish.md](references/after-publish.md).
+- `wf-review` of a stacked change, per slice: [references/review.md](references/review.md).

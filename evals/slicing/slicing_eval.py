@@ -6,7 +6,7 @@
   slicing_eval.py prepare --fixtures F1,F2 --runs CLASS=N[,CLASS=N] --out DIR [--skills DIR]
   slicing_eval.py grade   --fixture F MAP... [--out TABLE.md]
 
-`build` freezes one change: `input/diff.patch`, the head version of every changed text file under
+`build` freezes one change: `input/diff.patch`, `input/seams.txt` (`slice seams`), the head version of every changed text file under
 `input/files/`, `input/hunks.txt` (every file's hunks numbered exactly as `slice hunks` numbers them)
 and `units.json` — the unit of grading is one such hunk, a deleted file or a binary file.
 
@@ -125,6 +125,9 @@ def run_build(a):
             listing += ["     +" + l.rstrip("\n")[:110] for l in new[j1:j2][:4]]
     with open(os.path.join(out, "input", "diff.patch"), "w", encoding="utf-8") as f:
         f.write(text(repo, "diff", "--no-renames", "--irreversible-delete", base, head))
+    with open(os.path.join(out, "input", "seams.txt"), "w", encoding="utf-8") as f:
+        f.write(subprocess.run([sys.executable, SLICE_PATH, "seams", "--base", base, "--source", head], cwd=repo,
+                               capture_output=True, text=True, check=True).stdout)
     with open(os.path.join(out, "input", "stat.txt"), "w", encoding="utf-8") as f:
         f.write(text(repo, "diff", "--no-renames", "--stat=200", base, head))
     with open(os.path.join(out, "input", "hunks.txt"), "w", encoding="utf-8") as f:
@@ -228,6 +231,8 @@ def assign(map_path, units):
                     continue
                 if hunks is not None and u.get("hunk") not in hunks:
                     continue
+                if hunks is None and u["id"] in owner:
+                    continue  # a later plain path takes the hunks no earlier entry took, as in `slice rebuild`
                 if u["id"] in owner and owner[u["id"]] != s["n"]:
                     errors.append(f"{u['id']}: in slice {owner[u['id']]} and {s['n']}")
                 owner.setdefault(u["id"], s["n"])
