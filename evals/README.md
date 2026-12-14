@@ -4,8 +4,8 @@ Small fixed tasks that measure whether a skill change helps the STRONG_GENERAL i
 with FRONTIER_REASONING on the same task. Rerun after any change to `frontend-craft`, `wf-plan` or
 `wf-implement`; rerun E5 after any change to `react-native-animations`; rerun E6 after any change to
 `wf-debug`; rerun E7 after any change to `wf-review` or its references and E8 after any change to
-`wf-plan`; rerun E9b and `skills/pr-stack/scripts/slice --self-test` after any change to `pr-stack`
-or its slicer; rerun the routing eval after any change to `ai-workflow`, a skill description or the
+`wf-plan`; rerun E9b, the slicing evals from real stacks (E10+) and `skills/pr-stack/scripts/slice
+--self-test` after any change to `pr-stack` or its slicer; rerun the routing eval after any change to `ai-workflow`, a skill description or the
 global instructions' routing section.
 
 ## Layout
@@ -55,6 +55,38 @@ as the baseline.
 `E9b-slice-map` is the same task and tree with item 3 rewritten for the first-consumer rule
 (decision 0013); rerun E9b, not E9, after a `pr-stack` change. E9 stays as the record of the earlier
 rule.
+
+## Slicing evals from real stacks (E10+)
+
+`slicing/slicing_eval.py` grades the one judgement step of `pr-stack` — the Slice map — by script,
+against a split a human made or accepted. Fixtures built from private code live in the local overlay
+(`local/evals/slicing/<id>/`): `input/` (frozen diff, hunk list, head files), `units.json` (one unit
+per hunk, deleted or binary file) and `reference.map`. Keep at least one fixture where the skill
+under-slices and one where it over-slices: a rule change that fixes one direction tends to break the
+other, and only the pair shows it.
+
+Scores per map: valid (every unit in exactly one slice), slice count, largest slice in code lines, and
+pairwise precision (low = the map joins what the reference keeps apart) and recall (low = it splits
+what the reference keeps together), each against the anchors "one slice" and "one slice per file".
+A change passes when it raises the failing score on its fixture without lowering the other fixtures'
+scores below the previous result set; every run of the gate class must be valid (pass^k, not the mean).
+
+1. **New fixture.** `slicing_eval.py build --repo <repo> --base <merge base> --head <PR head> --out
+   local/evals/slicing/<id>`, then `slicing_eval.py chain --fixture <id> --repo <repo> --chain
+   <base>,<slice 1>,…,<slice n> --out <id>/reference.map` from the accepted stack's branches. Grade
+   the stack the skill produced the same way (`chain` into a scratch map, then `grade`): it must
+   fail where the reference passes, or the fixture measures nothing (red first).
+2. **Prepare.** `slicing_eval.py prepare --fixtures <ids> --runs STRONG_GENERAL=2,FRONTIER_REASONING=3
+   --out <scratch dir> [--skills <dir>]` prints one JSON line per run. `--skills` points at another
+   version of the skills (`git archive <commit> skills`) for a before/after comparison.
+3. **Run.** The orchestrating session spawns one subagent per line, in the background and in
+   parallel, with the line's `prompt` and the model and effort the runtime adapter maps to its
+   `class`. The runner writes only `map.txt` in its run dir; it gets no fixture path outside it.
+4. **Grade.** `slicing_eval.py grade --fixture <id> <run dirs>/*/map.txt --out <results file>` once
+   all runs of the fixture ended. A run that wrote no map counts as invalid.
+5. **Record** the tables in `local/evals/slicing/results/<date>-<label>.md` with the ai-god commit
+   measured. Iterate on STRONG_GENERAL ×2 (the cheap screen); run FRONTIER_REASONING ×3 — the class
+   `pr-stack` maps its slicing to — only on the candidate change.
 
 ## Routing eval
 
