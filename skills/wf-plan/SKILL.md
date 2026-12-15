@@ -46,7 +46,7 @@ Figma, a cross-tree audit) runs before this answer. Record it in §1 of the plan
    touches an API, schema, storage, migration, worker, integration or cache, read
    `references/backend-contract.md` and answer its list before writing §4.
 4. **Conventions.** Read the nearest `AGENTS.md` / `CLAUDE.md` of every directory to be touched, the
-   project's rules (`AGENTS.md` → Project layer), its skills and its `review-lessons` memory. Cite the rules the plan depends on.
+   project's rules (`AGENTS.md` → Project layer), its skills and its `review-lessons` and `decisions` memory. Cite the rules the plan depends on.
 5. **Shapes to copy.** For every kind of file the plan adds (screen, hook, provider method, test),
    find two existing implementations of the same kind and record the best one as `path:lines`. The
    implementer copies that shape; the plan never invents one.
@@ -112,6 +112,10 @@ Every new concept — a type, flag, phase, status, parameter on a shared functio
 row in §3 New concepts. Prefer the word the codebase already uses and the raw data to a new entity;
 a row whose "why not the raw data" is empty is removed from the plan (`wf-review` →
 `references/reader-questions.md`).
+
+Every existing function whose outcome changes for some input is a row in §3 Behaviour changes, with each
+caller opened. Every ⚠️ UNVERIFIED fact names what settles it. When the task needs tests and the repo
+wants approval for them, ask for it in the question round, not after the implementation.
 
 Every step in §4 is **decision-free** — the template's step fields are mandatory:
 

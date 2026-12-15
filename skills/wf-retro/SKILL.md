@@ -99,9 +99,25 @@ metadata:
 |---|---|---|---|---|
 ```
 
-`Seen` lists date and PR. Two or more PRs in `Seen` → advise promotion in Step 4: a lint rule when it is
-mechanical, otherwise the project's own rules (`AGENTS.md`) or the skill section it belongs to; after
-promotion the row is replaced by a pointer.
+`Seen` lists date and PR. Two or more PRs in `Seen` → advise promotion in Step 4: to the overlay's
+`projects/<project>/rules.md`, or to the skill section it belongs to; after promotion the row is replaced
+by a pointer.
+
+### Decisions
+
+For the developer's own task, also keep why the code is as it is. Write to
+`memory/<project>/decisions.md` (same frontmatter, `type: project`; add its line to `MEMORY.md`), one row
+per decision that a later reader would question or undo. The source is the plan's §3 and what the
+developer said. A choice with no real alternative, such as using the component every screen uses, is not
+a decision.
+
+```markdown
+| Date, task | Decision | Where (file, symbol) | Why, with the source of each number | Rejected, and why | Look again when |
+|---|---|---|---|---|---|
+```
+
+A decision that replaces an old one updates that row. The memory never stands in for the code: a reason
+the next reader of a line needs is also a comment at that line.
 
 ## Step 4 — Advise
 
@@ -128,9 +144,11 @@ When the task shipped as a stack, also read the last five rows of `memory/<proje
 
 A `plan` finding is advice for the next `wf-plan`, whatever the count. A `spec` finding is a question
 for the product owner, not a model or skill signal. A `check` finding, whatever the count, is advice
-to add that check to the project repo: read its existing lint, type and test configuration first,
-then name the concrete rule, type or test and where it goes — a task of its own under the Git rules,
-not a skill line. Skill-change advice follows `docs/writing-for-agents.md` in the ai-god repo.
+for a check the agent runs itself before staging: read the project's lint, type and test configuration
+first, then name the command and the line for the overlay's `projects/<project>/rules.md`.
+
+**This retro writes to and advises on the local overlay and the skills only.** The project repo's rules,
+documents, lint and CI are outside its scope unless the developer names them. Skill-change advice follows `docs/writing-for-agents.md` in the ai-god repo.
 
 ## Output
 
@@ -140,6 +158,7 @@ To the developer, in the session language (global instructions → Language), sh
 Implementer: <model · effort>   Window: n/5
 Findings: model a · skill b · plan c · spec d · check g · P3 e · rejected f
 Lessons: <new, or seen again, one line each — or "none">
+Decisions: <recorded, one line each — or "none">
 Advice: <one line per action, with the file or mapping named>
 ```
 

@@ -21,7 +21,7 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
 2. `git status -sb` and the branch. Never work on `main`/`master`; leave unrelated changes alone and
    unstaged; no routine stash.
 3. Load once: `AGENTS.md`/`CLAUDE.md` of the touched paths, the project's rules and skills, its
-   `review-lessons` memory, `frontend-craft` (Build mode) for React/RN. Precedence: project rules and skills → `frontend-craft`
+   `review-lessons` and `decisions` memory, `frontend-craft` (Build mode) for React/RN. Precedence: project rules and skills → `frontend-craft`
    → the plan. The plan says *what*; it has no authority over *how*.
 
 ## Phase 1 — Implement
@@ -60,18 +60,24 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
 2. Pre-flight the whole diff: dev leftovers, hardcoded strings, unintended API/signature changes,
    new `any`/casts, unrequested dependencies, unrelated formatting, behaviour absent from the
    task/plan, style values in a developer-owned-styles task.
-3. Read the diff once more as a colleague who does not know the task: `wf-review` →
+3. Compare each existing function the diff changes or moves with its old version. Where an outcome
+   differs for some input, follow every caller to what its user sees now. Show each rule and
+   ⚠️ UNVERIFIED fact by something that ran, the failure path included. A caller that is now wrong in
+   a file the plan does not list is a stop condition: propose the fix, do not edit that file. It, or an
+   item not shown, opens the report as "Not done:".
+4. Read the diff once more as a colleague who does not know the task: `wf-review` →
    `references/reader-questions.md`. Change the code until every triggered question has its answer in
    the diff. A question that only the developer can answer goes into the report.
-4. Stage the exact task files (never the plan), show `git diff --cached --stat` and the full staged
+5. Stage the exact task files (never the plan), show `git diff --cached --stat` and the full staged
    diff, explain behaviour, affected consumers, verification and remaining human QA, and give the
-   rule trace `BR-id → file:line → test or QA case` for every row the plan lists. Open the report with
+   rule trace `BR-id → file:line → what ran` for every row the plan lists, and the behaviour changes
+   (symbol, input, before → after, asked for by, callers). Open the report with
    `Implemented by: <model · effort>` as the runtime reports them, for `wf-retro`. Stop.
-5. **Points worth an author's PR comment** — key decisions and places likely to raise questions (the
+6. **Points worth an author's PR comment** — key decisions and places likely to raise questions (the
    team PR guide in the local overlay, `company/pr-guide.md`, may say more and wins). List them in
    the report, each anchored `file:line`: the choice a reviewer would question (module-level state, a
    guard that lives elsewhere, a platform difference, a deliberately skipped case) and the fact that
    settles it. Explain; do not draft comment text. The developer writes and posts any comment
    (global instructions → Publishing).
-6. After the developer approves the staged set: leave the plan in place (`ai-workflow` §4), then hand off to `wf-review` in a
+7. After the developer approves the staged set: leave the plan in place (`ai-workflow` §4), then hand off to `wf-review` in a
    cold context. Accepted findings are fixed directly, without a fixes plan.

@@ -45,6 +45,9 @@ of defining the term again.
 | automated check | A deterministic gate — lint rule, type, test, hook, permission deny — as opposed to a model's review | `docs/writing-for-agents.md` → Match the form to the failure; `wf-retro` → `check` |
 | reader questions | The clarity pass over a change: purpose, conditions, guards, parameters, layers, names, comments — each answered from the code first, reported apart from findings and without severity | `wf-review/references/reader-questions.md` |
 | review lessons | The project memory file with one row per rule learned in reviews, read before planning, implementing and reviewing | `wf-retro` → Step 3 |
+| takeover check | A cold reader explains the finished change from the code alone and places the next change; what misled it is a gap in the code | `wf-review/references/takeover-check.md` |
+| behaviour change | An existing function whose outcome differs after the change for at least one input, with its callers followed to what the user sees | plan template §3; `wf-implement` → Phase 2 |
+| decisions memory | The project memory file with one row per decision a later reader would question: reason, rejected option, when to look again | `wf-retro` → Step 3 |
 | implementation log | The project memory file with one row per reviewed task: implementer, findings by cause, verdict | `wf-retro` → Step 2 |
 
 ## Writing for agents

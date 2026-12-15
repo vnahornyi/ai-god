@@ -40,6 +40,8 @@ runs the Steps.
 4. **Add what the review engine does not know:**
    - acceptance criteria and documented business rules — each one implemented, or a finding (the
      Spec reviewer owns this when the Spec axis runs);
+   - existing functions whose outcome changed for some input, read from the diff and not from the
+     report: a change nobody asked for, or a caller that now shows the wrong thing, is a finding;
    - the PR description's claims against the diff;
    - the project's rules and skills (barrels, data-access layering, i18n pipelines…);
    - style provenance (contract → "Style provenance");
@@ -77,3 +79,5 @@ fixed directly (no fixes plan), exactly as the review decided them (`ai-workflow
 Review → fix routing). Once
 they have decided, the orchestrating session runs `wf-retro` before the fixes. The review is not
 finished without it, also when there were no findings.
+
+After the fixes, a change that meets a trigger in `references/takeover-check.md` gets that check.

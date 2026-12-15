@@ -28,7 +28,8 @@ learning loop once the developer has answered those comments.
 3. **Bug hunt** with the runtime's built-in code-review command on the PR (runtime adapter → Review
    engine), report-only — nothing posted, nothing changed. Candidates only.
 4. **Contract pass** — what the engine does not know: acceptance criteria met, business rules,
-   API/type contract and its other consumers (`rg` importers of every changed shared symbol), missing
+   API/type contract and its other consumers (`rg` importers of every changed shared symbol), outcomes
+   that changed for existing callers, missing
    loading/empty/error states, i18n holes, tests that would pass on the old code, description vs diff.
 5. **Reader questions** — run `wf-review` → `references/reader-questions.md` over the whole diff, as a
    pass of its own. In a stack, read the later slices before asking what a slice is for.

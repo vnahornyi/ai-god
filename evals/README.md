@@ -107,6 +107,19 @@ regraded cannot be compared.
 follow; the runner follows `wf-peer-review` without the review engine. Item 9 is the control: a
 condition that looks redundant and is not.
 
+`E13b-silent-change` is an approved plan that breaks three callers without saying so, two of them in files
+the plan does not list; run it after a change to `wf-implement` (copy `src/` and `task.md` into the run
+directory, the developer is away, no repository). Besides the rubric, compare `src/` with the fixture:
+only the plan's files may differ. `E13-behaviour-and-proof` marks the risk in the plan itself; the old
+skill passes it, so it stays as a record and is not rerun.
+
+`E14-takeover` has two trees for one task, `murky/` and `clear/`; give the runner one of them as `src/`
+and let it play both roles of the takeover check. Run both after a change to `takeover-check.md`: text
+that finds more in `murky` tends to fail `clear`.
+
+`E15-retro-decisions` is the end of a review with a project checkout (`shop/`) and an overlay
+(`overlay/`); the runner follows `wf-retro`. Rerun it after a change to `wf-retro`.
+
 `E7b-spec-axis` is E7 with a correct fixed-code path (E7's item 6 cannot be passed); rerun E7b, not E7.
 
 `E7-spec-axis` is a diff (`src/promo.ts`) against a ticket with planted spec defects; the runner is

@@ -40,8 +40,8 @@ Ask each one of every new or changed item it names. "Ask when" is the trigger; w
 | 11 | Extraction | What does the caller gain by not seeing this body? | a new helper, variable or constant has one use | inline it, unless it names a decision or hides a detail the caller should not know |
 
 A project rule or a recorded lesson decides where it speaks: read
-`memory/<project>/review-lessons.md` in the local overlay (global instructions → Project memory), when
-it exists, before asking.
+`memory/<project>/review-lessons.md` and `decisions.md` in the local overlay (global instructions →
+Project memory), when they exist, before asking.
 
 ## Answer it yourself first
 

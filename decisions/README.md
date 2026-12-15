@@ -29,6 +29,7 @@ them. Before proposing one of those again, read its file.
 | [0012](0012-stacks-are-built-by-the-slicer.md) | Stacks are built by the slicer from slice-tagged commits; the developer publishes |
 | [0013](0013-review-fixes-merge-up-the-stack.md) | Review fixes merge up the stack; a republish moves branches forward only |
 | [0014](0014-reader-questions-and-review-lessons.md) | Reviews ask reader questions; every review ends with a retro that keeps its lessons |
+| [0015](0015-decisions-memory-and-takeover-check.md) | The retro records decisions in project memory; a cold reader checks that the code can be taken over |
 
 | Out of scope | Reopen when |
 |---|---|

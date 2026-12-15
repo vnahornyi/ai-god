@@ -68,7 +68,7 @@ the developer keeps these files free until the run hands back — <list from §4
 - `<AGENTS.md path>`: …
 - project rules / skill: …
 
-⚠️ UNVERIFIED: <anything not confirmed in repo or docs>
+⚠️ UNVERIFIED: <anything not confirmed in repo or docs> — settled by: <command, or steps on a device>
 
 ## 3. Problem framing & architecture decision
 
@@ -98,6 +98,14 @@ States enumerated per input: missing · empty · zero · error · stale — each
 "not reachable because …".
 
 Any reachable state not in this table → stop condition.
+
+### Behaviour changes
+
+`None`, with the functions compared, or one row per existing symbol whose outcome changes for some input.
+
+| Symbol | Input or state | Before | After | Asked for by | Each caller, and what its user sees now |
+|--------|----------------|--------|-------|--------------|------------------------------------------|
+| … | … | … | … | … | … |
 
 ### New concepts
 
