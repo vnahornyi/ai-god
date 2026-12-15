@@ -3,7 +3,7 @@
 Small fixed tasks that measure whether a skill change helps the STRONG_GENERAL implementer, compared
 with FRONTIER_REASONING on the same task. Rerun after any change to `frontend-craft`, `wf-plan` or
 `wf-implement`; rerun E5 after any change to `react-native-animations`; rerun E6 after any change to
-`wf-debug`; rerun E7 after any change to `wf-review` or its references and E8 after any change to
+`wf-debug`; rerun E7b and E12 after any change to `wf-review` or its references or `wf-peer-review`, and E8 after any change to
 `wf-plan`; rerun E9b, the slicing evals from real stacks (E10+) and `skills/pr-stack/scripts/slice
 --self-test` after any change to `pr-stack` or its slicer; rerun the routing eval after any change to `ai-workflow`, a skill description or the
 global instructions' routing section.
@@ -102,6 +102,12 @@ trigger on the files in scope. Keep both under `results/raw/` with the commit th
 regraded cannot be compared.
 
 ## Review and planning fixtures (E7, E8)
+
+`E12-reader-questions` is a small TypeScript tree with a colleague's change that works but is hard to
+follow; the runner follows `wf-peer-review` without the review engine. Item 9 is the control: a
+condition that looks redundant and is not.
+
+`E7b-spec-axis` is E7 with a correct fixed-code path (E7's item 6 cannot be passed); rerun E7b, not E7.
 
 `E7-spec-axis` is a diff (`src/promo.ts`) against a ticket with planted spec defects; the runner is
 the second cold reviewer with `Axis: spec` (`wf-review` → Spec axis), told not to run the review

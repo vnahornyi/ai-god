@@ -46,12 +46,14 @@ runs the Steps.
    - "after this merges, who still has the problem?" (`frontend-craft` → `references/problem-framing.md`);
    - for React/RN, the review checks in `frontend-craft` (Review mode);
    - for a change with a Slice map or a stack of PRs, the per-slice checks in `pr-stack` → §7.
-5. **Second pass** — kill every candidate the contract says to kill; merge duplicates between
+5. **Reader questions** — run `references/reader-questions.md` over the whole diff, as a pass of its
+   own after the bug hunt. The main reviewer owns it; the Spec reviewer skips it.
+6. **Second pass** — kill every candidate the contract says to kill; merge duplicates between
    the review engine and step 4. Then run every survivor through `references/ai-review-guard.md`;
    a finding the guard cuts is not reported. This step is mandatory — the developer acts on this
    report, so a guessed premise here becomes a wrong instruction on their PR.
-6. **Report** one list, P0 → P3, each with `file:line`, failure scenario, source of the expectation,
-   the narrow fix, and `severity`/`kind` for fix routing. End with exactly one outcome — findings /
+7. **Report** one list, P0 → P3, each with `file:line`, failure scenario, source of the expectation,
+   the narrow fix, and `severity`/`kind` for fix routing; then the Reader questions. End with exactly one outcome — findings /
    no findings / blocked — plus what was not verified.
 
 ## Spec axis (inside the second cold context)
@@ -64,13 +66,14 @@ three kinds, each quoting the spec line it rests on:
 - **implemented wrong** — code that does something other than what the line says.
 
 A line too vague to judge is reported as a spec gap, not guessed. Run every finding through
-`references/ai-review-guard.md` (Step 5) and report it as in Step 6, under a separate **Spec**
+`references/ai-review-guard.md` (Step 6) and report it as in Step 7, under a separate **Spec**
 heading. The orchestrating session relays both reports unchanged; where they name the same line it
 keeps one and says so.
 
 ## After the review
 
-Findings go to the developer in the conversation. Fix nothing until they decide; accepted findings are
+Findings and Reader questions go to the developer in the conversation. Fix nothing until they decide; accepted findings are
 fixed directly (no fixes plan), exactly as the review decided them (`ai-workflow` → model policy →
 Review → fix routing). Once
-they have decided, the orchestrating session runs `wf-retro` before the fixes.
+they have decided, the orchestrating session runs `wf-retro` before the fixes. The review is not
+finished without it, also when there were no findings.

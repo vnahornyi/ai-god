@@ -5,9 +5,12 @@ description: Use when the developer asks to go through someone else's pull reque
 
 # wf-peer-review — what deserves attention, and how to read the rest
 
-The developer is the reviewer; this skill is their prep. Two outputs: a short list of what matters,
-and a route through the PR. Silence about everything else — no "looks good", no style nits the
-project's linter or rules do not require.
+Without this skill the agent reports bugs or nothing, and the developer approves a change that works
+but that only its author can explain.
+
+The developer is the reviewer; this skill is their prep. Three outputs: a short list of what matters,
+the questions a reader is left with, and a route through the PR. Silence about everything else — no
+"looks good", no style nits the project's linter or rules do not require.
 
 Capability: STRONG_GENERAL; FRONTIER_REASONING for security, data-loss or architectural PRs.
 Read `wf-review` → `references/review-contract.md` (scope, severity, finding contract, second pass)
@@ -27,7 +30,9 @@ learning loop once the developer has answered those comments.
 4. **Contract pass** — what the engine does not know: acceptance criteria met, business rules,
    API/type contract and its other consumers (`rg` importers of every changed shared symbol), missing
    loading/empty/error states, i18n holes, tests that would pass on the old code, description vs diff.
-5. **Second pass** — kill every candidate the contract says to kill, then run every survivor and
+5. **Reader questions** — run `wf-review` → `references/reader-questions.md` over the whole diff, as a
+   pass of its own. In a stack, read the later slices before asking what a slice is for.
+6. **Second pass** — kill every candidate the contract says to kill, then run every survivor and
    every bot comment already on the PR through `wf-review` → `references/ai-review-guard.md`. Keep
    only what passes. Mandatory: a guessed premise in this report becomes a wrong review comment from
    the developer.
@@ -37,7 +42,8 @@ learning loop once the developer has answered those comments.
 A bug or regression · a broken API/type contract · a ticket rule not implemented · shared or core code
 changed without its consumers handled · security or data loss · a missing state · an i18n hole ·
 tests that do not test the change · the description claiming something the diff does not do · a
-violated project rule. Nothing else is reported.
+violated project rule · a reader question that meets its trigger (in its own list). Nothing else is
+reported.
 
 ## Output
 
@@ -47,6 +53,11 @@ violated project rule. Nothing else is reported.
    What: … · Why it matters: <failure scenario> · Where the expectation comes from: <ticket / doc / rule / contract>
    What to raise with the author: <the point and its evidence, in your words, not a comment to paste>
 …
+
+## Reader questions (N)
+<one sentence naming the common cause, when there is one>
+1. **<the question>** — `file:line`, `file:line`
+   Checked: <what you opened and what it showed> · Smallest change: … · How to keep it so: …
 
 ## Not verified
 - …
@@ -63,3 +74,8 @@ Write this report in English and translate it into the session language when you
 Nothing is posted (global instructions → Publishing): no comment, approval, change request or
 resolved thread, even when the developer asks. The report explains each point; the developer writes
 and posts any comment themselves.
+
+## After
+
+Once the developer says which points they raised or cut, or that they finished the review, run
+`wf-retro` → Peer review. It runs without being asked.

@@ -57,7 +57,8 @@ guide frame" — open the styles, the layout, the sibling component. A naming cl
 layout is cut.
 
 **8. Severity matches impact.** Style, naming and "consider extracting" have no severity — they are
-optional suggestions at most. A blocking label ("important", "must fix") / P1 / HIGH needs gates 1–4 passed with a user-visible failure.
+optional suggestions at most. This gate removes the severity, not the point: a naming, comment or
+layering point that meets a trigger in `reader-questions.md` moves to the report's Reader questions. A blocking label ("important", "must fix") / P1 / HIGH needs gates 1–4 passed with a user-visible failure.
 
 **9. Scope is the ticket's.** Extracting a shared helper across modules the ticket does not touch,
 changing monitoring levels, renaming for taste — out of this PR. Say "separate task" and move on.
@@ -67,7 +68,8 @@ Polish that no product or design requirement asks for is out of scope, however c
 Release-process advice — staged rollout, shipping a risky change in a separate release, when to run
 a pre-launch report — is the developer's release decision, not a finding on the diff.
 
-**10. No abstraction for an ideal.** A suggestion that adds a layer, a split or a composition only to
+**10. No abstraction for an ideal.** This gate cuts suggestions that *add* structure; a question that
+would *remove* a layer, parameter or guard is `reader-questions.md`'s. A suggestion that adds a layer, a split or a composition only to
 make a name or a structure "purer" — with no failure it removes — is cut. So is a swap to a shared
 or global helper that makes the code or test heavier for consistency's sake: a test wrapper with 30+
 providers where four are needed, a snapshot that grows with it.

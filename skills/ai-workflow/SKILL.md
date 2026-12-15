@@ -19,7 +19,7 @@ adapter).
 | Stack a PR, or split an existing branch or PR into stacked PRs | `pr-stack` → The automated run (it plans, rebuilds and verifies; no plan file) | `wf-plan`, `wf-implement`, review skills |
 | Why it crashes or fails, "debug", a crash, a failing or flaky test, slower or janky since a change — the cause is unknown | `wf-debug`; the fix it leads to is staged through `wf-implement` Phase 2 | `wf-plan` |
 | Review my diff / my PR | `wf-review` | planning, implementation, personal skills |
-| Automatically, once the developer has decided on the `wf-review` findings of their own task | `wf-retro` | planning, implementation, personal skills |
+| Automatically, after every review: the developer has decided on the `wf-review` findings, has finished a `wf-peer-review`, or has triaged a colleague's comments on their PR | `wf-retro` | planning, implementation, personal skills |
 | Go through someone else's PR | `wf-peer-review` (it reads `wf-review` → `references/ai-review-guard.md` and `references/ai-review-replies.md` directly) | `wf-review` itself; planning, implementation, personal skills |
 | Look at review comments, "what do I answer", review threads or a bot's review on the developer's own PR | `wf-review` → `references/ai-review-guard.md` and `references/ai-review-replies.md` (and `frontend-craft` → acting on review comments for React/RN) | planning, implementation, personal skills |
 | How many hours, an estimate | a personal skill from the local overlay that structures an estimate, when one exists; it only adds up the developer's numbers. Otherwise no skill: estimates are the developer's. Point to the plan's §10 scope inputs, or offer `wf-plan` when there is no plan | every other `wf-*` skill |
@@ -77,7 +77,7 @@ Escalation, de-escalation, review→fix routing and fallbacks: `references/model
 - Never delete a plan — the developer deletes plans themselves. After implementation, authorized
   verification and the developer's approval of the complete staged diff, run independent review, then
   `wf-retro`, which reads the plan's Business rules. Review findings and fixes stay in the
-  conversation; the only file retro writes is its row in the project's `implementation-log` memory.
+  conversation; retro writes only project memory: its `implementation-log` row and `review-lessons`.
 - Never stage or commit a plan.
 
 ## 5. Every change is traceable

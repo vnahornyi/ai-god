@@ -88,7 +88,7 @@ Within the same severity, keep the existing order of harm: correctness → regre
 
 Severity is about **impact if shipped**, not about how much code has to change. A one-character fix to a comparison that silently shows the wrong price is P1. A 300-line refactor that would be nicer is not a finding at all.
 
-There is no severity for style. If it has no demonstrated impact, it goes in a short closing note or nowhere.
+There is no severity for style. A point about clarity that meets a trigger in `reader-questions.md` goes in the separate Reader questions list; any other point without demonstrated impact goes nowhere.
 
 **In independent review**, report findings in the reviewer response with severity and kind: P0/P1 → `BLOCKER`, P2 → `HIGH`, P3 → `MEDIUM`, a closing note with demonstrated impact → `LOW`; kind `architecture | security | contract | complex | mechanical | other`. Classify the kind from the fix, not from the file. The narrow fix you write is the decision the fixing session implements as written — make it specific enough to need no further judgement.
 
@@ -152,7 +152,7 @@ Two rules when you do:
 
 Exactly one of three outcomes, stated plainly:
 
-- **findings** — ordered by severity, each meeting the contract above;
+- **findings** — ordered by severity, each meeting the contract above (Reader questions alone are not findings: report `no findings` and the list);
 - **no findings** — you applied every relevant surface pass and both validation passes, and nothing survived. Say what you checked, so "no findings" means something;
 - **blocked** — name the exact missing piece: the ticket, the intended behaviour, a doc, access to a file, an unresolvable range. Do not downgrade a blocked review into "no findings"; they mean opposite things to the reader.
 

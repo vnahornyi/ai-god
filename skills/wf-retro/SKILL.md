@@ -1,18 +1,31 @@
 ---
 name: wf-retro
-description: Use once the developer has decided on the review findings of their own implemented task, before the fixes; it runs at that point without being asked.
+description: Use after every review, without being asked — once the developer has decided on the findings of their own task (before the fixes), has finished reviewing someone else's PR, or has triaged a colleague's comments on their PR.
 ---
 
 # wf-retro — what the review says about the model, the skills and the plan
 
-Capability: STRONG_GENERAL. Runs in the orchestrating session, not the implementing context, once the
-developer has accepted or rejected the `wf-review` findings — before the fixes.
+Without this skill the lesson of a review stays in the PR, and the same comment comes back on the next one.
 
-Git: the global instructions' Git rules apply in full. The memory row is staged in the local overlay
+| Review that just ended | Steps |
+|---|---|
+| `wf-review` of the developer's own task | 1, 2, 3, 4 |
+| A colleague's comments on the developer's PR, triaged | 1, 3, 4; step 2 adds to the task's row when it exists |
+| `wf-peer-review` of someone else's PR | 3 and its promotion advice from 4: no implementer to judge, no log row |
+
+A review with no findings still gets its retro: one line saying that there is no new lesson.
+
+Capability: STRONG_GENERAL. Runs in the orchestrating session, not the implementing context, once the
+developer has accepted or rejected the points — for their own task, before the fixes.
+
+Git: the global instructions' Git rules apply in full. The memory changes are staged in the local overlay
 repo and handed back for approval like any other change.
 
 ## Inputs — all from the conversation
 
+- **Review points:** findings, reader questions and human comments, with the developer's decision on
+  each. A colleague's comment is verified first (`wf-review` → `references/review-contract.md` →
+  Judging someone else's claim).
 - **Implementer:** the `Implemented by` line of the implementation report (model and effort as the
   runtime reported them). Missing → ask the developer once; never guess.
 - **Plan:** whether the task had one; read its Business rules and stop conditions from the plan file
@@ -58,7 +71,39 @@ metadata:
 write `—` when either is unknown — never estimate them here. `Note` names the skill section or rule
 behind each `skill` finding.
 
-## Step 3 — Advise
+## Step 3 — Record the lessons
+
+Write to `memory/<project>/review-lessons.md` (create it from the template below; add its line to
+`MEMORY.md`). The planner, the implementer and the reviewer read this file through `wf-review` →
+`references/reader-questions.md`, so a line here changes the next task.
+
+A point becomes a lesson when all three hold:
+
+- the developer accepted it, or the code or a document proves it. An unverified claim is not a lesson;
+- it applies beyond this PR: it can be worded as a rule with "applies when";
+- no project rule file or lint rule already says it. When one does, the lesson is that the rule was
+  missed: name the rule, do not restate it.
+
+One row per rule. The same rule again → add the PR to `Seen` and sharpen the wording; never a second
+row. A lesson that a later decision contradicts is corrected or removed.
+
+```markdown
+---
+name: review-lessons
+description: Rules learned from code reviews of this project, each with the evidence; read before planning, implementing or reviewing
+metadata:
+  type: feedback
+---
+
+| Rule | Applies when | Why (what went wrong) | Evidence | Seen |
+|---|---|---|---|---|
+```
+
+`Seen` lists date and PR. Two or more PRs in `Seen` → advise promotion in Step 4: a lint rule when it is
+mechanical, otherwise the project's own rules (`AGENTS.md`) or the skill section it belongs to; after
+promotion the row is replaced by a pointer.
+
+## Step 4 — Advise
 
 Per task, always: one line per cause that occurred, with the concrete next action.
 
@@ -94,8 +139,9 @@ To the developer, in the session language (global instructions → Language), sh
 ```
 Implementer: <model · effort>   Window: n/5
 Findings: model a · skill b · plan c · spec d · check g · P3 e · rejected f
+Lessons: <new, or seen again, one line each — or "none">
 Advice: <one line per action, with the file or mapping named>
 ```
 
-Then the staged memory row. Never edit a skill, an adapter, the plan or code from here, and never
+After a peer review the first two lines are left out. Then the staged memory changes. Never edit a skill, an adapter, the plan or code from here, and never
 switch the model — the developer decides, and skill changes go through the normal flow with evals.

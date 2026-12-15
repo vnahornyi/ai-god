@@ -99,6 +99,14 @@ States enumerated per input: missing · empty · zero · error · stale — each
 
 Any reachable state not in this table → stop condition.
 
+### New concepts
+
+`None` when the task adds none. One row per new type, flag, phase, guard, option or term.
+
+| Name | Existing word in the repo (`rg` count) | Built from (raw data) | Who writes it, when | Who reads it | Why not the raw data |
+|------|-----------------------------------------|-----------------------|---------------------|--------------|----------------------|
+| … | … | … | … | … | … |
+
 ## 4a. Slice map
 
 `None — one PR` when the change has one concern. Otherwise one row per slice, bottom first, filled by

@@ -43,6 +43,8 @@ of defining the term again.
 | kind | What a finding's fix is — architecture, security, contract, complex, mechanical, other — used to route the fix | `review-contract.md` → Severity |
 | finding cause | Why an accepted finding happened: `model`, `skill`, `plan`, `spec` or `check` | `wf-retro` → Step 1 |
 | automated check | A deterministic gate — lint rule, type, test, hook, permission deny — as opposed to a model's review | `docs/writing-for-agents.md` → Match the form to the failure; `wf-retro` → `check` |
+| reader questions | The clarity pass over a change: purpose, conditions, guards, parameters, layers, names, comments — each answered from the code first, reported apart from findings and without severity | `wf-review/references/reader-questions.md` |
+| review lessons | The project memory file with one row per rule learned in reviews, read before planning, implementing and reviewing | `wf-retro` → Step 3 |
 | implementation log | The project memory file with one row per reviewed task: implementer, findings by cause, verdict | `wf-retro` → Step 2 |
 
 ## Writing for agents
