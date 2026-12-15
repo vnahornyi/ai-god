@@ -66,10 +66,14 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
       - copy and catalogue changes, with the few hunks that show them → their own slice;
       - a sub-feature that is complete on its own (one flow, one screen state) → its own slice.
 
+      A part that passes this test and is blocked only by code the change rewrites in place takes a
+      bridge (§2 Bridges). A bridge shows that a part can move down, never that it should: a block,
+      skeleton or style of one screen stays with the screen.
+
       A slice stays large only when every rung was tried; the map records each one not taken as
-      `# kept: <candidate> — <why it cannot stand alone>`. "The parts change each other's props"
-      is a reason only for the hunks that do; the new modules and additive hunks around them still
-      move down.
+      `# kept: <candidate> — <why it cannot stand alone, even with a bridge>`. "The parts change each
+      other's props" is a reason only for the hunks that do; the new modules and additive hunks
+      around them still move down.
    5. **Independent check.** A cold reviewer (runtime adapter → cold reviewer) gets only the map — each
       slice's sentence, kind, exposure, Safe alone because and `# kept` lines — the `seams` output,
       each slice's size and diff, and answers per slice: which hunks serve another sentence; which
@@ -96,7 +100,7 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
 7. **The one stop.** Show the stack table — slice, its sentence, files, code size without generated
    files, exposure, verification result, owners when the repository has CODEOWNERS — the slices
    `slice check` marks `large`, each with its `# kept` lines, what
-   was not verified, the texts as one file, and exactly one command for the developer:
+   was not verified, every bridge, the texts as one file, and exactly one command for the developer:
 
    ```bash
    cd <repo> && <skill dir>/scripts/slice publish --manifest <manifest>
@@ -184,6 +188,26 @@ Each slice declares how users see it:
 Destructive means removing or narrowing something still referenced: a module, an export, a field, a
 route. Deleting a file nothing references (a parked copy, a note) is not; it goes in the slice of the
 change it belongs to.
+
+### Bridges
+
+A part that could stand alone below is often blocked only because the change rewrites code in place:
+a type it needs is declared in a file a higher slice rewrites, or the change replaces a prop, export
+or signature that the old code still uses. A bridge unblocks it — the slice below carries its own
+version of a file (`<path>=<file>` in the map, the file kept next to the map), and a later slice
+finishes it: that slice lists the plain `<path>` again, which brings the change's version. Two kinds
+only:
+
+- **Placed declaration** — the type, constant or pure function the part needs, declared in the part's
+  own file; the slice that rewrites its final home moves it there.
+- **Kept old API** — the old prop, export or signature beside the new one until its last consumer
+  moves; removing it is not destructive, because the base never had the bridge.
+
+A bridge adds no behaviour: until the finishing slice, the old consumer works exactly as before, with
+the same messages. When it cannot, there is no bridge and the part stays with its consumer. The top
+still equals the change, and each bridge is a map line
+`# bridge: <path> — <what> — finished in <slice>`. Take one only when it is much smaller than the
+part it frees. The stop lists every bridge; the developer agrees to them with the stack.
 
 **Across a client/server boundary.** A server field, endpoint or behaviour that a released client
 version still uses is not removed in this stack, even at the top: old builds keep calling it. The

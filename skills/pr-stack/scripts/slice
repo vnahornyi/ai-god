@@ -38,6 +38,10 @@ fails when a path is mapped twice, and at the end when the tree differs from `--
 A file two slices share is mapped as `<path>#<hunks>` (`app.ts#1,3-4`): the numbered hunks of
 `slice hunks` between the rebuild's starting commit and `--source`. Each slice adds its hunks to the
 ones below; a later plain `<path>` takes the rest. A hunk mapped twice is refused.
+A bridge, `<path>=<file>` (the file relative to the map), sets the path to that content at its slice:
+a declaration the slice needs placed where it can own it, or an old export kept beside the new one.
+A later plain `<path>` (or `-<path>` for a file the source does not have) must finish it. `check`
+and `build` count only what the base has as destructive, so removing a bridge is not.
 
 `publish` is the one command the developer runs at the end. The manifest (JSON) names `source` (the
 clone holding the built branches), `remote`, `base` and `slices` — each `{branch, title, body_file}`,
@@ -137,9 +141,18 @@ def group(commits):
     return slices, errors
 
 
-def analyse(slice_, cwd):
+def at_base(base, path, cwd):
+    return git("cat-file", "-e", f"{base}:{path}", cwd=cwd, check=False).returncode == 0
+
+
+def base_exports(base, path, cwd):
+    return set().union(*[exported_names(l) for l in file_lines(base, path, cwd)])
+
+
+def analyse(slice_, cwd, base):
+    """Size and destructive changes. Removing what the base does not have (a bridge, §Bridges) is not destructive."""
     files, added, removed, sizes = set(), 0, 0, collections.Counter()
-    deleted, renamed, dropped, exports_out, exports_in = [], [], [], set(), set()
+    deleted, renamed, dropped, exports_out, exports_in = [], [], [], {}, set()
     for c in slice_["commits"]:
         for line in out("show", "--numstat", "--format=", "-M", c["sha"], cwd=cwd).splitlines():
             a, r, path = line.split("\t", 2)
@@ -150,8 +163,8 @@ def analyse(slice_, cwd):
         for line in out("show", "--name-status", "--format=", "-M", c["sha"], cwd=cwd).splitlines():
             parts = line.split("\t")
             if parts[0].startswith("D"):
-                (deleted if CODE.search(parts[1]) else dropped).append(parts[1])
-            elif parts[0].startswith("R") and CODE.search(parts[1]):
+                (deleted if CODE.search(parts[1]) and at_base(base, parts[1], cwd) else dropped).append(parts[1])
+            elif parts[0].startswith("R") and CODE.search(parts[1]) and at_base(base, parts[1], cwd):
                 renamed.append(f"{parts[1]} -> {parts[2]}")
         current = ""
         for line in out("show", "-U0", "--format=", c["sha"], cwd=cwd).splitlines():
@@ -160,12 +173,14 @@ def analyse(slice_, cwd):
             if not CODE.search(current):
                 continue
             if line.startswith("-") and not line.startswith("---"):
-                exports_out |= exported_names(line[1:])
+                for name in exported_names(line[1:]):
+                    exports_out.setdefault(name, set()).add(current)
             elif line.startswith("+") and not line.startswith("+++"):
                 exports_in |= exported_names(line[1:])
     slice_.update(files=sorted(files), added=added, removed=removed, deleted=deleted, renamed=renamed,
                   dropped=dropped, sizes=sizes,
-                  removed_exports=sorted(exports_out - exports_in))
+                  removed_exports=sorted(n for n, paths in exports_out.items() if n not in exports_in
+                                         and any(n in base_exports(base, p, cwd) for p in paths)))
     destructive = [f"deletes {p}" for p in deleted] + [f"renames {p}" for p in renamed]
     destructive += [f"removes export {n}" for n in slice_["removed_exports"]]
     slice_["destructive"] = destructive
@@ -232,7 +247,7 @@ def run_check(args, cwd):
     errors += group_errors
     contract_from = args.contract_from if args.contract_from is not None else (max(slices) if slices else 0)
     for s in slices.values():
-        analyse(s, cwd)
+        analyse(s, cwd, args.base)
         if s["n"] < contract_from and s["destructive"] and not args.allow_destructive:
             errors += [f"slice {s['n']}-{s['slug']} {d}: destructive change below the contract slices "
                        f"(first is {contract_from}); move it up, or rerun with --allow-destructive after "
@@ -357,7 +372,10 @@ def parse_hunks(spec):
 
 
 def read_map(path):
-    slices, whole, hunks, errors = [], {}, {}, []
+    """Slices with their entries (deleted, path, hunks, bridge file). A bridge `<path>=<file>` sets the path to
+    the file's content at that slice; a later plain `<path>` or `-<path>` finishes it."""
+    slices, whole, hunks, errors, bridged = [], {}, {}, [], {}
+    here = os.path.dirname(os.path.abspath(path))
     for number, raw in enumerate(open(path, encoding="utf-8"), 1):
         line = raw.rstrip("\n")
         if not line.strip() or line.startswith("#"):
@@ -369,9 +387,28 @@ def read_map(path):
         if not slices:
             raise Fail(f"{path}:{number}: a path before the first `<n>|<slug>|<subject>` line")
         n = slices[-1]["n"]
+        if "=" in line and not line.startswith("-"):
+            target, _, source = line.partition("=")
+            bridge = os.path.join(here, source.strip())
+            if not os.path.isfile(bridge):
+                errors.append(f"{target}: bridge file {source.strip()} not found next to the map")
+            if target in whole:
+                errors.append(f"{target}: bridged in slice {n} after slice {whole[target]} took it whole")
+            bridged[target] = n
+            slices[-1]["paths"].append((False, target, None, bridge))
+            continue
         target, part = (line[1:], None) if line.startswith("-") else (line.partition("#")[0], None)
         if "#" in line and not line.startswith("-"):
             part = parse_hunks(line.partition("#")[2])
+        if target in bridged:
+            if part is not None:
+                errors.append(f"{target}: hunks in slice {n} after the bridge in slice {bridged[target]}; "
+                              f"finish a bridged path whole")
+            del bridged[target]
+            if part is None and not line.startswith("-"):
+                whole[target] = n
+            slices[-1]["paths"].append((line.startswith("-"), target, part, None))
+            continue
         if target in whole:
             errors.append(f"{target}: mapped to slice {whole[target]} and {n}")
         if part is None:
@@ -380,7 +417,8 @@ def read_map(path):
             for h in sorted(part & set(hunks.get(target, {}))):
                 errors.append(f"{target} hunk {h}: mapped to slice {hunks[target][h]} and {n}")
             hunks.setdefault(target, {}).update({h: n for h in part})
-        slices[-1]["paths"].append((line.startswith("-"), target, part))
+        slices[-1]["paths"].append((line.startswith("-"), target, part, None))
+    errors += [f"{p}: the bridge in slice {n} is never finished by a later `{p}` or `-{p}`" for p, n in bridged.items()]
     numbers = [s["n"] for s in slices]
     if numbers != sorted(numbers) or len(set(numbers)) != len(numbers):
         errors.append(f"slice numbers must be unique and ascending: {numbers}")
@@ -521,9 +559,14 @@ def run_rebuild(args, cwd):
     chosen = collections.defaultdict(set)
     for i, s in enumerate(slices):
         mapped = []
-        for deleted, path, part in s["paths"]:
+        for deleted, path, part, bridge in s["paths"]:
             if deleted:
                 git("rm", "-q", "--ignore-unmatch", "--", path, cwd=root)
+            elif bridge:
+                target = os.path.join(root, path)
+                os.makedirs(os.path.dirname(target) or root, exist_ok=True)
+                shutil.copyfile(bridge, target)
+                mapped.append(path)
             elif part is None:
                 git("checkout", args.source, "--", path, cwd=root)
                 mapped.append(path)
@@ -1220,6 +1263,32 @@ elif a[:1] == ["api"]:
          code == 0 and "2 file(s)" in text and "c.ts (2) ← b.ts" in text and "used by changed files: a.ts" in text, text)
     case("seams lists additive hunks with their exports and the author's commits",
          "a.ts (2 hunk(s)): #1; #2 exports d" in text and "unit and consumer" in text, text)
+
+    # 10. Bridges.
+    d = repo()
+    git("checkout", "-q", "main", cwd=d)
+    write(d, "init.ts", "export const init = 1;\n"); commit(d, "init", None)
+    git("checkout", "-q", "-b", "done", cwd=d)
+    write(d, "init.ts", "export type Result = { ok: boolean };\nexport const init = 2;\n")
+    write(d, "check.ts", "import type { Result } from './init';\nexport const check = (r: Result) => r.ok;\n")
+    write(d, "ui.ts", "export const ui = 1;\n"); commit(d, "finished work", None)
+    git("checkout", "-q", "-b", "stack", "main", cwd=d)
+    here = tempfile.mkdtemp(prefix="slice-map-")
+    write(here, "bridges/check.ts", "export type Result = { ok: boolean };\nexport const check = (r: Result) => r.ok;\n")
+    write(here, "bridges/tmp.ts", "export const tmp = 1;\n")
+    map_path = os.path.join(here, "b.map")
+    with open(map_path, "w") as f:
+        f.write("1|check|T-9 check\ncheck.ts=bridges/check.ts\ntmp.ts=bridges/tmp.ts\n"
+                "2|init|T-9 init\ninit.ts\ncheck.ts\n-tmp.ts\n3|ui|T-9 ui\nui.ts\n")
+    code, text = run(d, "rebuild", "--map", map_path, "--source", "done")
+    case("a bridge lands its own version and a later slice finishes it equal to the source",
+         code == 0 and "equals done" in text and "export type Result" in out("show", "HEAD~2:check.ts", cwd=d), text)
+    code, text = run(d, "check", "--base", "main")
+    case("removing a bridge below the contract slices is not destructive", code == 0, text)
+    with open(map_path, "w") as f:
+        f.write("1|check|x\ncheck.ts=bridges/check.ts\n2|ui|y\nui.ts\n")
+    code, text = run(d, "rebuild", "--map", map_path, "--source", "done")
+    case("an unfinished bridge is refused", code == 1 and "never finished" in text, text)
 
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} passed")

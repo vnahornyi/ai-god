@@ -7,7 +7,7 @@
   slicing_eval.py grade   --fixture F MAP... [--out TABLE.md]
 
 `build` freezes one change: `input/diff.patch`, `input/seams.txt` (`slice seams`), the head version of every changed text file under
-`input/files/`, `input/hunks.txt` (every file's hunks numbered exactly as `slice hunks` numbers them)
+`input/files/` and its base version under `input/base/`, `input/hunks.txt` (every file's hunks numbered exactly as `slice hunks` numbers them)
 and `units.json` — the unit of grading is one such hunk, a deleted file or a binary file.
 
 `chain` turns a stack someone built (branches bottom first, after the base they start from) into a map
@@ -26,7 +26,10 @@ model its runtime adapter maps to that class, then grades the `map.txt` each run
 it against `reference.map`: pairwise precision (low = changes the reference keeps apart were joined —
 an under-sliced stack) and recall (low = changes the reference keeps together were split — an
 over-sliced stack), counted over changed
-lines (a binary or generated file counts one per unit). The size column counts code lines only. Two anchors are printed with it: everything in one
+lines (a binary or generated file counts one per unit). The size column counts code lines only.
+A bridge entry (`<path>=<file>`) owns the share of each unit of that path whose lines its version
+already has; the later entry that finishes the path owns the rest. Lines a bridge adds or removes that
+no unit has are temporary code, reported as bridge lines. Two anchors are printed with it: everything in one
 slice and one slice per file. Exit 1 when a map is invalid.
 """
 import argparse
@@ -100,6 +103,11 @@ def run_build(a):
     units, listing = [], []
     for status, path in changed(repo, base, head):
         generated = slice_tool.is_generated(path, slice_tool.GENERATED)
+        if status == "D" and not is_binary(repo, base, head, path):
+            dest = os.path.join(out, "input", "base", path)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest, "w", encoding="utf-8") as f:
+                f.write("".join(show_lines(repo, base, path)))
         if status == "D":
             units.append({"id": f"-{path}", "path": path, "kind": "delete", "generated": generated,
                           "lines": len(show_lines(repo, base, path)) or 1})
@@ -110,10 +118,12 @@ def run_build(a):
             listing.append(f"{path}: binary")
             continue
         old, new = show_lines(repo, base, path), show_lines(repo, head, path)
-        dest = os.path.join(out, "input", "files", path)
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        with open(dest, "w", encoding="utf-8") as f:
-            f.write("".join(new))
+        for where, lines in (("files", new), ("base", old)):
+            if lines:
+                dest = os.path.join(out, "input", where, path)
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                with open(dest, "w", encoding="utf-8") as f:
+                    f.write("".join(lines))
         ops = slice_tool.diff_hunks(old, new)
         listing.append(f"{path}: {len(ops)} hunk(s)" + (" (new file)" if status == "A" else ""))
         for k, (_, i1, i2, j1, j2) in enumerate(ops, 1):
@@ -207,39 +217,75 @@ def unscored_in(map_path):
     return {l.split(":", 1)[1].strip() for l in open(map_path, encoding="utf-8") if l.startswith("# unscored:")}
 
 
-def assign(map_path, units):
-    """Unit id -> slice number, and the map's errors. Units a `chain` map lists as unscored are skipped."""
+def counts(old, new):
+    """Lines new adds to old and lines it removes, stripped, by multiplicity."""
+    added, removed = collections.Counter(), collections.Counter()
+    for _, i1, i2, j1, j2 in slice_tool.diff_hunks(old, new):
+        added.update(norm(new[j1:j2]))
+        removed.update(norm(old[i1:i2]))
+    return added, removed
+
+
+def read_lines(path):
+    return open(path, encoding="utf-8", errors="replace").read().splitlines(keepends=True) if os.path.exists(path) else []
+
+
+def assign(map_path, units, base_dir=None):
+    """Unit id -> {slice: share}, bridge lines per slice, and the map's errors. Units a `chain` map lists as
+    unscored are skipped."""
     if not os.path.exists(map_path):
-        return {}, ["no map written"]
+        return {}, {}, ["no map written"]
     skip = unscored_in(map_path)
     units = [u for u in units if u["id"] not in skip]
     try:
         slices, errors = slice_tool.read_map(map_path)
     except slice_tool.Fail as e:
-        return {}, [str(e)]
+        return {}, {}, [str(e)]
     by_path = collections.defaultdict(list)
     for u in units:
         by_path[u["path"]].append(u)
-    owner = {}
+    owner = collections.defaultdict(collections.Counter)
+    got = collections.Counter()
+    bridges, bridged = collections.Counter(), set()
+
+    def take(u, n, share):
+        share = min(share, 1 - got[u["id"]])
+        if share > 1e-9:
+            owner[u["id"]][n] += share
+            got[u["id"]] += share
+
     for s in slices:
-        for deleted, path, hunks in s["paths"]:
-            if path not in by_path:
-                errors.append(f"slice {s['n']}: {path} is not part of the change")
+        n = s["n"]
+        for deleted, path, hunks, bridge in s["paths"]:
+            if path not in by_path and not bridge and path not in bridged:
+                errors.append(f"slice {n}: {path} is not part of the change")
                 continue
-            for u in by_path[path]:
+            if bridge:
+                bridged.add(path)
+                base = read_lines(os.path.join(base_dir, path)) if base_dir else []
+                added, removed = counts(base, read_lines(bridge))
+                known_added, known_removed = collections.Counter(), collections.Counter()
+                for u in by_path.get(path, []):
+                    if u["kind"] != "hunk":
+                        continue
+                    known_added.update(u["added"]); known_removed.update(u["removed"])
+                    lines, pool = (u["added"], added) if u["added"] else (u["removed"], removed)
+                    take(u, n, sum(1 for l in lines if pool[l]) / max(len(lines), 1))
+                bridges[n] += sum((added - known_added).values()) + sum((removed - known_removed).values())
+                continue
+            for u in by_path.get(path, []):
                 if (u["kind"] == "delete") != deleted:
                     continue
                 if hunks is not None and u.get("hunk") not in hunks:
                     continue
-                if hunks is None and u["id"] in owner:
-                    continue  # a later plain path takes the hunks no earlier entry took, as in `slice rebuild`
-                if u["id"] in owner and owner[u["id"]] != s["n"]:
-                    errors.append(f"{u['id']}: in slice {owner[u['id']]} and {s['n']}")
-                owner.setdefault(u["id"], s["n"])
-    missing = [u["id"] for u in units if u["id"] not in owner]
+                if hunks is not None and got[u["id"]] > 1e-9:
+                    errors.append(f"{u['id']}: in slice {max(owner[u['id']], key=owner[u['id']].get)} and {n}")
+                    continue
+                take(u, n, 1.0)  # a later plain path takes what no earlier entry took, as in `slice rebuild`
+    missing = [u["id"] for u in units if got[u["id"]] < 1 - 1e-6]
     if missing:
         errors.append(f"{len(missing)} unit(s) in no slice, e.g. {', '.join(missing[:5])}")
-    return owner, errors
+    return dict(owner), dict(bridges), errors
 
 
 def weight(u):
@@ -248,7 +294,7 @@ def weight(u):
 
 
 def pairs(counter):
-    return sum(n * (n - 1) // 2 for n in counter.values())
+    return sum(n * (n - 1) / 2 for n in counter.values())
 
 
 def score(owner, ref, units):
@@ -257,9 +303,12 @@ def score(owner, ref, units):
         if u["id"] not in ref or u["id"] not in owner:
             continue
         w = weight(u)
-        cells[(owner[u["id"]], ref[u["id"]])] += w
-        run_sizes[owner[u["id"]]] += w
-        ref_sizes[ref[u["id"]]] += w
+        for a, sa in owner[u["id"]].items():
+            run_sizes[a] += w * sa
+            for b, sb in ref[u["id"]].items():
+                cells[(a, b)] += w * sa * sb
+        for b, sb in ref[u["id"]].items():
+            ref_sizes[b] += w * sb
     both = pairs(cells)
     precision = both / pairs(run_sizes) if pairs(run_sizes) else 1.0
     recall = both / pairs(ref_sizes) if pairs(ref_sizes) else 1.0
@@ -270,35 +319,43 @@ def sizes(owner, units):
     code = collections.Counter()
     for u in units:
         if u["id"] in owner and u["kind"] != "binary" and not u.get("generated"):
-            code[owner[u["id"]]] += u["lines"]
+            for n, share in owner[u["id"]].items():
+                code[n] += u["lines"] * share
     return code
 
 
 def run_grade(a):
     units = json.load(open(os.path.join(a.fixture, "units.json")))["units"]
-    ref, ref_errors = assign(os.path.join(a.fixture, "reference.map"), units)
+    base_dir = os.path.join(a.fixture, "input", "base")
+    ref, _, ref_errors = assign(os.path.join(a.fixture, "reference.map"), units, base_dir)
     if ref_errors:
         sys.exit("reference.map: " + "; ".join(ref_errors))
     ref_sizes = sizes(ref, units)
-    rows = ["| Map | Valid | Slices | Largest slice, lines | Precision | Recall |", "|---|---|---|---|---|---|"]
-    one = {u["id"]: 1 for u in units}
-    files = {u["id"]: i for i, p in enumerate(sorted({u["path"] for u in units}), 1) for u in units if u["path"] == p}
+    rows = ["| Map | Valid | Slices | Largest slice, lines | Bridge lines | Precision | Recall |",
+            "|---|---|---|---|---|---|---|"]
+    one = {u["id"]: {1: 1.0} for u in units}
+    files = {u["id"]: {i: 1.0} for i, p in enumerate(sorted({u["path"] for u in units}), 1) for u in units
+             if u["path"] == p}
+
+    def count(owner):
+        return len({n for shares in owner.values() for n in shares})
     for label, owner in (("anchor: one slice", one), ("anchor: one slice per file", files), ("reference", ref)):
         p, r = score(owner, ref, units)
         s = sizes(owner, units)
-        rows.append(f"| {label} | ✓ | {len(set(owner.values()))} | {max(s.values())} | {p:.2f} | {r:.2f} |")
+        rows.append(f"| {label} | ✓ | {count(owner)} | {max(s.values()):.0f} | 0 | {p:.2f} | {r:.2f} |")
     failed = False
     for m in a.maps:
-        owner, errors = assign(m, units)
+        owner, bridges, errors = assign(m, units, base_dir)
         p, r = score(owner, ref, units)
         s = sizes(owner, units)
         valid = "✓" if not errors else "✗ " + "; ".join(errors)[:300]
         failed |= bool(errors)
         pr = f"{p:.2f} | {r:.2f}" if owner else "— | —"
-        rows.append(f"| {m} | {valid} | {len(set(owner.values()))} | {max(s.values()) if s else 0} | {pr} |")
+        rows.append(f"| {m} | {valid} | {count(owner)} | {max(s.values()) if s else 0:.0f} | "
+                    f"{sum(bridges.values())} | {pr} |")
     table = "\n".join(rows) + "\n"
     print(f"Fixture {a.fixture}: {len(units)} units, {len(ref)} scored against the reference "
-          f"(largest reference slice {max(ref_sizes.values())} lines)\n")
+          f"(largest reference slice {max(ref_sizes.values()):.0f} lines)\n")
     print(table)
     if a.out:
         with open(a.out, "a", encoding="utf-8") as f:
