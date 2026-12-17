@@ -10,12 +10,14 @@ feature blocks the release, and the project has no feature flags, so a feature m
 **Decision.**
 - One PR is the default. A stack only when the change has a part only the agent needs to check
   beside its business change, or business for more than one reviewer audience.
-- Kinds, bottom to top: `refactor` (agent) → `business` (human), one slice per audience, the shared
-  one lowest → `tests` (agent, only where the project layer allows) → `cleanup` (agent). The project
+- Kinds, bottom to top: `refactor` (agent) → `business` (human), one slice per decision unit (the data that changes and
+  every consumer moving with it; a unit touching two audiences is cut by audience), the shared one lowest → `tests` (agent, only where the project layer allows) → `cleanup` (agent). The project
   layer names the audiences; a platform's reviewer reads its own slice and the shared data-flow rows
   that affect it.
 - The shape sets the count. Four or five is usual; no number is a reason to join or split slices.
   More than five is a signal `slice check` prints, never an error.
+- Unification (how a screen is opened, where providers live) is `refactor` even when it changes an
+  analytics name or a log scope; its body lists each as a was → now row.
 - Each decision inside a `business` slice is its own commit with its own Data flow table. A heavy
   `business` slice is accepted: it is the one a human must read. The author checks every row while
   the stack is a draft; the audience's reviewer approves the tables.

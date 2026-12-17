@@ -18,13 +18,15 @@ cover. The stack is a review device: the feature merges whole.
   (`refactor`, `cleanup`, or `tests` where the project layer allows) beside its `business` change, or
   `business` for more than one reviewer audience. Otherwise ship one PR whose commits are in reading
   order.
-- **The shape sets the count, never a number.** One slice per review level, and per audience within
-  `business` (Shape of a stack). That is usually four or five; a count is never a reason to join or
-  split slices. More than five is a signal to recheck that each slice is its own level or audience,
-  and `slice check` prints it.
-- **Decisions are commits.** Each decision inside a `business` slice is its own commit, in reading
-  order, with its own data-flow rows; a heavy `business` slice is acceptable, because it is the one a
-  human must read.
+- **The shape sets the count, never a number.** One slice per review level, and per decision unit
+  within `business` (Shape of a stack). That is usually four or five; a count is never a reason to
+  join or split slices. More than five is a signal to recheck that each slice is its own level or
+  unit, and `slice check` prints it.
+- **A `business` slice is one decision unit:** data that changes its source or shape, with every
+  consumer that moves with it (requests leaving a critical path and the entity retyped by the same
+  move are one unit). A unit with its own reader or audience is its own slice; units that share
+  the reader and the files join, because seven PRs of one reader cost more than they show. The
+  sub-decisions inside a unit are commits, in reading order, each with its own data-flow rows.
 - **The feature merges whole.** Only `refactor` merges as soon as it is approved; every other slice
   merges once the whole stack is approved, because a merged half of a feature blocks the release.
 - **Every slice is atomic** — one logical change that is *whole* (the trunk with it and nothing above
@@ -32,7 +34,9 @@ cover. The stack is a review device: the feature merges whole.
   another level or audience) and *revertible* on its own.
 - **Every slice is merge-safe alone.** The trunk with slices 1..k and nothing above stays correct for
   every k. The slicer proves it per slice with the project's verification command.
-- **Destructive changes go last**, in the `cleanup` slice (Expand → migrate → contract).
+- **Destructive changes go last**, in the `cleanup` slice (Expand → migrate → contract). The one
+  exception is a replacement whose old and new cannot coexist (a context retyped while its old
+  methods stay): the removal goes in the replacing slice, with the developer's `--allow-destructive`.
 - **Every commit belongs to one slice** through its `Slice: <n>-<slug>` trailer. A slice holds as many
   commits as its reviewer needs, in reading order.
 - **The developer publishes.** Pushing, opening the stack, and every `gh stack` command that pushes,
@@ -52,8 +56,8 @@ Bottom to top; skip a kind the change does not have.
 | Kind | Holds | Review | Slices |
 |---|---|---|---|
 | `vendor` | files copied in from outside (SDK binaries, bundled libraries) that nothing in the tree references yet; the body names the source, version and checksums; merges with the feature | agent | 0–1 |
-| `refactor` | moves, renames, extractions that change no behaviour; verification proves them | agent | 0–1 |
-| `business` | behaviour and data flow: contract (API schema, generated clients, types), logic, state, UI, wiring (navigation, entry points, flags, the wired strings' catalogues) — as commits in that order | human | one per audience |
+| `refactor` | moves, renames, extractions and unification (how a screen or route is opened, where providers live) that add no data and no decision; verification proves them | agent | 0–1 |
+| `business` | behaviour and data flow: contract (API schema, generated clients, types), logic, state, UI, wiring (navigation, entry points, flags, the wired strings' catalogues) — as commits in that order | human | one per decision unit |
 | `tests` | only when the project layer moves tests nobody reads (snapshots, screenshots) out of `business` | agent | 0–1 |
 | `cleanup` | removals: dead code, modules, exports, fields nothing uses any more | agent | 0–1 |
 
@@ -66,7 +70,9 @@ Bottom to top; skip a kind the change does not have.
 - **agent** — verification, CI and the project's AI reviewer cover it; a human reviewer only
   confirms it matches its sentence.
 - A refactor a reviewer must judge (a new abstraction, a changed contract) is not `refactor`: it is a
-  `business` decision.
+  `business` decision. A unification that changes something observable (an analytics name, a log
+  scope, focus order) stays `refactor`; its body lists each as a was → now row, and the author
+  accepts it or fixes it in the code before the stack leaves draft.
 - After a fix, only the slices whose own diff changed go back to review; `slice restack` reports
   them.
 
@@ -90,9 +96,9 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
       file (format: `scripts/slice --help`), each slice with the project's commit subject. A file two
       slices share is mapped by hunk, `<path>#1,3`, with the numbers `slice hunks --source
       origin/<head> <path>` prints.
-   4. **Cut `business` by audience, then into commits by decision.** One `business` slice per
-      audience, the shared one lowest (a part it needs from a platform slice takes a bridge, §2
-      Bridges). Inside each, write the behaviour changes as was → now rows and the decisions its
+   4. **Cut `business` into decision units, then into commits by decision.** One `business` slice
+      per unit, the shared audience's lowest (a part it needs from a platform slice takes a bridge,
+      §2 Bridges); a unit that touches two audiences is cut by audience. Inside each, write the behaviour changes as was → now rows and the decisions its
       reviewer must make about them; each decision is one commit — repeated `<n>|<slug>|<subject>`
       headers in the map — with its own data-flow rows, the commits in reading order. A decision is
       judged at its business boundary: one service or SDK with its platform workarounds, one screen
@@ -221,6 +227,9 @@ only:
   own file; the slice that rewrites its final home moves it there.
 - **Kept old API** — the old prop, export or signature beside the new one until its last consumer
   moves; removing it is not destructive, because the base never had the bridge.
+
+The same holds when one file carries the calls of several slices: the slicer cuts only the hunks
+of the final diff, so the lower slice's version of that file is a bridge written by hand.
 
 A bridge adds no behaviour: until the finishing slice, the old consumer works exactly as before, with
 the same messages. When it cannot, there is no bridge and the part stays with its consumer. The top
