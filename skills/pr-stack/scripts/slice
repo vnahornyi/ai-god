@@ -19,7 +19,7 @@ renamed files, removed exported symbols) in a slice below the contract slices. `
 names the first slice allowed to delete; the default is the last slice. Per slice it also prints the
 code size without generated files (`--generated GLOB`, repeatable, added to snapshots, lockfiles,
 .po catalogues and `generated/` paths), a `large` warning above `--warn-lines` (400) or
-`--warn-files` (25) — a prompt to recheck the one-sentence rule, never an error — and the owners
+`--warn-files` (25) — a prompt to look for a decision of its own (pr-stack step 2.4), never an error — and the owners
 CODEOWNERS assigns to its files (last matching rule, gitignore-style patterns).
 
 `build` never touches the current checkout and never pushes. In a temporary detached worktree it

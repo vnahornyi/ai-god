@@ -53,32 +53,20 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
       file (format: `scripts/slice --help`), each slice with the project's commit subject. A file two
       slices share is mapped by hunk, `<path>#1,3`, with the numbers `slice hunks --source
       origin/<head> <path>` prints.
-   4. **Cut every large slice** (over 400 code lines or 25 code files, without generated files) down
-      this ladder. The mark only starts the ladder: it is never a size to cut to, a reason to keep two
-      slices apart, or a reason to touch a slice under it. Take a rung only for a part that is whole
-      and worth a review alone — it has its own rules, contract or behaviour a reviewer can judge
-      without its consumer. A helper, prop or style whose meaning shows only in its consumer stays
-      with it. Take the largest such part first and stop when none is left:
-      - a new-module unit from `seams`, or a lower part of it in its listed order, with its own
-        sentence → a `dark` slice right below its consumer;
-      - additive hunks of a changed file — a new export, type, prop or function — → the lowest slice
-        that needs them, while the file's other hunks stay with their consumer;
-      - copy and catalogue changes, with the few hunks that show them → their own slice;
-      - a sub-feature that is complete on its own (one flow, one screen state) → its own slice.
-
-      A part that passes this test and is blocked only by code the change rewrites in place takes a
-      bridge (§2 Bridges). A bridge shows that a part can move down, never that it should: a block,
-      skeleton or style of one screen stays with the screen.
-
-      A slice stays large only when every rung was tried; the map records each one not taken as
-      `# kept: <candidate> — <why it cannot stand alone, even with a bridge>`. "The parts change each
-      other's props" is a reason only for the hunks that do; the new modules and additive hunks
-      around them still move down.
+   4. **Cut by decisions, never by size.** Per slice, write its behaviour changes as was → now rows
+      and the decisions its reviewer must make about them; moves, deleted code nothing references,
+      generated files and catalogues add none. A decision becomes its own slice, however few lines it
+      has, when it passes both tests: a reviewer could reject it while accepting the rest, and the
+      trunk with it and nothing above is correct (a part blocked only by code the change rewrites in
+      place takes a bridge, §2 Bridges). A decision that fails either test stays in its slice as its
+      own commit, the commits in reading order, and the map records it as
+      `# kept: <decision> — <the test it fails>`. Line and file counts never decide a cut; the
+      `large` mark of `slice check` only says to look for such decisions.
    5. **Independent check.** A cold reviewer (runtime adapter → cold reviewer) gets only the map — each
-      slice's sentence, kind, exposure, Safe alone because and `# kept` lines — the `seams` output,
-      each slice's size and diff, and answers per slice: which hunks serve another sentence; which
-      slice cannot be judged without the next one; and which part could stand as its own slice below
-      it. Every answer is fixed in the map or rejected with the reason before step 3. One model
+      slice's sentence, kind, exposure, Safe alone because, decisions and `# kept` lines — the
+      `seams` output, each slice's diff, and answers per slice: which hunks serve another sentence;
+      which slice cannot be judged without the next one; and which decision passes both tests of
+      step 2.4 but is not its own slice. Every answer is fixed in the map or rejected with the reason before step 3. One model
       drafting and checking its own grouping joins changes that only touch the same files.
 3. **Rebuild** in a scratch clone (`git clone --local --no-checkout <repo> <scratch dir>`), on a branch
    at the base, after the project's setup (dependencies, compiled generated files). The clone has
@@ -98,9 +86,8 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
    bottom first, each `{branch, title, body_file}`. Check it from the developer's repository with
    `slice preview --manifest <manifest>`, which validates everything and changes nothing.
 7. **The one stop.** Show the stack table — slice, its sentence, files, code size without generated
-   files, exposure, verification result, owners when the repository has CODEOWNERS — the slices
-   `slice check` marks `large`, each with its `# kept` lines, what
-   was not verified, every bridge, the texts as one file, and exactly one command for the developer:
+   files, exposure, the decisions for its reviewer, verification result, owners when the repository
+   has CODEOWNERS — every `# kept` line, what was not verified, every bridge, the texts as one file, and exactly one command for the developer:
 
    ```bash
    cd <repo> && <skill dir>/scripts/slice publish --manifest <manifest>
@@ -132,9 +119,9 @@ A slice is one pull request: one cohesive change a reviewer reads with one quest
   a slice of their own, or in the slice whose source they are generated from; never mixed into logic.
 - **Dependencies point down.** Code in slice k uses only code from slices ≤ k.
 - **A new module, hook or prop goes in the slice of its first consumer**, so the reviewer sees it
-  used — unless that slice is large and the module is a unit a reviewer can judge alone (a set of
-  rules, a check with its hook, a service): then it is its own `dark` slice right below, and its
-  description names the consuming slice. A small helper, an optional prop or a style is never a slice
+  used — unless the module is a decision that passes both tests below (a set of rules, a check with
+  its hook, a service): then it is its own `dark` slice right below, and its description names the
+  consuming slice. A small helper, an optional prop or a style is never a slice
   of its own, nor are unrelated small additions "for later".
 - **Cut by layer and by sub-feature.** The kinds below order the layers; within a kind, a
   sub-feature that is complete on its own (one flow, one state of a screen) is its own slice.
@@ -144,9 +131,13 @@ A slice is one pull request: one cohesive change a reviewer reads with one quest
   for code above it, never code whose tests arrive later.
 - **Every changed file, or every hunk of it, belongs to exactly one slice.** A file two slices need
   is split by hunk, and the plan says which change goes where.
-- **Size is a prompt, not a limit.** A slice over 400 code lines or 25 code files (without generated
-  files; `slice check` marks it `large`) goes down the ladder of the automated run's step 2.4 before
-  it is accepted — a sentence that still fits is not a reason to keep it.
+- **Small means few decisions, not few lines.** A slice's size is the number of independent
+  decisions its reviewer must make; moves, deleted code nothing references, generated files and
+  catalogues are proven by verification and add none. A decision that a reviewer could reject alone
+  and the trunk could merge alone is its own slice, even a few lines long. One that is only accepted
+  with the rest, or cannot merge without it, is a commit inside the slice, and the description lists
+  it. Line counts never set the number of slices: cutting by them multiplied the PRs of a startup
+  rewrite fourfold while one decision stayed buried in its largest slice.
 - **A one-slice change is an ordinary PR.** A stack is used only when there are two or more slices.
 
 Kinds, bottom to top: `refactor` → `contract` (API schema, generated clients, types) → `logic` →
