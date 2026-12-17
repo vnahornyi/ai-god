@@ -1,9 +1,9 @@
 # pr-stack — after publishing
 
-Read when the developer has run `slice publish`, or asks about texts, review fixes, merging or the
-stack retro.
+Read at step 5 for the PR texts, and when the developer has run `slice publish` or asks about review
+fixes, merging or the stack retro.
 
-## Handing over, review fixes, merging
+## Handing over
 
 Publishing is `slice publish` (the automated run, step 7), run by the developer. It gives the
 native GitHub stack — stack map, Rebase stack, merge from the top, stack-wide checks; a chain of PRs
@@ -12,26 +12,52 @@ push, draft PRs each based on the branch below, and `gh stack link --base <base>
 pushes nothing when given numbers) or **Create stack** on github.com. `gh stack submit` also works
 but checks out stack branches in the developer's checkout.
 
+## Texts
+
 Titles and descriptions follow the project's PR template and language, one per slice, from the Slice
-map: the title carries the task id and `<n>/<total>`; the body opens with the slice's position, the
-branches below and above, its exposure and why it is safe to merge alone, then what changes and how
-it was verified, then **Review focus**: the file to read first (the main part of the change), two or
-three questions this slice's reviewer answers, and the generated files the reviewer may skip.
-Claims from the original PR are carried only into the slices they concern, marked
+map. The title carries the task id and `<n>/<total>`. The body opens with:
+
+1. **Roadmap** — one table of every slice in the stack, bottom first: `#`, title, kind, audience,
+   review level (human / agent), its one sentence; this slice's row marked. Branch names, not PR numbers: the
+   texts are written before the PRs exist, and GitHub's own stack map links them.
+2. The slice's exposure and why it is safe to merge alone.
+3. For a `business` slice, **Data flow** — one table per decision commit, in commit order, one row
+   per flow it adds or changes: source → what is taken → why → where it is used, each
+   `file:symbol`, and an unchecked box per row the author ticks after checking it. In the shared
+   audience's slice each row also names the audiences it affects. The audience's reviewer approves
+   these tables. An `agent` slice says instead what
+   proves it (verification, CI, the AI reviewer) and that its review question is "it matches its
+   sentence".
+
+Then the template's sections: what changes and how it was verified, then **Review focus** — the file
+to read first, two or three questions this slice's reviewer answers, and the generated files the
+reviewer may skip. Claims from the original PR are carried only into the slices they concern, marked
 as taken from it. They are the developer's own PRs: `slice publish` writes them, and the developer
 runs it after seeing the exact text (global instructions → Publishing).
+
+## Draft until checked
+
+`slice publish` opens every PR as a draft. The author checks each data-flow row, then marks the
+stack ready; a project's AI reviewer that skips drafts runs only from then on, once per slice.
+
+## Review fixes, merging, retro
 
 - **Review fixes after publishing.** In the clone that holds the slice branches (the manifest's
   `source`), commit the fix on the branch of the slice that owns it, with its trailer and the
   project's subject. Then `slice restack --manifest <manifest> --verify '<command>' --setup '<setup>'
   --message '<project subject, {below} into {branch}>'`: it takes in commits pushed to the PRs
   meanwhile, merges each slice into the one above and verifies every tip; nothing moves on a
-  conflict or a failure. The stop is the same as step 7, with the same one `slice publish` command:
-  a rerun pushes fast-forwards only and retitles the open PRs. Merging, not rebasing, keeps every
+  conflict or a failure. Per slice it reports whether its own diff (against the slice below)
+  changed from the published one: only those slices go back to their reviewer and the AI reviewer;
+  a slice that was only merged up keeps its review. Report that list at the stop. The stop is the
+  same as step 7, with the same one `slice publish` command: a rerun pushes fast-forwards only and
+  retitles the open PRs. Merging, not rebasing, keeps every
   published commit and needs no force. Never rerun `slice build` on a published stack: it would
   replace every branch. The **Rebase stack** button on github.com commits unsigned, as whoever
   clicked it.
-- **Merging** is the developer's, bottom first. A merged lower slice retargets the ones above; after
+- **Merging** is the developer's, bottom first: `refactor` as soon as it is approved, every other
+  slice once the whole stack is approved — a merged half of a feature blocks the release. A merged
+  lower slice retargets the ones above; after
   a squash merge, `gh stack sync` rebases them.
 - **Stack retro.** When the developer says the last slice merged, read each PR's `createdAt`,
   `reviews` and `comments` (`gh pr view <n> --json …`, read-only) and append one row to

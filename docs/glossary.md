@@ -24,12 +24,14 @@ of defining the term again.
 | BR row | A row in a plan's §3 Business rules: one business branch, its expected behaviour and its source | `wf-plan` → Phase 3 |
 | stop condition | A point where the implementer must stop and ask: every unverified fact and every place the code may differ from the plan | `wf-plan` → Phase 3 |
 | slice | One pull request of a stack: one cohesive change, merge-safe alone, tagged on every commit with a `Slice: <n>-<slug>` trailer | `pr-stack` → §1 |
-| Slice map | The plan's §4a: the slices bottom first, each with kind, one sentence, exposure and why it is safe alone | `pr-stack` → §3 |
+| Slice map | The plan's §4a: the slices bottom first, each with kind, audience, review level, one sentence, exposure and why it is safe alone | `pr-stack` → `references/planned-stack.md` |
+| review level | Who must read a slice: `human` for a `business` slice, whose data flow its audience's reviewer approves; `agent` for `refactor`, `tests` and `cleanup`, covered by verification, CI and the AI reviewer | `pr-stack` → Shape of a stack |
+| audience | The reviewers of one part of the code (a shared core, a platform); a stack has one `business` slice per audience | `pr-stack` → Shape of a stack |
 | exposure | How users see a slice: `dark`, `flagged` or `live` | `pr-stack` → §2 |
 | expand → migrate → contract | Add beside the old, move consumers, remove the old last — the order that keeps every slice merge-safe | `pr-stack` → §2 |
-| slicer | `pr-stack/scripts/slice`: builds the stack from slice-tagged commits and verifies every slice alone | `pr-stack` → §5 |
-| restack | `slice restack`: merges each published slice into the one above after a review fix and verifies every tip; the developer's republish pushes fast-forwards only | `pr-stack` → §6 |
-| Review focus | The part of a slice's PR body that names the file to read first, the reviewer's questions and the generated files to skip | `pr-stack` → §6 |
+| slicer | `pr-stack/scripts/slice`: builds the stack from slice-tagged commits and verifies every slice alone | `pr-stack` → `references/planned-stack.md` |
+| restack | `slice restack`: merges each published slice into the one above after a review fix and verifies every tip; the developer's republish pushes fast-forwards only; reports which slices' own diffs changed and need review again | `pr-stack` → `references/after-publish.md` |
+| Review focus | The part of a slice's PR body that names the file to read first, the reviewer's questions and the generated files to skip | `pr-stack` → `references/after-publish.md` |
 | scope fields | The per-step facts the developer sizes work from: change type, files, diff size, consumers, platforms, unknowns, people, tests | `wf-plan` → Phase 3 |
 
 ## Review and retro

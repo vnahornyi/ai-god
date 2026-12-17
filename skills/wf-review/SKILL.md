@@ -51,7 +51,7 @@ runs the Steps.
    - style provenance (contract → "Style provenance");
    - "after this merges, who still has the problem?" (`frontend-craft` → `references/problem-framing.md`);
    - for React/RN, the review checks in `frontend-craft` (Review mode);
-   - for a change with a Slice map or a stack of PRs, the per-slice checks in `pr-stack` → §7.
+   - for a change with a Slice map or a stack of PRs, the per-slice checks in `pr-stack` → `references/review.md`.
 5. **Reader questions** — run `references/reader-questions.md` over the whole diff, as a pass of its
    own after the bug hunt. The main reviewer owns it; the Spec reviewer skips it.
 6. **Second pass** — kill every candidate the contract says to kill; merge duplicates between

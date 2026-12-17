@@ -1,5 +1,8 @@
 # 0016 — A stack is cut by the reviewer's decisions, not by size
 
+Superseded in part by [0020](0020-short-stack-by-review-level.md): a decision is a commit inside its
+audience's `business` slice, not a slice of its own.
+
 **Context.** `pr-stack` cut every slice over 400 code lines or 25 code files down a ladder of smaller
 parts. A rewrite of a mobile app's startup came out as twelve PRs. Reviewers found the stack harder to
 follow and maintain than one large PR. Rebuilt from the same final tree, it needed four PRs. One small

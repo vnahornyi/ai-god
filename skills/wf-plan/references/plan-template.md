@@ -117,13 +117,17 @@ Any reachable state not in this table → stop condition.
 
 ## 4a. Slice map
 
-`None — one PR` when the change has one concern. Otherwise one row per slice, bottom first, filled by
-`pr-stack` → §3. Base branch: `<base>` · branch prefix: `<prefix>` · verification per slice:
-`<command>` · first cleanup slice: `<n | none>`.
+`None — one PR` unless the change passes the stack test (`pr-stack` → Hard rules). Otherwise one row
+per slice, bottom first, filled by `pr-stack` → `references/planned-stack.md`. Base
+branch: `<base>` · branch prefix: `<prefix>` · verification per slice: `<command>` · first cleanup
+slice: `<n | none>`.
 
-| # | Slice id | Kind | One sentence (no "and") | Exposure | Safe alone because | Files (hunks) | Steps | Size |
-|---|----------|------|-------------------------|----------|--------------------|---------------|-------|------|
-| 1 | `1-extract-price` | refactor | … | dark | … | `…` | 1 | ~40 |
+| # | Slice id | Kind | Audience | Review | One sentence (no "and") | Exposure | Safe alone because | Files (hunks) | Steps | Size |
+|---|----------|------|----------|--------|-------------------------|----------|--------------------|---------------|-------|------|
+| 1 | `1-extract-price` | refactor | — | agent | … | dark | … | `…` | 1 | ~40 |
+
+Data flow per decision step of a `business` slice, one row per flow: source → what → why → where
+used (→ audiences affected, in a shared slice).
 
 Removals across a client/server boundary: none | follow-up in §12 with its trigger.
 

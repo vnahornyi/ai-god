@@ -34,6 +34,7 @@ them. Before proposing one of those again, read its file.
 | [0017](0017-slicing-eval-scores-per-unit.md) | The slicing eval also scores per unit, beside the line scores |
 | [0018](0018-one-stack-review-per-axis.md) | A stack gets one review per axis, not one per slice |
 | [0019](0019-approve-the-decisions-table-first.md) | The developer approves the decisions table before a stack is built |
+| [0020](0020-short-stack-by-review-level.md) | A stack is split by who must review it |
 
 | Out of scope | Reopen when |
 |---|---|
