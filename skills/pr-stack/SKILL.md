@@ -33,7 +33,7 @@ implementation (STRONG_GENERAL); running the slicer is mechanical.
 
 ## The automated run — stack an existing PR
 
-When the developer names a PR or branch to stack, run steps 1–6 without stopping, then stop once.
+When the developer names a PR or branch to stack, run steps 1–2 and stop for the developer's approval of the decisions table (2.6); then run steps 3–6 without stopping and stop once more.
 
 1. **Read.** `gh pr view <n> --json baseRefName,headRefName,title,body`; fetch both branches. The
    PR's base is the stack's base; the change is the diff from their merge base. Rebuild and build on
@@ -61,13 +61,22 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
       place takes a bridge, §2 Bridges). A decision that fails either test stays in its slice as its
       own commit, the commits in reading order, and the map records it as
       `# kept: <decision> — <the test it fails>`. Line and file counts never decide a cut; the
-      `large` mark of `slice check` only says to look for such decisions.
+      `large` mark of `slice check` only says to look for such decisions. Start from the final tree,
+      never from the cut of a closed stack. A decision is judged at its business boundary: one
+      service or SDK with its platform workarounds, one screen with its states, motion and the entry
+      points that open it. A part a reviewer could not accept without the rest of that boundary fails
+      the first test. "It adds slices" is no reason to keep a decision inside another slice; failing
+      a test is. Boundaries the author already drew (their own PRs) stay as drawn.
    5. **Independent check.** A cold reviewer (runtime adapter → cold reviewer) gets only the map — each
       slice's sentence, kind, exposure, Safe alone because, decisions and `# kept` lines — the
       `seams` output, each slice's diff, and answers per slice: which hunks serve another sentence;
       which slice cannot be judged without the next one; and which decision passes both tests of
       step 2.4 but is not its own slice. Every answer is fixed in the map or rejected with the reason before step 3. One model
       drafting and checking its own grouping joins changes that only touch the same files.
+   6. **Approval stop.** Show the decisions table and wait: per slice its sentence, the decisions it
+      holds, for each the two tests, what stays as a commit (`# kept`), what merged from the
+      closed stack or the author's PRs, and the slice count. Build only after the developer approves
+      the table; a change to it restarts at 2.4.
 3. **Rebuild** in a scratch clone (`git clone --local --no-checkout <repo> <scratch dir>`), on a branch
    at the base, after the project's setup (dependencies, compiled generated files). The clone has
    only the repository's local branches: fetch the PR head into it first (`git fetch <repo>
@@ -85,7 +94,7 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
 6. **Manifest** for `slice publish` (JSON): `source` (the scratch clone), `remote`, `base`, `slices`
    bottom first, each `{branch, title, body_file}`. Check it from the developer's repository with
    `slice preview --manifest <manifest>`, which validates everything and changes nothing.
-7. **The one stop.** Show the stack table — slice, its sentence, files, code size without generated
+7. **The final stop.** Show the stack table — slice, its sentence, files, code size without generated
    files, exposure, the decisions for its reviewer, verification result, owners when the repository
    has CODEOWNERS — every `# kept` line, what was not verified, every bridge, the texts as one file, and exactly one command for the developer:
 
