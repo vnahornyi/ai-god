@@ -53,7 +53,9 @@ the open PR of that branch — with the given title and body, links the PRs into
 forced. `--dry-run` validates and prints the steps. SLICE_GH overrides the `gh` binary (tests).
 On a rerun a branch already pushed is moved only forward: a new commit that descends from the remote
 one is pushed normally; one that does not is refused. Local branches are created when missing and
-otherwise left alone (one that is behind is reported).
+otherwise left alone (one that is behind is reported). Before changing anything it reads the open PRs:
+when one must move onto another base while it sits in a GitHub stack (a slice inserted into a
+published stack), it stops — GitHub refuses that base change — and says to unstack first.
 
 `status` reads, for every slice branch of the manifest, its PR, the PR's stack position and its CI
 checks; it exits 1 when a check fails or the stack is out of order. It changes nothing.
@@ -684,6 +686,26 @@ def run_publish(args, cwd):
 
     gh = gh_bin()
     try:
+        repo = step("read the repository name", [gh, "repo", "view", "--json", "nameWithOwner",
+                    "--jq", ".nameWithOwner"], readonly=True).strip()
+        open_prs, stuck, stacks = {}, [], set()
+        for i, s in enumerate(slices):
+            listed = step(f"find an open PR for {s['branch']}", [gh, "pr", "list", "--head", s["branch"],
+                          "--state", "open", "--json", "number,baseRefName"], readonly=True)
+            found = json.loads(listed) if listed.strip() not in ("", "[]") else []
+            open_prs[s["branch"]] = pr = found[0] if found else None
+            below = base if i == 0 else slices[i - 1]["branch"]
+            if pr and pr.get("baseRefName") != below:
+                got = json.loads(step(f"check PR #{pr['number']}", [gh, "api", f"repos/{repo}/pulls/{pr['number']}"],
+                                      readonly=True))
+                stack = (got.get("stack") or {}).get("number")
+                if stack:
+                    stacks.add(f"#{stack}")
+                    stuck.append(f"PR #{pr['number']} must move onto {below}, but it sits in stack #{stack}, "
+                                 f"and GitHub refuses a base change inside a stack")
+        if stuck:
+            return stuck + [f"Nothing was changed. Unstack {', '.join(sorted(stacks))} first (the stack's page on GitHub, or "
+                            f"`gh stack unstack`), then rerun publish: it moves the PRs and links them again."]
         step("fetch the slice branches", ["git", "fetch", "-q", source,
              *[f"+refs/heads/{s['branch']}:refs/slice-publish/{s['branch']}" for s in slices]])
         for b in create:
@@ -691,8 +713,6 @@ def run_publish(args, cwd):
         if to_push:
             step(f"push {len(to_push)} branch(es), fast-forward only", ["git", "push", "--atomic", remote,
                  *[f"refs/slice-publish/{b}:refs/heads/{b}" for b in to_push]])
-        repo = step("read the repository name", [gh, "repo", "view", "--json", "nameWithOwner",
-                    "--jq", ".nameWithOwner"], readonly=True).strip()
 
         def read_stacks(numbers):
             found, problems = set(), []
@@ -711,13 +731,11 @@ def run_publish(args, cwd):
         numbers, opened = [], False
         for i, s in enumerate(slices):
             below = base if i == 0 else slices[i - 1]["branch"]
-            listed = step(f"find an open PR for {s['branch']}", [gh, "pr", "list", "--head", s["branch"],
-                          "--state", "open", "--json", "number,baseRefName"], readonly=True)
-            found = json.loads(listed) if listed.strip() not in ("", "[]") else []
-            if found:
-                existing = found[0]["number"]
+            pr = open_prs[s["branch"]]
+            if pr:
+                existing = pr["number"]
                 # A PR inside a GitHub stack refuses a base change, even to the same base.
-                rebase = ["--base", below] if found[0].get("baseRefName") != below else []
+                rebase = ["--base", below] if pr.get("baseRefName") != below else []
                 step(f"retitle PR #{existing}", [gh, "pr", "edit", str(existing), *rebase,
                      "--title", s["title"], "--body-file", s["body_file"]])
                 numbers.append(str(existing))
@@ -1202,6 +1220,20 @@ elif a[:1] == ["api"]:
          and "not linking again" in text and calls.count("stack link") == 1
          and git("ls-remote", "--heads", remote, "S-2-b").stdout.split()[0] == out("rev-parse", "S-2-b", cwd=src).strip()
          and "behind the published one" in text, text + calls)
+
+    git("branch", "S-1b-x", "S-1-a", cwd=src)
+    insert = os.path.join(tmp, "insert.json")
+    json.dump({"source": src, "remote": "origin", "base": "main", "slices": [
+        {"branch": "S-1-a", "title": "T-1 1/3 a", "body_file": bodies[0]},
+        {"branch": "S-1b-x", "title": "T-1 2/3 x", "body_file": bodies[0]},
+        {"branch": "S-2-b", "title": "T-1 3/3 b", "body_file": bodies[1]}]}, open(insert, "w"))
+    before_calls = open(log_path).read()
+    code, text = run(dev, "publish", "--manifest", insert)
+    calls = open(log_path).read()[len(before_calls):]
+    case("publish refuses to insert a slice into a linked stack before changing anything",
+         code == 1 and "#102 must move onto S-1b-x" in text and "Unstack #7" in text
+         and "pr create" not in calls and "pr edit" not in calls
+         and git("ls-remote", "--heads", remote, "S-1b-x").stdout.strip() == "", text + calls)
 
     git("checkout", "-q", "S-2-b", cwd=src)
     write(src, "conflict.ts", "x\n"); commit(src, "c1", "2-b")

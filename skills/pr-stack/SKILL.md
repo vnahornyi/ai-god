@@ -96,7 +96,9 @@ When the developer names a PR or branch to stack, run steps 1–6 without stoppi
    It fetches the branches from the clone, pushes them, opens a draft PR per slice on the branch
    below (or retitles that branch's open PR), links them into one GitHub stack and checks the stack
    through the API. It forces nothing and skips what is already done, so a rerun after a failure is
-   safe. A change the developer asks for here restarts from step 2 with a new branch prefix.
+   safe. A slice inserted into a published stack moves an open PR onto a new base, which GitHub
+   refuses inside a stack: publish then stops before changing anything, and the developer unstacks
+   first. A change the developer asks for here restarts from step 2 with a new branch prefix.
 8. **After.** When the developer says it ran, run `slice status --manifest <manifest>` (read-only):
    every PR's stack position and its CI checks. Report the stack link and, per slice, the checks
    that fail or are still running — CI runs what `--verify` did not (lint, tests). A failing slice
