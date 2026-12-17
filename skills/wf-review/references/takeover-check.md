@@ -15,7 +15,8 @@ it ships as a stack · the developer asks. A small fix skips it.
    next thing the ticket's area will need. One sentence, in the user's words.
 2. It starts one cold reader of the STRONG_GENERAL class (runtime adapter → Subagents). The prompt holds
    the paths of the changed files, the sentence from step 1, and the questions below. It does not hold
-   the plan, the ticket, the PR description, the review or an explanation.
+   the plan, the ticket, the PR description, the review or an explanation. For a stack, it is one reader
+   of the top tree, not one per slice.
 
 ```text
 You take over this code; its author has left. Read <paths> and what they import. Do not read plans,

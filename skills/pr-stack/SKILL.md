@@ -285,4 +285,5 @@ After the last slice is committed and the developer said to build the stack:
 
 - Texts, review fixes (`slice restack`), merging, `slice status` and the stack retro:
   [references/after-publish.md](references/after-publish.md).
-- `wf-review` of a stacked change, per slice: [references/review.md](references/review.md).
+- `wf-review` of a stacked change: one review per axis for the whole stack, with the per-slice checks inside it:
+  [references/review.md](references/review.md).

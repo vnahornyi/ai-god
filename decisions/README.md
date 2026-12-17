@@ -30,6 +30,9 @@ them. Before proposing one of those again, read its file.
 | [0013](0013-review-fixes-merge-up-the-stack.md) | Review fixes merge up the stack; a republish moves branches forward only |
 | [0014](0014-reader-questions-and-review-lessons.md) | Reviews ask reader questions; every review ends with a retro that keeps its lessons |
 | [0015](0015-decisions-memory-and-takeover-check.md) | The retro records decisions in project memory; a cold reader checks that the code can be taken over |
+| [0016](0016-slices-cut-by-decisions.md) | A stack is cut by the reviewer's decisions, not by size |
+| [0017](0017-slicing-eval-scores-per-unit.md) | The slicing eval also scores per unit, beside the line scores |
+| [0018](0018-one-stack-review-per-axis.md) | A stack gets one review per axis, not one per slice |
 
 | Out of scope | Reopen when |
 |---|---|

@@ -68,6 +68,11 @@ other, and only the pair shows it.
 Scores per map: valid (every unit in exactly one slice), slice count, largest slice in code lines, and
 pairwise precision (low = the map joins what the reference keeps apart) and recall (low = it splits
 what the reference keeps together), each against the anchors "one slice" and "one slice per file".
+Each pair is also scored per unit (`Precision, units`, `Recall, units`): one per hunk, deleted file or
+binary file, whatever its size. The line pair weights a small decision by its few lines, so a decision a
+reviewer could reject alone barely moves it; the unit pair counts it as one. The pass rule below reads the
+unit pair the same way as the line pair.
+
 A change passes when it raises the failing score on its fixture without lowering the other fixtures'
 scores below the previous result set; every run of the gate class must be valid (pass^k, not the mean).
 

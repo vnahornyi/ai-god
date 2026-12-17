@@ -1,6 +1,13 @@
 # pr-stack — reviewing a stacked change
 
-`wf-review` adds per slice, with the slice's diff against the one below:
+One review per axis for the whole stack, not one per PR or slice. The main reviewer (`wf-review` → Steps:
+business logic and bugs) and, when the spec axis applies, the spec reviewer (`wf-review` → Spec axis)
+each get the stack's scope, `<base>..<top>`, and the slices in order, each with its branch, its one
+sentence, its exposure and its Safe alone because. Every finding names the slice it belongs to. A
+reviewer per slice starts again from the shared code each time, so the tokens grow with the number of
+slices.
+
+Inside that one review, check each slice against the slice below it:
 
 - the diff matches its one sentence; a hunk that serves another slice's purpose is a finding naming
   the slice it belongs to;

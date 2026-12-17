@@ -24,6 +24,10 @@ subagent (runtime adapter → Cold reviewer) whose prompt holds only:
 Never pass implementation reasoning, confidence or candidate findings. Without a cold context, say
 so and offer a new session or a clearly labelled non-independent check.
 
+**Stacks.** A change that ships as a stack (`pr-stack`) gets its reviews once for the whole stack, not
+once per PR or slice: the main reviewer and, when the spec axis applies, the spec reviewer, each with the
+stack's scope and its slices in order. Each finding names the slice it belongs to.
+
 **Spec axis.** When the task has acceptance criteria or plan Business rules, launch a second cold
 reviewer in parallel, the same way and with the same facts, plus the prompt line `Axis: spec`. A
 direct fix without them skips it. The Spec reviewer runs only "Spec axis" below; the main reviewer

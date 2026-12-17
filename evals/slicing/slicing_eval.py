@@ -26,7 +26,8 @@ model its runtime adapter maps to that class, then grades the `map.txt` each run
 it against `reference.map`: pairwise precision (low = changes the reference keeps apart were joined —
 an under-sliced stack) and recall (low = changes the reference keeps together were split — an
 over-sliced stack), counted over changed
-lines (a binary or generated file counts one per unit). The size column counts code lines only.
+lines (a binary or generated file counts one per unit). The size column counts code lines only. Each pair of scores is also reported per unit (one per hunk,
+deleted file or binary file, whatever its size): the `Precision, units` and `Recall, units` columns.
 A bridge entry (`<path>=<file>`) owns the share of each unit of that path whose lines its version
 already has; the later entry that finishes the path owns the rest. Lines a bridge adds or removes that
 no unit has are temporary code, reported as bridge lines. Two anchors are printed with it: everything in one
@@ -293,16 +294,21 @@ def weight(u):
     return 1 if u["kind"] == "binary" or u.get("generated") else u["lines"]
 
 
+def unit_weight(u):
+    """One per unit: a decision of the change, whatever its size. Read beside the line score, not instead of it."""
+    return 1
+
+
 def pairs(counter):
     return sum(n * (n - 1) / 2 for n in counter.values())
 
 
-def score(owner, ref, units):
+def score(owner, ref, units, weigh=weight):
     cells, run_sizes, ref_sizes = collections.Counter(), collections.Counter(), collections.Counter()
     for u in units:
         if u["id"] not in ref or u["id"] not in owner:
             continue
-        w = weight(u)
+        w = weigh(u)
         for a, sa in owner[u["id"]].items():
             run_sizes[a] += w * sa
             for b, sb in ref[u["id"]].items():
@@ -331,8 +337,8 @@ def run_grade(a):
     if ref_errors:
         sys.exit("reference.map: " + "; ".join(ref_errors))
     ref_sizes = sizes(ref, units)
-    rows = ["| Map | Valid | Slices | Largest slice, lines | Bridge lines | Precision | Recall |",
-            "|---|---|---|---|---|---|---|"]
+    rows = ["| Map | Valid | Slices | Largest slice, lines | Bridge lines | Precision | Recall | Precision, units | Recall, units |",
+            "|---|---|---|---|---|---|---|---|---|"]
     one = {u["id"]: {1: 1.0} for u in units}
     files = {u["id"]: {i: 1.0} for i, p in enumerate(sorted({u["path"] for u in units}), 1) for u in units
              if u["path"] == p}
@@ -341,16 +347,18 @@ def run_grade(a):
         return len({n for shares in owner.values() for n in shares})
     for label, owner in (("anchor: one slice", one), ("anchor: one slice per file", files), ("reference", ref)):
         p, r = score(owner, ref, units)
+        pu, ru = score(owner, ref, units, unit_weight)
         s = sizes(owner, units)
-        rows.append(f"| {label} | ✓ | {count(owner)} | {max(s.values()):.0f} | 0 | {p:.2f} | {r:.2f} |")
+        rows.append(f"| {label} | ✓ | {count(owner)} | {max(s.values()):.0f} | 0 | {p:.2f} | {r:.2f} | {pu:.2f} | {ru:.2f} |")
     failed = False
     for m in a.maps:
         owner, bridges, errors = assign(m, units, base_dir)
         p, r = score(owner, ref, units)
+        pu, ru = score(owner, ref, units, unit_weight)
         s = sizes(owner, units)
         valid = "✓" if not errors else "✗ " + "; ".join(errors)[:300]
         failed |= bool(errors)
-        pr = f"{p:.2f} | {r:.2f}" if owner else "— | —"
+        pr = f"{p:.2f} | {r:.2f} | {pu:.2f} | {ru:.2f}" if owner else "— | — | — | —"
         rows.append(f"| {m} | {valid} | {count(owner)} | {max(s.values()) if s else 0:.0f} | "
                     f"{sum(bridges.values())} | {pr} |")
     table = "\n".join(rows) + "\n"
