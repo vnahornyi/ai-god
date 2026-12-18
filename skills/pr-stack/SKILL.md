@@ -27,6 +27,12 @@ cover. The stack is a review device: the feature merges whole.
   move are one unit). A unit with its own reader or audience is its own slice; units that share
   the reader and the files join, because seven PRs of one reader cost more than they show. The
   sub-decisions inside a unit are commits, in reading order, each with its own data-flow rows.
+  Decisions whose code the final tree wires inside one component (a layout that checks the version,
+  loads the data and shows maintenance) are one unit: cutting them needs intermediate versions of
+  that component, which is new code the author never wrote, so the slicer does not make that cut.
+  Splitting a component whose state is shared with the data being moved (a loading flag read by the
+  effects and the navigator) is not a `refactor` either: it belongs to the decision that moves the
+  data.
 - **The feature merges whole.** Only `refactor` merges as soon as it is approved; every other slice
   merges once the whole stack is approved, because a merged half of a feature blocks the release.
 - **Every slice is atomic** — one logical change that is *whole* (the trunk with it and nothing above
