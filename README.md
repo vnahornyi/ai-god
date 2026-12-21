@@ -37,8 +37,8 @@ Three kinds of rule, three homes:
 
 The workflow is the invariant; runtime and model are details. One runtime is used at a time and the
 developer switches between them deliberately (month to month). A task started in one continues in the
-other, using the task conversation and repository state. A planned task has one temporary plan file
-while implementation is active; no state, handoff, segment, review, or escalation files exist.
+other, using the task conversation and repository state. A planned task has one plan file, kept until
+the developer deletes it; no state, handoff, segment, review, or escalation files exist.
 
 `global/AGENTS.md` tells every runtime to load `ai-workflow` first. The router names one stage skill and
 only the domain skills its triggers allow — "review this PR" loads `wf-review` (+ `frontend-craft`
@@ -229,7 +229,7 @@ tree (`global/AGENTS.md` → Language; test inputs under `evals/` are exempt).
 
 ## Project-local paths the skills write
 
-`wf-plan` writes one temporary plan per planned task under the project's `.claude/plans/` (a
+`wf-plan` writes one plan per planned task under the project's `.claude/plans/`, which only the developer deletes (a
 project's planning skill may name another git-ignored path, e.g. `app/.claude/plans/` in a monorepo). No
 workflow state, segment, handoff, review or escalation files exist. Personal skills in the overlay
 may keep their own config there. `.claude/` is a directory name, not a Claude dependency — all
