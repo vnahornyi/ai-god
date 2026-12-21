@@ -5,6 +5,8 @@ description: Use when the developer asks for a Jira ticket — create a ticket, 
 
 # wf-jira-task — a ticket people can read
 
+Without this skill the agent writes the ticket as a list of files, fills in an estimate nobody gave, and creates the issue before the developer has read the text.
+
 The ticket is for the developer, the PM, QA and the reviewer: **what and why**, and **where the
 time goes**. It holds no file paths and no code — that level lives in the `wf-plan` file.
 

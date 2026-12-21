@@ -5,6 +5,8 @@ description: Use when asked to implement an approved plan, continue an implement
 
 # wf-implement — one task, one change
 
+Without this skill the agent starts editing as soon as the task reads clear, picks business branches the plan leaves open, and reports done without a trace from each rule to the code.
+
 Git: the global instructions' Git rules apply in full — stage, show, stop; never push. The plan
 lifecycle is `ai-workflow` §4. Neither is repeated here.
 

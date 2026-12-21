@@ -18,7 +18,8 @@ Sections of the template below:
 - §11 Verification checklist (before the PR)
 - §12 Open questions and follow-ups
 
-Copy this structure. Delete nothing; write `None` / `N/A` where a section does not apply.
+Copy this structure. Delete nothing; write `None` / `N/A` where a section does not apply. Every field
+below is filled in; the template's own text, `…` and `<…>` must not remain in the plan.
 
 **Language: write the plan in English** — the implementation model reads it. The summary in chat
 goes in the session language (global instructions → Language). Quote docs and tickets verbatim in
@@ -220,6 +221,18 @@ The developer estimates from this section; it carries no hours and no estimate.
 
 ## 12. Open questions and follow-ups
 
-- [ ] … [BLOCKING]
-- Follow-up: …
+Number the questions 1, 2, 3 … across all rounds. Each question has all five field lines, in this order.
+`[BLOCKING]` marks a question that must be answered before implementation.
+
+1. [BLOCKING] <one-line question, ending with "?" and worded so that "yes" accepts the recommendation>?
+   - Facts: <what the repo or the docs say, with `path:line`; "none found" when nothing exists>
+   - Recommended answer: <yes | no | the value>
+   - Reason: <why the recommendation holds>
+   - If yes: <what the plan does when the answer is yes>
+   - If no: <what the plan does instead>
+
+- Follow-up: <item> — trigger: <what starts it>
+
+`scripts/plan-check <plan.md>` checks the question fields, the step fields and the other rules in this
+template; run it before the plan is reported.
 ```

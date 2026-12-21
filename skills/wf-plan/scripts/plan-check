@@ -1,0 +1,430 @@
+#!/usr/bin/env python3
+"""Mechanical checks for a wf-plan plan file, against references/plan-template.md.
+
+  plan-check <plan.md>        exit 0 when the plan passes, 1 when it has errors, 2 on bad usage
+  plan-check --self-test      run the built-in fixtures; exit 1 on any failure
+
+Checks structure, step and question fields, cross-references and placeholders. It does not check
+judgement: business branches, product questions and the architecture choice stay with the planner
+and the reviewer. Standard library only.
+"""
+import re
+import sys
+
+SECTION_ORDER = ["1", "2", "3", "4a", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+STEP_FIELDS = ["Goal", "Rules", "Slice", "Files", "Copy the shape of", "Signatures / names", "Imports",
+               "Logic", "Edge cases", "Do not", "Stop if", "Done when", "Scope"]
+FILLED_FIELDS = ["Goal", "Rules", "Slice", "Files", "Stop if", "Done when", "Scope"]
+# Each scope key may be written under its template name or under a plain synonym a planner uses.
+SCOPE_KEYS = {
+    "type": ["type"], "files": ["files"], "diff": ["diff"], "contract": ["contract"],
+    "consumers": ["consumers"], "check on": ["check on", "platforms"], "unknowns": ["unknowns"],
+    "depends on": ["depends on"], "tests": ["tests"],
+}
+QUESTION_FIELDS = ["Facts", "Recommended answer", "Reason", "If yes", "If no"]
+LABELS = STEP_FIELDS + QUESTION_FIELDS
+HOURS = re.compile(r"\b\d+(?:[.,]\d+)?\s*(?:h|hrs?|hours?|days?|год(?:ин[аи]?)?|дн(?:і|ів)?)\b", re.I)
+ANGLE = re.compile(r"<[A-Za-z][^<>]*>")
+# A template ellipsis stands alone in a field, table cell or list item; "BR-1 … BR-8" is a range.
+ELLIPSIS = re.compile(r"(\*\*|:|\||^\s*-(?: \[ \])?|^\s*\d+\.)\s*…\s*(?=$|\||·)")
+# What settles an unverified fact: a command or steps ("settled by: …"), or a question that decides it ("see Q8").
+SETTLER = re.compile(r"settled by|\bQ\d+\b", re.I)
+
+
+def strip_code(line):
+    return re.sub(r"`[^`]*`", "", line)
+
+
+def label_value(line):
+    """'**Goal:** text', '**Logic (exact fragment):** text' or '- Facts: text' -> (label, text); else None."""
+    s = line.strip().lstrip("-").strip().replace("**", "")
+    for label in LABELS:
+        m = re.match(re.escape(label) + r"(?: \([^)]*\))?:", s)
+        if m:
+            return label, s[m.end():].strip()
+    return None
+
+
+def check(text):
+    lines = text.split("\n")
+    errors = []
+
+    def err(n, msg):
+        errors.append((n, msg))
+
+    if not lines or not lines[0].startswith("# ") or " — " not in lines[0]:
+        err(1, "first line must read '# <TASK-ID> — <title>'")
+
+    found = []
+    for i, line in enumerate(lines):
+        m = re.match(r"^## (\d+a?)\. ", line)
+        if m:
+            found.append((m.group(1), i))
+    keys = [k for k, _ in found]
+    for want in SECTION_ORDER:
+        if want not in keys:
+            err(1, f"section {want} is missing")
+    if keys != [k for k in SECTION_ORDER if k in keys]:
+        err(found[0][1] + 1 if found else 1, f"sections are out of order: {' '.join(keys)}")
+
+    span = {}
+    for idx, (key, start) in enumerate(found):
+        end = found[idx + 1][1] if idx + 1 < len(found) else len(lines)
+        span[key] = (start, end)
+
+    def body(key):
+        if key not in span:
+            return []
+        start, end = span[key]
+        return [(n + 1, lines[n]) for n in range(start, end)]
+
+    fenced = False
+    for n, line in enumerate(lines, 1):
+        if line.strip().startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        plain = strip_code(line)
+        if ELLIPSIS.search(plain):
+            err(n, "unfilled placeholder '…': write the value, or 'none'")
+        match = ANGLE.search(plain)
+        if match:
+            err(n, f"unfilled placeholder {match.group(0)}")
+        if re.search(r"\b(TODO|TBD)\b", plain):
+            err(n, "TODO or TBD left in the plan")
+        # "see the UNVERIFIED list below" points at a list; the marker is a fact that needs a settler.
+        if re.search(r"UNVERIFIED(?!\s+(?:list|section)\b)", line) and not SETTLER.search(line):
+            err(n, "UNVERIFIED fact without 'settled by:' or a question that settles it ('see Q<n>')")
+
+    for n, line in body("10"):
+        if HOURS.search(strip_code(line)):
+            err(n, "§10 carries an hour figure; the developer estimates from this section (decision 0008)")
+
+    # Question fields sit on their own indented lines under the question. An indented line continues
+    # the field above it; an unindented line that is not a question ends it (a round heading, a follow-up).
+    questions = []
+    current = None
+    field = None
+    for n, line in body("12"):
+        m = re.match(r"^(\d+)\. (.*)$", line)
+        if m:
+            current = {"line": n, "num": int(m.group(1)), "fields": {}}
+            questions.append(current)
+            field = None
+            if not m.group(2).rstrip().endswith("?"):
+                err(n, f"question {m.group(1)} must end with '?' and be worded so that 'yes' accepts the recommendation")
+            continue
+        found_label = label_value(line)
+        if current and found_label and found_label[0] in QUESTION_FIELDS:
+            field = found_label[0]
+            current["fields"][field] = [n, found_label[1]]
+        elif current and field and line[:1].isspace() and line.strip():
+            entry = current["fields"][field]
+            entry[1] = (entry[1] + " " + line.strip()).strip()
+        elif line.strip() and not line[:1].isspace():
+            field = None
+    for q in questions:
+        for field in QUESTION_FIELDS:
+            if field not in q["fields"]:
+                err(q["line"], f"question {q['num']} is missing '{field}:'")
+            elif not q["fields"][field][1]:
+                err(q["fields"][field][0], f"question {q['num']}: '{field}:' is empty")
+    nums = [q["num"] for q in questions]
+    if nums != list(range(1, len(nums) + 1)):
+        err(questions[0]["line"] if questions else span.get("12", (0,))[0] + 1, "questions must be numbered 1, 2, 3 …")
+
+    # A step field's value runs from its label to the next label or heading, so a field may hold a
+    # bullet list on the lines under it.
+    steps = []
+    current = None
+    field = None
+    for n, line in body("4"):
+        if line.startswith("### "):
+            field = None
+            m = re.match(r"^### Step (\d+) — ", line)
+            if not m:
+                err(n, "step heading must read '### Step <n> — <title>'")
+                current = None
+                continue
+            current = {"line": n, "num": int(m.group(1)), "fields": {}}
+            steps.append(current)
+            continue
+        found_label = label_value(line)
+        if current and found_label:
+            field = found_label[0]
+            current["fields"][field] = [n, found_label[1]]
+        elif current and field and line.strip():
+            entry = current["fields"][field]
+            entry[1] = (entry[1] + " " + line.strip()).strip()
+    for s in steps:
+        fields = s["fields"]
+        for f in STEP_FIELDS:
+            if f not in fields:
+                err(s["line"], f"step {s['num']} is missing '{f}:'")
+        for f in FILLED_FIELDS:
+            if f in fields and not fields[f][1]:
+                err(fields[f][0], f"step {s['num']}: '{f}:' is empty")
+        if "Scope" in fields:
+            scope_line, scope = fields["Scope"]
+            for key, alternatives in SCOPE_KEYS.items():
+                if not any(alt in scope.lower() for alt in alternatives):
+                    err(scope_line, f"step {s['num']}: Scope lacks '{key}'")
+    nums = [s["num"] for s in steps]
+    if nums != list(range(1, len(nums) + 1)):
+        err(steps[0]["line"] if steps else span.get("4", (0,))[0] + 1, "steps must be numbered 1, 2, 3 …")
+
+    content = [l for _, l in body("4a")][1:]
+    nonempty = [l.strip() for l in content if l.strip()]
+    none_slice = bool(nonempty) and re.match(r"^`?None", nonempty[0]) is not None
+    slice_ids = set()
+    for _, line in body("4a"):
+        m = re.match(r"^\|\s*\d+\s*\|\s*`([^`]+)`", line)
+        if m:
+            slice_ids.add(m.group(1))
+    for s in steps:
+        if "Slice" not in s["fields"]:
+            continue
+        n, value = s["fields"]["Slice"]
+        token = re.search(r"`([^`]+)`", value)
+        slice_value = token.group(1) if token else value.strip()
+        if none_slice:
+            if slice_value.lower() != "none":
+                err(n, f"step {s['num']}: §4a is None, so Slice must be `none`")
+        elif slice_value not in slice_ids:
+            err(n, f"step {s['num']}: slice '{slice_value}' is not in the §4a table")
+
+    br_line = span["3"][0] + 1 if "3" in span else 1
+    defined = set()
+    for _, line in body("3"):
+        m = re.match(r"^\|\s*(BR-\d+)\s*\|", line)
+        if m:
+            defined.add(m.group(1))
+    referenced = set()
+    for s in steps:
+        if "Rules" in s["fields"]:
+            referenced |= set(re.findall(r"BR-\d+", s["fields"]["Rules"][1]))
+    for rule in sorted(defined - referenced):
+        err(br_line, f"{rule} is in §3 but no step's Rules names it")
+    for rule in sorted(referenced - defined):
+        err(br_line, f"a step names {rule}, which §3 does not define")
+
+    return sorted(errors)
+
+
+GOOD = """# PROJ-12 — Sale label
+
+> Task plan. The implementer starts from the task request and this file; everything it needs is here.
+> Generated: 2026-12-21 · Base branch: `main` · Base commit: `96eba9d`
+> Lifecycle: `ai-workflow` §4 — one plan, corrected in place, deleted only by the developer. Never staged.
+
+## 1. Task
+
+**Scope:** mobile app — confirmed with the developer.
+Locales: en, uk · Roles: any · Admin screens: no
+
+**Goal (one paragraph):** Show a sale label next to the price when a product has a sale price.
+
+**Source of truth:** ticket PROJ-12 · none · Figma frame "Sale label"
+
+**Acceptance criteria**
+- [ ] A product with a sale price shows the label.
+
+**Out of scope:** the price formatting.
+
+**Styles:** developer-owned (default)
+
+**Run mode:** interactive — the developer waits on it.
+
+## 2. Context: what already exists
+
+| Area | Path | State | Use |
+|------|------|-------|-----|
+| Price row | `src/screens/ProductListScreen.tsx` | implemented | extend |
+
+**Reuse as-is:** `src/lib/formatPrice.ts` — formats the price.
+**Lift to shared:** none.
+**Write new:** `src/components/SaleLabel.tsx` — no label component exists.
+
+**Shapes to copy:** component → `src/components/Toast.tsx:1-30`
+
+**Rules that constrain this task** (cite the file):
+- `AGENTS.md`: components are function components.
+
+⚠️ UNVERIFIED: the locales the label must be translated into — settled by: reading the Lingui catalogs under `locales/` before step 1.
+⚠️ UNVERIFIED: whether `formatPrice` rounds 0 — see Q1.
+
+## 3. Problem framing & architecture decision
+
+**Chosen:** render the label inside the price row.
+
+### Business rules
+
+| ID | Condition (input / state) | Expected (output / behaviour) | Source |
+|----|---------------------------|-------------------------------|--------|
+| BR-1 | `salePrice === null` | no label | ticket AC-1 |
+| BR-2 | `salePrice` is a number | label shown | ticket AC-1 |
+
+### Behaviour changes
+
+`None`.
+
+### New concepts
+
+`None`.
+
+## 4a. Slice map
+
+`None — one PR`
+
+## 4. Implementation steps
+
+Every field is filled.
+
+### Step 1 — Show the label
+
+**Goal:** Render the label when a sale price exists.
+**Rules:** BR-1, BR-2
+**Slice:** `none`
+**Files:** `src/components/SaleLabel.tsx` (new) · `src/screens/ProductListScreen.tsx` (edit)
+**Copy the shape of:** `src/components/Toast.tsx:1-30`
+**Signatures / names:** `export function SaleLabel({ price }: { price: number }): JSX.Element`
+**Imports:** `formatPrice` from `src/lib/formatPrice.ts` (by the declaring file)
+**Logic:** render the label when `salePrice !== null`.
+**Edge cases:** `salePrice` of `0` → label shown (BR-2).
+**Do not:** touch `src/lib/formatPrice.ts` · add dependencies
+**Stop if:**
+- `formatPrice` signature differs from the one above → stop, report, do not improvise
+**Done when:** `npx jest src/components/SaleLabel` passes.
+**Scope:** type `new logic` · files new/edit/delete `1/1/0` · diff `~40` lines · contract change `no` · consumers `1` · check on `iOS, Android` · unknowns `none` · depends on `none` · tests `1 file, 2 cases`
+
+## 5. i18n
+
+`None` — no new strings.
+
+## 6. Unit tests
+
+`None` — the project adds tests only on request.
+
+## 7. Snapshot tests
+
+`None`.
+
+## 8. Manual QA cases
+
+`None` — covered by the acceptance criteria.
+
+## 9. Regression checklist
+
+`None`.
+
+## 10. Scope of work (no hours)
+
+The developer estimates from this section; it carries no hours and no estimate.
+
+| Step | Type | Files n/e/d | Diff | Contract | Consumers | Check on | Unknowns | Depends on |
+|------|------|-------------|------|----------|-----------|----------|----------|------------|
+| 1 | new logic | 1/1/0 | ~40 lines | no | 1 | iOS, Android | none | none |
+
+**Per step, in plain words:** step 1 — read the price row, write the label, check on both platforms.
+
+## 11. Verification checklist (before the PR)
+
+- [ ] `npx tsc --noEmit` · `npx jest src/components/SaleLabel`
+
+## 12. Open questions and follow-ups
+
+1. [BLOCKING] Should the label show for sale prices of 0?
+   - Facts: `src/lib/formatPrice.ts:12` formats 0 as "0.00"; no rule covers 0.
+   - Recommended answer: yes — show the label for any number, 0 included.
+   - Reason: the ticket says "has a sale price", and 0 is a price.
+   - If yes: the label shows for 0; BR-2 covers it.
+   - If no: hide the label for 0, which needs a new business rule row.
+
+- Follow-up: none
+"""
+
+
+def mutate(old, new):
+    assert old in GOOD, f"fixture drift: {old!r} is not in GOOD"
+    return GOOD.replace(old, new, 1)
+
+
+CASES = [
+    ("missing section", "## 9. Regression checklist", "## 9b. Regression checklist", "section 9 is missing"),
+    ("hour figure in section 10", "**Per step, in plain words:**", "**Per step, in plain words:** 3 hours of work.", "hour figure"),
+    ("placeholder", "Generated: 2026-12-21", "Generated: <YYYY-MM-DD>", "unfilled placeholder <YYYY-MM-DD>"),
+    ("ellipsis", "Locales: en, uk", "Locales: …", "unfilled placeholder '…'"),
+    ("missing step field", "**Done when:** `npx jest src/components/SaleLabel` passes.\n", "", "missing 'Done when:'"),
+    ("empty step field", "**Done when:** `npx jest src/components/SaleLabel` passes.", "**Done when:**", "'Done when:' is empty"),
+    ("question without If no", "   - If no: hide the label for 0, which needs a new business rule row.\n", "", "missing 'If no:'"),
+    ("question without If yes", "   - If yes: the label shows for 0; BR-2 covers it.\n", "", "missing 'If yes:'"),
+    ("empty Facts", "   - Facts: `src/lib/formatPrice.ts:12` formats 0 as \"0.00\"; no rule covers 0.", "   - Facts:", "'Facts:' is empty"),
+    ("stop-if list dropped", "**Stop if:**\n- `formatPrice` signature differs from the one above → stop, report, do not improvise", "**Stop if:**", "'Stop if:' is empty"),
+    ("question not yes-shaped", "Should the label show for sale prices of 0?", "Show the label for sale prices of 0.", "must end with '?'"),
+    ("question numbering", "1. [BLOCKING] Should", "2. [BLOCKING] Should", "questions must be numbered"),
+    ("business rule not used", "**Rules:** BR-1, BR-2", "**Rules:** BR-1", "BR-2 is in §3 but no step's Rules names it"),
+    ("slice set while §4a is None", "**Slice:** `none`", "**Slice:** `1-label`", "§4a is None, so Slice must be `none`"),
+    ("UNVERIFIED without settler", "**Goal:** Render the label when a sale price exists.",
+     "**Goal:** Render the label when a sale price exists. ⚠️ UNVERIFIED: the API returns sale_price",
+     "UNVERIFIED fact without"),
+    ("scope lacks tests", " · tests `1 file, 2 cases`", "", "Scope lacks 'tests'"),
+    ("step numbering", "### Step 1 — Show the label", "### Step 2 — Show the label", "steps must be numbered"),
+]
+
+
+def self_test():
+    failures = []
+    if check(GOOD):
+        failures.append(f"good plan reports errors: {check(GOOD)}")
+    for name, old, new, expect in CASES:
+        try:
+            found = check(mutate(old, new))
+        except AssertionError as exc:
+            failures.append(f"{name}: {exc}")
+            continue
+        if not any(expect in msg for _, msg in found):
+            failures.append(f"{name}: expected '{expect}', got {found}")
+    # Wording the planner may use that the check must accept.
+    must_pass = [
+        ("platforms synonym", mutate(" · check on `iOS, Android`", " · platforms to check `iOS, Android`")),
+        ("parenthetical label", mutate("**Logic:** render the label", "**Logic (exact fragment):** render the label")),
+        ("pointer to UNVERIFIED list", mutate("— formats the price.", "— formats the price; see the UNVERIFIED list below.")),
+    ]
+    for name, text in must_pass:
+        if check(text):
+            failures.append(f"{name} rejected: {check(text)}")
+    for failure in failures:
+        print("FAIL", failure)
+    total = len(CASES) + 1 + len(must_pass)
+    print(f"plan-check self-test: {total - len(failures)}/{total} passed")
+    return 1 if failures else 0
+
+
+def main(argv):
+    if len(argv) == 2 and argv[1] == "--self-test":
+        return self_test()
+    if len(argv) == 2 and argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if len(argv) != 2:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    path = argv[1]
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError as exc:
+        print(f"plan-check: cannot read {path}: {exc}", file=sys.stderr)
+        return 2
+    errors = check(text)
+    for n, msg in errors:
+        print(f"{path}:{n}: {msg}")
+    if errors:
+        print(f"plan-check: {len(errors)} error(s)")
+        return 1
+    print("plan-check: ok")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -5,6 +5,8 @@ description: Use when the developer asks for a plan ("plan TASK", plan this task
 
 # wf-plan — plan one task
 
+Without this skill the agent writes a plausible plan from the ticket title: paths and names it did not check, business branches it picked itself, and no stop conditions for what it could not verify.
+
 Goal: one markdown plan for one task. Two readers use it:
 
 - **the implementation model** (a junior one) — it must be able to follow every step without
@@ -67,12 +69,9 @@ Figma, a cross-tree audit) runs before this answer. Record it in §1 of the plan
    unless the developer explicitly assigned visual work to the agent.
 3. **CHECKPOINT — missing docs.** Without usable docs, ask once for: ticket text, acceptance
    criteria, design link, business rules not derivable from code.
-4. **CHECKPOINT — the ask against the docs** (global instructions → "Verify the ask"): an ask with no
-   documentation behind it, or one that contradicts the docs or the design, stops for the
-   developer's decision. A better option is proposed as **needs agreement** with its trade-off.
-   Every number traces to a doc, a design or a measurement; a number from existing code is an
-   implementation artifact and is labelled so. A reverted implementation is not a requirement. Across
-   a system boundary, the side that holds the data owns the decision.
+4. **CHECKPOINT — the ask against the docs** (the rules are in global instructions → "Verify the ask"):
+   an ask with no documentation behind it, or one that contradicts the docs or the design, stops for
+   the developer's decision. A better option is proposed as **needs agreement** with its trade-off.
 
 ## Phase 2.5 — Frame the problem
 
@@ -160,6 +159,7 @@ estimate, even when asked: say the number is the developer's and point to §10.
 
 ## Finish
 
-Mark questions that must be answered before implementation `[BLOCKING]`. Report the plan path, a
+Run `scripts/plan-check <plan.md>` and fix every error it reports: it checks the template's sections,
+question fields, step fields, placeholders and the §10 hour rule. Mark questions that must be answered before implementation `[BLOCKING]`. Report the plan path, a
 short summary of scope and approach, key risks and open questions — in the session language
 (global instructions → Language), while the plan stays in English. Create no other file.
