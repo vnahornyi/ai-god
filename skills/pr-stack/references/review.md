@@ -13,8 +13,10 @@ Inside that one review, check each slice against the slice below it:
   the slice it belongs to;
 - the exposure holds: a path users can reach in a `dark` slice, or an unflagged one in a
   `flagged` slice, is a finding;
-- no deletion, rename or narrowed contract below the `cleanup` slices; no client/server removal at
-  all;
+- no deletion, rename or narrowed contract below the `cleanup` slices, apart from the two exceptions
+  in `SKILL.md` → Hard rules; no client/server removal at all;
+- moved code is not added in one slice and deleted in another, and no commit of a `business` slice
+  is finished or corrected by a later one;
 - tests and snapshots sit in the slice of the code they cover, or in the `tests` slice the project
   layer allows;
 - an `agent` slice changes no behaviour; a behaviour change there is a finding naming the

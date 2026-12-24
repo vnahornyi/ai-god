@@ -9,13 +9,15 @@ When `wf-plan` finds that the change passes the stack test (`SKILL.md` → Hard 
 plan's Slice map (plan template → §4a) and gives every step a `Slice:` field. Done when:
 
 - the map follows `SKILL.md` → Shape of a stack: one slice per review level, one `business` slice per
-  audience, each decision a step of its own;
+  audience, each decision a step of its own — a finished small logical change; a move is a `refactor`
+  step before the behaviour steps that use it;
 - every step names exactly one slice, and every file in §4 appears in one slice — or the hunk split
   is written out;
 - the slices follow the order of `SKILL.md` → Shape, and every dependency points down;
 - every slice has its kind, audience, review level, one sentence, exposure and Safe alone because;
   every decision of a `business` slice lists its data-flow rows (source → what → why → where used);
-- deletions and renames appear only in the `cleanup` slice at the top; a client/server removal is a
+- deletions and renames appear only in the `cleanup` slice at the top (`SKILL.md` → Hard rules names
+  the two exceptions); a client/server removal is a
   follow-up, not a slice;
 - the verification command each slice must pass is named, taken from the project (`AGENTS.md`, its
   project layer, `package.json` scripts) — tests only where the project allows running them;
@@ -42,7 +44,8 @@ plan's Slice map (plan template → §4a) and gives every step a `Slice:` field.
   from the finished branch; a changed translation goes in the slice of the screen that shows it.
 - A change that belongs to a lower slice — a fix, a missing type — is its own commit with that
   lower slice's trailer, even after later slices exist. The slicer moves it into place.
-- A deletion or rename is committed under the `cleanup` slice, never under the slice being worked on.
+- A deletion or rename is committed under the `cleanup` slice, never under the slice being worked on,
+  unless it is one of those two exceptions.
 - Run `scripts/slice check --base <base> --contract-from <n>` before every staged-set handoff. It is
   read-only. Report its table; fix any error before asking for the commit.
 - The Slice map changes only in the plan, with the developer's agreement — like any plan deviation.

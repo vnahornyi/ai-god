@@ -35,6 +35,7 @@ them. Before proposing one of those again, read its file.
 | [0018](0018-one-stack-review-per-axis.md) | A stack gets one review per axis, not one per slice |
 | [0019](0019-approve-the-decisions-table-first.md) | The developer approves the decisions table before a stack is built |
 | [0020](0020-short-stack-by-review-level.md) | A stack is split by who must review it |
+| [0021](0021-finished-small-changes-and-visible-moves.md) | A business slice reads as finished small changes; moved code shows as moved |
 
 | Out of scope | Reopen when |
 |---|---|

@@ -22,17 +22,23 @@ cover. The stack is a review device: the feature merges whole.
   within `business` (Shape of a stack). That is usually four or five; a count is never a reason to
   join or split slices. More than five is a signal to recheck that each slice is its own level or
   unit, and `slice check` prints it.
+- **A `business` slice is read as finished small logical changes** — one per commit, each understood
+  and judged alone, none finished or corrected by a later one (fold follow-ups, test and format
+  fixes into the change they serve). Smallness alone never adds a PR.
 - **A `business` slice is one decision unit:** data that changes its source or shape, with every
   consumer that moves with it (requests leaving a critical path and the entity retyped by the same
-  move are one unit). A unit with its own reader or audience is its own slice; units that share
-  the reader and the files join, because seven PRs of one reader cost more than they show. The
+  move are one unit). A unit is its own slice when it has its own audience, or its own data —
+  a source or shape no other unit changes — and is correct on the trunk and approvable without the
+  slices above; screens that show one data change are one unit. A shared reader or
+  file joins units only when cutting them needs several intermediate versions. The
   sub-decisions inside a unit are commits, in reading order, each with its own data-flow rows.
   Decisions whose code the final tree wires inside one component (a layout that checks the version,
   loads the data and shows maintenance) are one unit: cutting them needs intermediate versions of
   that component, which is new code the author never wrote, so the slicer does not make that cut.
-  Splitting a component whose state is shared with the data being moved (a loading flag read by the
-  effects and the navigator) is not a `refactor` either: it belongs to the decision that moves the
-  data.
+- **Moved code shows as moved.** A component or file the change splits or relocates does so in
+  `refactor`, behaviour unchanged, and the old file leaves in the same slice (`--allow-destructive`);
+  `business` then shows only what changed in the new files. Added there and deleted in `cleanup`,
+  moved code reads as new. This is worth one intermediate version of the component (§2 Bridges).
 - **The feature merges whole.** Only `refactor` merges as soon as it is approved; every other slice
   merges once the whole stack is approved, because a merged half of a feature blocks the release.
 - **Every slice is atomic** — one logical change that is *whole* (the trunk with it and nothing above
@@ -40,9 +46,12 @@ cover. The stack is a review device: the feature merges whole.
   another level or audience) and *revertible* on its own.
 - **Every slice is merge-safe alone.** The trunk with slices 1..k and nothing above stays correct for
   every k. The slicer proves it per slice with the project's verification command.
-- **Destructive changes go last**, in the `cleanup` slice (Expand → migrate → contract). The one
+- **Destructive changes go last**, in the `cleanup` slice (Expand → migrate → contract). Beside a
+  move (above), the one
   exception is a replacement whose old and new cannot coexist (a context retyped while its old
-  methods stay): the removal goes in the replacing slice, with the developer's `--allow-destructive`.
+  methods stay): the removal goes in the replacing slice, with the developer's `--allow-destructive`,
+  and the human does not review it: the body lists those files as the AI reviewer's, and a flow that
+  disappears with them is a Data flow row (was → nothing).
 - **Every commit belongs to one slice** through its `Slice: <n>-<slug>` trailer. A slice holds as many
   commits as its reviewer needs, in reading order.
 - **The developer publishes.** Pushing, opening the stack, and every `gh stack` command that pushes,
@@ -62,7 +71,7 @@ Bottom to top; skip a kind the change does not have.
 | Kind | Holds | Review | Slices |
 |---|---|---|---|
 | `vendor` | files copied in from outside (SDK binaries, bundled libraries) that nothing in the tree references yet; the body names the source, version and checksums; merges with the feature | agent | 0–1 |
-| `refactor` | moves, renames, extractions and unification (how a screen or route is opened, where providers live) that add no data and no decision; verification proves them | agent | 0–1 |
+| `refactor` | moves, splits, renames, extractions and unification (how a screen or route is opened, where providers live) that add no data and no decision; verification proves them | agent | 0–1 |
 | `business` | behaviour and data flow: contract (API schema, generated clients, types), logic, state, UI, wiring (navigation, entry points, flags, the wired strings' catalogues) — as commits in that order | human | one per decision unit |
 | `tests` | only when the project layer moves tests nobody reads (snapshots, screenshots) out of `business` | agent | 0–1 |
 | `cleanup` | removals: dead code, modules, exports, fields nothing uses any more | agent | 0–1 |
@@ -226,22 +235,25 @@ A part that could stand alone below is often blocked only because the change rew
 a type it needs is declared in a file a higher slice rewrites, or the change replaces a prop, export
 or signature that the old code still uses. A bridge unblocks it — the slice below carries its own
 version of a file (`<path>=<file>` in the map, the file kept next to the map), and a later slice
-finishes it: that slice lists the plain `<path>` again, which brings the change's version. Two kinds
+finishes it: that slice lists the plain `<path>` again, which brings the change's version. Three kinds
 only:
 
 - **Placed declaration** — the type, constant or pure function the part needs, declared in the part's
   own file; the slice that rewrites its final home moves it there.
 - **Kept old API** — the old prop, export or signature beside the new one until its last consumer
   moves; removing it is not destructive, because the base never had the bridge.
+- **Moved first** — the base's code in the change's new file layout, for the `refactor` slice of a
+  move; the slice that changes the behaviour lists the plain paths.
 
 The same holds when one file carries the calls of several slices: the slicer cuts only the hunks
 of the final diff, so the lower slice's version of that file is a bridge written by hand.
 
 A bridge adds no behaviour: until the finishing slice, the old consumer works exactly as before, with
-the same messages. When it cannot, there is no bridge and the part stays with its consumer. The top
+the same messages. When it cannot, there is no bridge and the part stays with its consumer. A moved-first
+bridge may be as large as the move. The top
 still equals the change, and each bridge is a map line
-`# bridge: <path> — <what> — finished in <slice>`. Take one only when it is much smaller than the
-part it frees. The stop lists every bridge; the developer agrees to them with the stack.
+`# bridge: <path> — <what> — finished in <slice>`. Take the other two only when much smaller than
+the part they free. The stop lists every bridge; the developer agrees to them with the stack.
 
 **Across a client/server boundary.** A server field, endpoint or behaviour that a released client
 version still uses is not removed in this stack, even at the top: old builds keep calling it. The
