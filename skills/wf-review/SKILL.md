@@ -10,6 +10,20 @@ Without this skill the agent reviews a change in the context that wrote it, agre
 Capability: FRONTIER_REASONING — the review assigns severity and decides the fix for every finding;
 the fixing session only implements it (`ai-workflow` → model policy). Read `references/review-contract.md` before the diff.
 
+## Depth by risk
+
+Before starting a reviewer, run `scripts/risk-tier` on the exact scope with the project's risk list (the
+overlay's `projects/<project>/risk-paths`; no list → leave the option out). Say the tier and what decided it.
+
+| Tier | Reviewers |
+|---|---|
+| `high` | the main reviewer, and the Spec reviewer when the Spec axis applies |
+| `medium` | the main reviewer alone; it checks the acceptance criteria and Business rules too |
+| `low` | none: run the project's own checks, show them and report "not reviewed: low". No retro |
+
+The developer can name another tier or ask for a review of a `low` change; you never lower a tier
+yourself. A stack has one tier, from its full range.
+
 ## Independence
 
 The review never runs in the context that implemented the change. Launch a fresh session or a cold
@@ -28,9 +42,9 @@ so and offer a new session or a clearly labelled non-independent check.
 once per PR or slice: the main reviewer and, when the spec axis applies, the spec reviewer, each with the
 stack's scope and its slices in order. Each finding names the slice it belongs to.
 
-**Spec axis.** When the task has acceptance criteria or plan Business rules, launch a second cold
+**Spec axis.** When the change is `high` and has acceptance criteria or plan Business rules, launch a second cold
 reviewer in parallel, the same way and with the same facts, plus the prompt line `Axis: spec`. A
-direct fix without them skips it. The Spec reviewer runs only "Spec axis" below; the main reviewer
+change without them skips it. The Spec reviewer runs only "Spec axis" below; the main reviewer
 runs the Steps.
 
 ## Steps (inside the cold context)
@@ -83,5 +97,17 @@ fixed directly (no fixes plan), exactly as the review decided them (`ai-workflow
 Review → fix routing). Once
 they have decided, the orchestrating session runs `wf-retro` before the fixes. The review is not
 finished without it, also when there were no findings.
+
+### Fixes and re-review
+
+1. **Fix the class, not the line.** For each accepted P0–P2, write the class of the defect in one line
+   ("checked at one moment, used at another"), search the whole change for it and list each place as fixed
+   or not affected, with the reason.
+2. **Re-review only what moved.** The same reviewer, or a cold one when it is gone, gets the diff of the
+   fixes, the earlier findings and the list from step 1. It does not read the rest of the change again.
+   Fixes of P3 findings alone need no re-review. Run `risk-tier` again when a fix adds files.
+3. **Stop after three rounds.** A round is one review with its fixes; a bot's review of the same PR counts.
+   When the third still ends with an accepted P0–P2, stop and give the developer the choice: another
+   approach, accept the named risk, or one more round.
 
 After the fixes, a change that meets a trigger in `references/takeover-check.md` gets that check.

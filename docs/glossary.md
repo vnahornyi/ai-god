@@ -39,7 +39,8 @@ of defining the term again.
 | Term | Meaning | Owner |
 |---|---|---|
 | cold review | A review in a context that did not write the change and holds only task facts and source references | `wf-review` → Independence; adapter → Cold reviewer |
-| Spec axis | The second cold reviewer that checks the diff against acceptance criteria and BR rows only | `wf-review` → Spec axis |
+| Spec axis | The second cold reviewer, for `high` changes, that checks the diff against acceptance criteria and BR rows only | `wf-review` → Spec axis |
+| risk tier | `high`, `medium` or `low`: how many reviewers a change gets, computed from its paths and the project's risk list | `wf-review` → Depth by risk; `scripts/risk-tier` |
 | review engine | The runtime's built-in code-review command, used report-only for the bug hunt | adapter → Review engine |
 | severity | P0–P3 by impact if shipped, not by size of the fix | `wf-review/references/review-contract.md` → Severity |
 | kind | What a finding's fix is — architecture, security, contract, complex, mechanical, other — used to route the fix | `review-contract.md` → Severity |

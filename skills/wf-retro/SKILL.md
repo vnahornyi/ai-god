@@ -11,6 +11,7 @@ Without this skill the lesson of a review stays in the PR, and the same comment 
 |---|---|
 | `wf-review` of the developer's own task | 1, 2, 3, 4 |
 | A colleague's comments on the developer's PR, triaged | 1, 3, 4; step 2 adds to the task's row when it exists |
+| A P0–P2 defect of an already reviewed task, found later by a person, a bot or production and confirmed in the code | 1, 3, 4; step 2 adds it to "Found after review" in the task's row |
 | `wf-peer-review` of someone else's PR | 3 and its promotion advice from 4: no implementer to judge, no log row |
 
 A review with no findings still gets its retro: one line saying that there is no new lesson.
@@ -63,12 +64,15 @@ metadata:
   type: project
 ---
 
-| Date | Task | Implementer | Plan | Dev est. h | Actual h | P0–P2 model | P0–P2 skill | P0–P2 plan | P0–P2 spec | P0–P2 check | P3 | Rejected | Escalations | Note |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Date | Task | Implementer | Plan | Dev est. h | Actual h | P0–P2 model | P0–P2 skill | P0–P2 plan | P0–P2 spec | P0–P2 check | P3 | Rejected | Escalations | Review: tier · rounds · tokens | Found after review (P0–P2) | Note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 ```
 
 `Dev est. h` is the developer's own estimate, and `Actual h` the developer's figure;
-write `—` when either is unknown — never estimate them here. `Note` names the skill section or rule
+write `—` when either is unknown — never estimate them here. `Review` takes the tier from `risk-tier`,
+the rounds (`wf-review` → Fixes and re-review) and the reviewers' tokens as the runtime reported them, or
+`—`. `Found after review` starts at 0. A log without these two columns gets them with the next row, and its
+old rows get `—`. `Note` names the skill section or rule
 behind each `skill` finding.
 
 ## Step 3 — Record the lessons
@@ -146,6 +150,12 @@ A `plan` finding is advice for the next `wf-plan`, whatever the count. A `spec` 
 for the product owner, not a model or skill signal. A `check` finding, whatever the count, is advice
 for a check the agent runs itself before staging: read the project's lint, type and test configuration
 first, then name the command and the line for the overlay's `projects/<project>/rules.md`.
+
+A lesson seen a second time that a script or a lint rule could catch is advice for that check, not for
+more text. A defect found after review whose cause is `skill` is advice for the smallest `evals/` fixture
+that repeats the miss: it must fail on the current text first, and the text changes only if the result
+improves. When five rows have the `Review` column, compare the tiers: defects found after review, rounds
+and tokens.
 
 **This retro writes to and advises on the local overlay and the skills only.** The project repo's rules,
 documents, lint and CI are outside its scope unless the developer names them. Skill-change advice follows `docs/writing-for-agents.md` in the ai-god repo.

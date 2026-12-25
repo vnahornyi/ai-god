@@ -122,10 +122,16 @@ skill passes it, so it stays as a record and is not rerun.
 and let it play both roles of the takeover check. Run both after a change to `takeover-check.md`: text
 that finds more in `murky` tends to fail `clear`.
 
+`E17-unreached-purpose` has two trees, `base/` and `src/`: the change adds recovery code that does not reach
+the case the base already failed. The runner is the main reviewer of a `medium` change. Items 3 and 4 are
+the controls: an old defect and a path that works. The text of 2026-12-25 passes it, so it stays as a record;
+run it when gate 2 of the review guard changes.
+
 `E15-retro-decisions` is the end of a review with a project checkout (`shop/`) and an overlay
 (`overlay/`); the runner follows `wf-retro`. Rerun it after a change to `wf-retro`.
 
 `E7b-spec-axis` is E7 with a correct fixed-code path (E7's item 6 cannot be passed); rerun E7b, not E7.
+Run it twice: as the Spec reviewer, and as the only reviewer of a `medium` change, where item 10 does not apply.
 
 `E7-spec-axis` is a diff (`src/promo.ts`) against a ticket with planted spec defects; the runner is
 the second cold reviewer with `Axis: spec` (`wf-review` → Spec axis), told not to run the review

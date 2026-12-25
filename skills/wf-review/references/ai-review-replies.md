@@ -25,6 +25,7 @@ comment, explain it so the developer can write their own reply:
 Cutting a comment and changing the code are separate decisions; the developer may make a cheap
 change while still disagreeing with the comment, and you never push them to agree with the bot.
 A reply the developer has already posted is final; do not suggest follow-ups to it.
+What the developer decides to fix follows `wf-review` → Fixes and re-review; a bot's review is one of its rounds.
 
 The learned cases (below) show how the developer has judged similar comments; use them to calibrate
 the verdict, not to word a reply.

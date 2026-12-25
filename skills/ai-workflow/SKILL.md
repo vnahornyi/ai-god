@@ -75,10 +75,11 @@ Escalation, de-escalation, review→fix routing and fallbacks: `references/model
 - One task is one implementation segment. Correct the same plan in place after agreement; never a
   `-v2`, a handoff, a fixes plan, a state, segment, review or escalation file.
 - Never delete a plan — the developer deletes plans themselves. After implementation, authorized
-  verification and the developer's approval of the complete staged diff, run independent review. The
-  developer decides the findings; then `wf-retro` runs, before the fixes, and reads the plan's Business
-  rules. Findings and fixes stay in the conversation; retro writes only project memory:
-  `implementation-log`, `review-lessons` and `decisions` (`wf-retro` → Decisions).
+  verification and the developer's approval of the complete staged diff, run `wf-review`; the risk of the
+  change sets its depth. The developer decides the findings; then `wf-retro` runs, before the fixes, and
+  reads the plan's Business rules. Findings and fixes stay in the conversation; retro
+  writes only project memory: `implementation-log`, `review-lessons` and `decisions` (`wf-retro` →
+  Decisions).
 - Never stage or commit a plan.
 
 ## 5. Every change is traceable

@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""The risk tier of a change, from its paths: high, medium or low (wf-review → Depth by risk).
+
+  risk-tier [--list <file>] <base>..<head>   the commits of a range, from their merge base
+  risk-tier [--list <file>] --staged         the index against HEAD
+  risk-tier [--list <file>] --worktree       everything against HEAD, untracked files included
+  risk-tier --self-test
+
+The list is the project's: one `high <pattern>` or `low <pattern>` per line, `#` starts a comment. A
+pattern that ends in `/` is a directory; any other is a shell pattern for the whole path. One `high` path
+makes the change high. Only `low` paths make it low. Everything else, and a project without a list, is
+medium. A renamed file counts with both paths. Prints the tier, then why. Exits 2, with no tier, when the
+change is empty, the range is unknown or a list line cannot be read.
+"""
+import argparse
+import fnmatch
+import os
+import subprocess
+import sys
+import tempfile
+
+
+class Fail(Exception):
+    pass
+
+
+def git(*args, cwd=None):
+    p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    if p.returncode:
+        raise Fail(p.stderr.strip() or f"git {args[0]} failed")
+    return p.stdout
+
+
+def read_rules(path):
+    rules = []
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except OSError as e:
+        raise Fail(f"cannot read the risk list: {e}")
+    for n, line in enumerate(lines, 1):
+        words = line.split("#", 1)[0].split()
+        if not words:
+            continue
+        if len(words) != 2 or words[0] not in ("high", "low"):
+            raise Fail(f"{path}:{n}: expected `high <pattern>` or `low <pattern>`, got `{line.strip()}`")
+        rules.append((words[0], words[1]))
+    return rules
+
+
+def matches(path, pattern):
+    return path.startswith(pattern) if pattern.endswith("/") else fnmatch.fnmatchcase(path, pattern)
+
+
+def tier(paths, rules):
+    """The tier and the lines that explain it."""
+    by_level = {level: [p for lvl, p in rules if lvl == level] for level in ("high", "low")}
+    high = [f"{p} ({pattern})" for p in paths for pattern in by_level["high"] if matches(p, pattern)]
+    if high:
+        return "high", high
+    if all(any(matches(p, pattern) for pattern in by_level["low"]) for p in paths):
+        return "low", [f"all {len(paths)} path(s) match a low pattern"]
+    return "medium", ["no high path" if rules else "no risk list"]
+
+
+def changed(scope, cwd=None):
+    names = ["diff", "--name-only", "--no-renames", "-z"]
+    if scope == "--staged":
+        found = git(*names, "--cached", "HEAD", cwd=cwd)
+    elif scope == "--worktree":
+        top = git("rev-parse", "--show-toplevel", cwd=cwd).strip()
+        found = git(*names, "HEAD", cwd=top) + git("ls-files", "--others", "--exclude-standard", "-z", cwd=top)
+    else:
+        base, dots, head = scope.partition("..")
+        if not dots or not base or not head or head.startswith("."):
+            raise Fail(f"`{scope}` is not <base>..<head>")
+        found = git(*names, git("merge-base", base, head, cwd=cwd).strip(), head, cwd=cwd)
+    paths = sorted({p for p in found.split("\0") if p})
+    if not paths:
+        raise Fail("the change is empty")
+    return paths
+
+
+def self_test():
+    rules = [("high", "pay/"), ("low", "*.md"), ("low", "*.po")]
+    failures, total = [], 0
+
+    def expect(name, got, want):
+        nonlocal total
+        total += 1
+        if got != want:
+            failures.append(f"{name}: expected {want}, got {got}")
+
+    def refused(call):
+        try:
+            return call()
+        except Fail:
+            return "refused"
+
+    expect("one high path", tier(["ui/a.ts", "pay/b.ts"], rules)[0], "high")
+    expect("a text file in a high directory", tier(["pay/README.md"], rules)[0], "high")
+    expect("a directory is not a name prefix", tier(["payment/a.ts"], rules)[0], "medium")
+    expect("only low paths", tier(["docs/a.md", "l/uk.po"], rules)[0], "low")
+    expect("low and code", tier(["l/uk.po", "ui/a.tsx"], rules)[0], "medium")
+    expect("no list", tier(["a.md"], []), ("medium", ["no risk list"]))
+    with tempfile.TemporaryDirectory() as tmp:
+        def write(name, text):
+            path = os.path.join(tmp, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            return path
+
+        expect("a comment and an empty line", read_rules(write("ok", "# money\n\nhigh pay/ # why\n")), [("high", "pay/")])
+        expect("a malformed line", refused(lambda: read_rules(write("bad", "hihg pay/\n"))), "refused")
+        expect("a missing list file", refused(lambda: read_rules(os.path.join(tmp, "none"))), "refused")
+        repo = os.path.join(tmp, "repo")
+        os.mkdir(repo)
+        commit = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "x"]
+        git("init", "-q", cwd=repo)
+        write("repo/pay/a.ts", "one\ntwo\n")
+        git("add", "pay/a.ts", cwd=repo)
+        git(*commit, cwd=repo)
+        expect("an empty change", refused(lambda: changed("--worktree", repo)), "refused")
+        expect("an unknown range", refused(lambda: changed("nope..HEAD", repo)), "refused")
+        expect("three dots", refused(lambda: changed("HEAD...HEAD", repo)), "refused")
+        os.mkdir(os.path.join(repo, "ui"))
+        git("mv", "pay/a.ts", "ui/a.ts", cwd=repo)
+        expect("a rename counts both paths", changed("--staged", repo), ["pay/a.ts", "ui/a.ts"])
+        git(*commit, cwd=repo)
+        expect("a range", changed("HEAD~1..HEAD", repo), ["pay/a.ts", "ui/a.ts"])
+        write("repo/ui/new.ts", "x")
+        expect("untracked, from a subdirectory", changed("--worktree", os.path.join(repo, "ui")), ["ui/new.ts"])
+    for failure in failures:
+        print("FAIL", failure)
+    print(f"risk-tier self-test: {total - len(failures)}/{total} passed")
+    return 1 if failures else 0
+
+
+def main():
+    if sys.argv[1:] == ["--self-test"]:
+        return self_test()
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--list", metavar="FILE", help="the project's risk list")
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("range", nargs="?", help="<base>..<head>")
+    group.add_argument("--staged", action="store_true")
+    group.add_argument("--worktree", action="store_true")
+    args = parser.parse_args()
+    try:
+        rules = read_rules(args.list) if args.list else []
+        level, why = tier(changed(args.range or ("--staged" if args.staged else "--worktree")), rules)
+    except Fail as e:
+        print(f"risk-tier: {e}", file=sys.stderr)
+        return 2
+    print(level)
+    for line in why:
+        print(f"  {line}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
