@@ -6,6 +6,7 @@
   check-public --range A..B     scan every commit in a range (push): its message and added lines,
                                 so text added and later removed is still caught
   check-public PATH...          scan the given files
+  check-public --overlay A..B   scan the commits of local/ in a range for keys only
   check-public --self-test      run the built-in cases
 
 Denylist syntax: one case-insensitive regex per line; `!regex` skips public lines that match it;
@@ -14,7 +15,8 @@ Denylist syntax: one case-insensitive regex per line; `!regex` skips public line
 Generic rules always run. In the owner's clone (`local/` is a git repo: the private overlay) the private
 `local/public-denylist.txt` must exist — the scan refuses without it — and identifiers defined in
 the project checkouts named by `local/projects/*/checkout` are flagged too. A stranger's clone runs
-the generic rules only. Prints `file:line: rule: match`; exits 1 on any hit.
+the generic rules only. File names are scanned like text (line 0). Prints `file:line: rule: match`,
+a key only by its first characters and length; exits 1 on any hit.
 """
 import os
 import re
@@ -23,7 +25,18 @@ import sys
 import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OVERLAY = os.path.join(REPO, "local")
+
+
+def main_checkout(repo):
+    """The checkout that holds local/, also when this file runs from a linked worktree of it."""
+    out = subprocess.run(["git", "-C", repo, "rev-parse", "--git-common-dir"], capture_output=True, text=True)
+    if out.returncode:
+        return repo
+    common = os.path.normpath(os.path.join(repo, out.stdout.strip()))
+    return os.path.dirname(common) if os.path.basename(common) == ".git" else repo
+
+
+OVERLAY = os.path.join(main_checkout(REPO), "local")
 DENYLIST = os.path.join(OVERLAY, "public-denylist.txt")
 
 # The path of this repo inside a home directory names only the public GitHub handle.
@@ -36,6 +49,16 @@ TICKET_OK = re.compile(r"^(?:BR|ABC|XYZ|PROJ|REV|UTF|ISO|RFC|AC|E\d|P\d|S\d|C\d|
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:[.-][A-Za-z0-9_]+)*")
 DEFINITION = re.compile(r"(?:function|const|let|class|type|interface|enum)\s+([A-Za-z_]\w*)")
 CODE_EXT = (".ts", ".tsx", ".js", ".jsx")
+# Well-known key formats; `secret-value` is any quoted value assigned to a secret-looking name.
+SECRETS = [
+    ("aws-key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+    ("github-token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})\b")),
+    ("slack-token", re.compile(r"\bxox[abeoprs]-[A-Za-z0-9-]{10,}")),
+    ("private-key", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")),
+    ("api-key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b|\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}\b")),
+    ("secret-value", re.compile(r"(?i)(?:password|passwd|secret|token|api[_-]?key)[\"']?\s*[:=]\s*"
+                            r"[\"'][^\"'\s]{8,}[\"']")),
+]
 HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
@@ -82,8 +105,7 @@ def project_identifiers(overlay):
         if not os.path.isdir(checkout):
             print(f"check-public: skip project {name}: {checkout} not found", file=sys.stderr)
             continue
-        files = subprocess.run(["git", "-C", checkout, "ls-files"], capture_output=True,
-                               text=True, check=True).stdout.splitlines()
+        files = git_text(checkout, ["ls-files", "-z"]).split("\0")
         for rel in files:
             base = os.path.basename(rel)
             if "-" in base and base.endswith(CODE_EXT):
@@ -101,15 +123,21 @@ def project_identifiers(overlay):
 def scan_lines(path, numbered, deny, allow, idents):
     hits = []
     for number, line in numbered:
-        if any(a.search(line) for a in allow):
-            continue
-        for rule, match in rule_matches(line, deny, idents):
-            hits.append(f"{path}:{number}: {rule}: {match}")
+        found = list(secret_matches(line))  # an allowed line excuses a name, never a key
+        if not any(a.search(line) for a in allow):
+            found += rule_matches(line, deny, idents)
+        hits += [f"{path}:{number}: {rule}: {match}" for rule, match in found]
     return hits
 
 
 def scan_text(path, text, deny, allow, idents):
     return scan_lines(path, enumerate(text.splitlines(), 1), deny, allow, idents)
+
+
+def secret_matches(line):
+    for rule, pattern in SECRETS:
+        for m in pattern.finditer(line):
+            yield rule, f"{m.group(0)[:4]}… ({len(m.group(0))} characters)"
 
 
 def rule_matches(line, deny, idents):
@@ -136,8 +164,7 @@ def rule_matches(line, deny, idents):
 
 
 def git_files(args):
-    out = subprocess.run(["git", "-C", REPO] + args, capture_output=True, text=True, check=True)
-    return [f for f in out.stdout.splitlines() if f]
+    return [f for f in git_text(REPO, args + ["-z"]).split("\0") if f]
 
 
 def target_files(argv):
@@ -161,8 +188,10 @@ def read_target(rel, ref):
 
 
 def git_text(repo, args):
+    """Output of git in `repo`. GIT_* variables set by a hook belong to this repo only."""
+    env = {k: v for k, v in os.environ.items() if repo == REPO or not k.startswith("GIT_")}
     out = subprocess.run(["git", "-C", repo, "-c", "core.quotePath=false"] + args,
-                         capture_output=True, check=True)
+                         capture_output=True, check=True, env=env)
     return out.stdout.decode("utf-8", errors="ignore")
 
 
@@ -196,6 +225,9 @@ def scan_range(repo, commits, deny, allow, idents):
         short = sha[:7]
         message = git_text(repo, ["show", "-s", "--format=%B", sha])
         hits += scan_text(f"{short}:commit-message", message, deny, allow, idents)
+        names = git_text(repo, ["show", "-m", "--format=", "--name-only", "--diff-filter=ACR", "-z", sha])
+        for name in set(filter(None, names.split("\0"))):
+            hits += scan_lines(f"{short}:{name}", [(0, name)], deny, allow, idents)
         patch = git_text(repo, ["show", "-m", "--format=", "--text", "--no-color", "-U0", sha])
         for path, number, line in added_lines(patch):
             if not path.startswith("local/"):
@@ -203,7 +235,21 @@ def scan_range(repo, commits, deny, allow, idents):
     return hits
 
 
+def scan_overlay(repo, commits):
+    """The overlay may hold anything private; only keys are worth a word before they leave the machine."""
+    hits = []
+    for sha in git_text(repo, ["rev-list", commits]).split():
+        patch = git_text(repo, ["show", "-m", "--format=", "--text", "--no-color", "-U0", sha])
+        for path, number, line in added_lines(patch):
+            hits += [f"{sha[:7]}:{path}:{number}: {rule}: {match}" for rule, match in secret_matches(line)]
+    return hits
+
+
 def run(argv):
+    if argv and argv[0] == "--overlay":
+        hits = scan_overlay(OVERLAY, argv[1])
+        print("\n".join(hits + [f"check-public: {len(hits)} key-like string(s) in local/"]))
+        return 1 if hits else 0
     owner = os.path.isdir(os.path.join(OVERLAY, ".git"))
     deny, allow, idents = [], [], set()
     if owner:
@@ -221,9 +267,12 @@ def run(argv):
         for rel in target_files(argv):
             if rel.startswith("local/"):
                 continue
+            hits += scan_lines(rel, [(0, rel)], deny, allow, idents)
             text = read_target(rel, ref)
             if text is not None:
                 hits += scan_text(rel, text, deny, allow, idents)
+            elif ref is not None:
+                hits.append(f"{rel}:0: unreadable: staged content could not be read")
     for hit in hits:
         print(hit)
     mode = "owner" if owner else "generic rules only (no local/ overlay)"
@@ -261,6 +310,60 @@ def range_failures(ticket, email, pr_ref, deny, allow, idents):
     return failures
 
 
+def checkout_failures(token, email):
+    """The gate as the hook runs it, in a copy of a checkout with local/ and in a linked worktree of it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        main, linked = os.path.join(os.path.realpath(tmp), "main"), os.path.join(os.path.realpath(tmp), "linked")
+        clean_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+        def git(repo, *args):
+            subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com",
+                            "-c", "commit.gpgsign=false"] + list(args), check=True, capture_output=True, env=clean_env)
+
+        def gate(repo, *args, env=None):
+            out = subprocess.run([sys.executable, "-I", os.path.join(repo, "bin", "check-public")] + list(args),
+                                 capture_output=True, text=True, env=dict(clean_env, **(env or {})))
+            return out.stdout + out.stderr
+
+        def write(path, text):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+
+        project = os.path.join(tmp, "project")
+        for repo in (main, os.path.join(main, "local"), project):
+            os.makedirs(repo, exist_ok=True)
+            subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True, env=clean_env)
+        write(os.path.join(project, "a.ts"), "export function pickWidgetInFrame() {}\n")
+        git(project, "add", "a.ts")
+        write(os.path.join(main, "local", "public-denylist.txt"), "acme\n")
+        write(os.path.join(main, "local", "projects", "p", "checkout"), project)
+        write(os.path.join(main, "bin", "check-public"), open(os.path.abspath(__file__), encoding="utf-8").read())
+        write(os.path.join(main, ".gitignore"), "local/\n")
+        git(main, "add", "bin", ".gitignore")
+        git(main, "commit", "-q", "-m", "base")
+        git(main, "worktree", "add", "-q", "-b", "topic", linked)
+        write(os.path.join(main, "acme-notes.md"), "clean\n")
+        write(os.path.join(main, "нотатка.md"), email + "\n")
+        write(os.path.join(main, "call.md"), "pickWidgetInFrame()\n")
+        git(main, "add", "acme-notes.md", "нотатка.md", "call.md")
+        write(os.path.join(linked, "n.md"), "acme\n")
+        git(linked, "add", "n.md")
+        write(os.path.join(main, "local", "note.md"), token + "\n")
+        git(os.path.join(main, "local"), "add", "note.md")
+        git(os.path.join(main, "local"), "commit", "-q", "-m", "note")
+        index = {"GIT_INDEX_FILE": os.path.join(main, ".git", "index")}
+        cases = [
+            ("a denied word in a file name", gate(main, "--staged"), "acme-notes.md:0: denylist"),
+            ("a file name that is not ASCII", gate(main, "--staged"), "нотатка.md:1: email"),
+            ("a project identifier while a hook sets GIT_INDEX_FILE", gate(main, "--staged", env=index),
+             "call.md:1: project-identifier"),
+            ("the denylist in a linked worktree", gate(linked, "--staged"), "n.md:1: denylist"),
+            ("a key in local/", gate(main, "--overlay", "HEAD"), "note.md:1: github-token"),
+        ]
+    return [f"not detected: {what} (got {got!r})" for what, got, want in cases if want not in got]
+
+
 def self_test():
     deny = [re.compile(r"acme\s*corp", re.IGNORECASE)]
     allow = [re.compile(r"allowed-line", re.IGNORECASE)]
@@ -273,6 +376,12 @@ def self_test():
         "ticket": "closes SHOP" + "-2933",
         "denylist": "Acme Corp standard",
         "project-identifier": "calls pickWidgetInFrame() here",
+        "aws-key": "AKIA" + "ABCDEFGHIJKLMNOP",
+        "github-token": "ghp" + "_" + "a1B2" * 9,
+        "slack-token": "xoxb" + "-1234567890-abcdef",
+        "private-key": "-----BEGIN RSA PRIVATE" + " KEY-----",
+        "api-key": "sk-ant" + "-" + "a1B2" * 6,
+        "secret-value": 'db_password: "' + 'correct-horse"',
     }
     clean = ("PROJ-123 BR-1 user@example.com /Users/x/Developer/ai-god/bin/push-ai-god "
              "colour #333 useState isLoading allowed-line acme corp")
@@ -298,6 +407,11 @@ def self_test():
         if not {"pickWidgetInFrame", "widget-card.tsx"} <= found:
             failures.append(f"project_identifiers missed definitions: {found}")
     failures += range_failures(leaks["ticket"], leaks["email"], leaks["pr-ref"], deny, allow, idents)
+    if not scan_text("t.md", "allowed-line " + leaks["aws-key"], deny, allow, idents):
+        failures.append("an allowed line hides a key")
+    if "a1B2a1B2" in "".join(scan_text("t.md", leaks["github-token"], deny, allow, idents)):
+        failures.append("a key is printed in full")
+    failures += checkout_failures(leaks["github-token"], leaks["email"])
     for f in failures:
         print("FAIL", f)
     print(f"self-test: {len(failures)} failure(s)")

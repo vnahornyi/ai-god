@@ -71,11 +71,12 @@ PLANNING ─▶ IMPLEMENTING ─▶ INDEPENDENT REVIEW ─▶ APPROVED FIXES (if
 | `adapters/claude/settings.base.json` | Public Claude policy (deny `git push`, allow `bin/push-ai-god`, plugins); copied into `local/claude/settings.json` on first install | via `local/claude/settings.json` → `~/.claude/settings.json` (`--check` verifies every base entry is there) | — | — |
 | `adapters/codex/rules/*.rules` | Codex execpolicy (forbid `git push`, allow `bin/push-ai-god`) | — | `~/.codex/rules/*.rules` | — |
 | Copilot tool approvals | Runtime-managed; installer does not edit user settings | — | — | CLI flags and VS Code approval controls |
-| `bin/push-ai-god` | The only push an agent may run: `main` of this repo and of `local/`, fast-forward only, after `bin/check-public` | run by path | run by path | run by path |
-| `bin/check-public` | Leak gate: generic rules, the private denylist and identifiers from project checkouts; run by the pre-commit hook and the push script | run by path | run by path | run by path |
+| `bin/push-ai-god` | The only push an agent may run: `main` of this repo and of `local/`, fast-forward only, after `bin/check-public`; `local/` only to a private repository | run by path | run by path | run by path |
+| `bin/check-public` | Leak gate over text and file names: generic rules, key formats, the private denylist and identifiers from project checkouts; run by the pre-commit hook and the push script. In `local/` it only reports keys | run by path | run by path | run by path |
 | `bin/lint-skills` | Frontmatter, size, link, router-coverage and leak-name checks for every skill | run by path | run by path | run by path |
 | `bin/token-report` | Always-loaded, per-skill and per-flow instruction sizes (overlay names redacted) | run by path | run by path | run by path |
 | `.githooks/pre-commit` | Runs `bin/check-public --staged` and `bin/lint-skills` (`core.hooksPath`, set by `install.sh`) | — | — | — |
+| `tests/` | Scenarios for `install.sh` and `bin/push-ai-god` in temporary homes, with stand-ins for `git push` and `gh` | not linked | not linked | not linked |
 | `evals/` | Fixed tasks, rubrics and results for measuring skill changes (`evals/README.md`) | not linked | not linked | not linked |
 | `decisions/` | Why settled choices were made, and rejected ideas with the condition that reopens them | not linked | not linked | not linked |
 | `docs/` | `writing-for-agents.md` (the writing standard) and `glossary.md` (workflow terms) | not linked | not linked | not linked |
@@ -151,7 +152,8 @@ overlay only; in every other repo pushing stays the developer's.
 
 `git push` itself stays blocked for agents everywhere, including here. The script takes no arguments,
 runs `bin/check-public` on the public commits, pushes only `main` to `origin` in each of the two
-repos, and refuses on a leak, when staged changes are uncommitted or when `origin/main` has diverged.
+repos, and refuses on a leak, when staged changes are uncommitted, when `origin/main` has diverged or
+when `gh` cannot confirm that the origin of `local/` is private.
 
 - New skill → `skills/<name>/SKILL.md`, then `install.sh` (Codex and Copilot use per-skill links).
 - New project memory → `local/memory/<project>/MEMORY.md`, then `install.sh`.

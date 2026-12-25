@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The only push an agent may run: main of this repo and of its local/ overlay, each to its own
-# origin, fast-forward only. Public commits pass bin/check-public first.
+# origin, fast-forward only. Public commits pass bin/check-public first. local/ may hold anything the
+# developer keeps there, so it is only pushed to a private repository; key-like strings are reported.
 # Takes no arguments on purpose — no remote, branch or flag can be smuggled in.
 # Agents run it only after the developer approved the commit in chat (AGENTS.md → Git rules).
 set -euo pipefail
@@ -20,6 +21,15 @@ ahead_of_origin() {
     return 1
   fi
   git -C "$dir" rev-list --count origin/main..HEAD
+}
+
+require_private_origin() {
+  local dir="$1" slug
+  slug="$(git -C "$dir" remote get-url origin |
+    sed -nE 's#^(git@github\.com:|ssh://git@github\.com/|https://github\.com/)([^/]+/[^/]+)$#\2#p')"
+  [ -n "$slug" ] && [ "$(gh api "repos/${slug%.git}" --jq .private 2>/dev/null)" = "true" ] && return 0
+  echo "$dir: cannot confirm with gh that origin is a private repository — refusing" >&2
+  return 1
 }
 
 push_main() {
@@ -43,7 +53,13 @@ fi
 
 if [ -d "$REPO/local/.git" ] && git -C "$REPO/local" remote get-url origin >/dev/null 2>&1; then
   ahead="$(ahead_of_origin "$REPO/local")"
-  if [ "$ahead" -gt 0 ]; then push_main "$REPO/local" "$ahead"; else echo "local: nothing to push"; fi
+  if [ "$ahead" -gt 0 ]; then
+    require_private_origin "$REPO/local"
+    "$REPO/bin/check-public" --overlay origin/main..HEAD || echo "local: pushing anyway; report these lines to the developer"
+    push_main "$REPO/local" "$ahead"
+  else
+    echo "local: nothing to push"
+  fi
 elif [ -d "$REPO/local/.git" ]; then
   echo "local: no origin configured — nothing pushed"
 fi

@@ -31,13 +31,11 @@ jobs:
 
       - name: Syntax
         run: |
-          for f in install.sh bin/push-ai-god .githooks/*; do bash -n "$f"; done
+          for f in install.sh bin/push-ai-god .githooks/* tests/*.sh; do bash -n "$f"; done
           git ls-files '*.json' | xargs -I{} python3 -m json.tool {} /dev/null
           python3 -m py_compile bin/lint-skills bin/check-public bin/token-report evals/routing/grade.py evals/routing/run_real.py
 
-      - name: Install into a clean home, then check
+      - name: Install and push scenarios
         run: |
-          export HOME="$RUNNER_TEMP/home" PROJECTS_ROOT="$RUNNER_TEMP/home/Developer"
-          mkdir -p "$HOME"
-          ./install.sh --agent all
-          ./install.sh --agent all --check
+          tests/install.sh
+          tests/push-ai-god.sh

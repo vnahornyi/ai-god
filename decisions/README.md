@@ -37,6 +37,7 @@ them. Before proposing one of those again, read its file.
 | [0020](0020-short-stack-by-review-level.md) | A stack is split by who must review it |
 | [0021](0021-finished-small-changes-and-visible-moves.md) | A business slice reads as finished small changes; moved code shows as moved |
 | [0022](0022-review-depth-by-risk.md) | The risk of the changed paths sets how many reviewers run; a review loop ends after three rounds |
+| [0023](0023-local-belongs-to-the-developer.md) | `local/` belongs to the developer: Core only needs it private and its named files in place |
 
 | Out of scope | Reopen when |
 |---|---|

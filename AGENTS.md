@@ -21,7 +21,8 @@ A meaning written in two homes is a bug: keep the one the table names and point 
 
 - `bin/lint-skills` and `bin/check-public` pass. The pre-commit hook runs both; a failure is fixed,
   never bypassed.
-- `install.sh --check` passes after any change to links, `install.sh` or settings.
+- `install.sh --check` passes after any change to links, `install.sh` or settings; `tests/install.sh` and
+  `tests/push-ai-god.sh` after a change to the script each one names.
 - A change that adds or removes instruction text reports `bin/token-report` before and after.
 
 ## Changing a skill
