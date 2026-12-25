@@ -95,6 +95,7 @@ EXPORT = re.compile(r"^\s*export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?
                     r"(?:const|let|var|function\*?|class|type|interface|enum)\s+([A-Za-z_$][\w$]*)")
 EXPORT_LIST = re.compile(r"^\s*export\s*(?:type\s*)?\{([^}]*)\}")
 CODE = re.compile(r"\.(?:[cm]?[jt]sx?|json)$")
+URL_CREDENTIALS = re.compile(r"https?://[^/]*@")
 USUAL_SLICES = 5  # pr-stack → Shape of a stack: one slice per review level and audience
 
 
@@ -667,6 +668,8 @@ def read_manifest(path, texts=False):
                 errors.append(f"slice {i}: `{key}` is missing")
         if texts and s.get("body_file") and not os.path.isfile(s["body_file"]):
             errors.append(f"slice {i}: body file {s['body_file']} does not exist")
+    if URL_CREDENTIALS.match(manifest.get("remote_url") or ""):
+        errors.append("the manifest's `remote_url` holds credentials; remove them from it")
     manifest.setdefault("remote", "origin")
     return manifest, errors
 
@@ -694,7 +697,7 @@ def is_ancestor(old, new, cwd):
 def push_url(remote, cwd):
     """The one URL `git push` writes to. It can differ from the fetch URL, so branches are read from it too."""
     urls = out("remote", "get-url", "--push", "--all", remote, cwd=cwd).split()
-    if any(re.match(r"https?://[^/]*@", url) for url in urls):
+    if any(URL_CREDENTIALS.match(url) for url in urls):
         raise Fail(f"the URL of {remote} holds credentials, which would end up in the manifest and in messages; keep "
                    f"them in a git credential helper and remove them from the URL")
     if len(urls) != 1:
@@ -775,7 +778,7 @@ def run_publish(args, cwd):
 
     gh, repo = gh_bin(), url_repo(url)
     try:
-        open_prs, stuck, stacks = {}, [], set()
+        open_prs, stuck, stacks, members = {}, [], set(), collections.defaultdict(list)
         for i, s in enumerate(slices):
             listed = step(f"find an open PR for {s['branch']}", [gh, "pr", "list", "--repo", repo, "--head",
                           s["branch"], "--state", "open", "--json", "number,baseRefName,isCrossRepository"],
@@ -786,14 +789,21 @@ def run_publish(args, cwd):
                         f"close the ones that are not this stack's. Nothing was changed."]
             open_prs[s["branch"]] = pr = found[0] if found else None
             below = base if i == 0 else slices[i - 1]["branch"]
-            if pr and pr.get("baseRefName") != below:
-                got = json.loads(step(f"check PR #{pr['number']}", [gh, "api", f"repos/{repo}/pulls/{pr['number']}"],
-                                      readonly=True))
-                stack = (got.get("stack") or {}).get("number")
-                if stack:
-                    stacks.add(f"#{stack}")
-                    stuck.append(f"PR #{pr['number']} must move onto {below}, but it sits in stack #{stack}, "
-                                 f"and GitHub refuses a base change inside a stack")
+            if not pr:
+                continue
+            stack = json.loads(step(f"check PR #{pr['number']}", [gh, "api", f"repos/{repo}/pulls/{pr['number']}"],
+                                    readonly=True)).get("stack") or {}
+            if stack:
+                members[(stack["number"], stack["size"])].append(f"#{pr['number']}")
+            if stack and pr.get("baseRefName") != below:
+                stacks.add(f"#{stack['number']}")
+                stuck.append(f"PR #{pr['number']} must move onto {below}, but it sits in stack #{stack['number']}, "
+                             f"and GitHub refuses a base change inside a stack")
+        for (number, size), ours in members.items():
+            # Linking only ever adds PRs to a stack, so the others would stay in it.
+            if size != len(ours):
+                stacks.add(f"#{number}")
+                stuck.append(f"stack #{number} holds {size} PRs, but only {', '.join(ours)} of them belong to this manifest")
         if stuck:
             return stuck + [f"Nothing was changed. Unstack {', '.join(sorted(stacks))} first (the stack's page on GitHub, or "
                             f"`gh stack unstack`), then rerun publish: it moves the PRs and links them again."]
@@ -819,6 +829,8 @@ def run_publish(args, cwd):
                 if stack.get("position") != position:
                     problems.append(f"PR #{number} is at stack position {stack.get('position')}, "
                                     f"expected {position}")
+                if stack.get("size") != len(numbers):
+                    problems.append(f"PR #{number} is in a stack of {stack.get('size')} PRs, expected {len(numbers)}")
             if len(found) != 1 or None in found:
                 problems.append(f"the PRs are not in one stack: {sorted(map(str, found))}")
             return found, problems
@@ -1419,7 +1431,7 @@ elif a[:2] == ["pr", "checks"] and os.environ.get("FAKE_NO_CHECKS"): sys.exit("n
 elif a[:2] == ["pr", "checks"]:
     print(json.dumps([{{"name": "tsc", "bucket": "pass"}}, {{"name": "lint", "bucket": "fail" if a[2] == "102" else "pass"}}]))
 elif a[:1] == ["api"]:
-    n = int(a[1].rsplit("/", 1)[-1]); print(json.dumps({{"stack": {{"number": 7, "position": n - 100, "size": 2}}}}))
+    n = int(a[1].rsplit("/", 1)[-1]); print(json.dumps({{"stack": {{"number": 7, "position": n - 100, "size": int(os.environ.get("FAKE_SIZE", "2"))}}}}))
 """)
     os.chmod(fake, 0o755)
     bodies = []
@@ -1483,13 +1495,27 @@ elif a[:1] == ["api"]:
     code, text = run(dev, "status", "--manifest", manifest)
     case("status reports stack positions and the failing check of each PR",
          code == 1 and "position 1/2" in text and "failing: lint" in text and "#102" in text, text)
+    os.environ["FAKE_SIZE"] = "1"
     os.environ["FAKE_PUSH"] = out("rev-parse", "S-2-b", cwd=src).strip()
     race = os.path.join(tmp, "race.json")
     json.dump({**recorded, "slices": recorded["slices"][:1]}, open(race, "w"))
     code, text = run(dev, "publish", "--manifest", race)
     git("update-ref", "refs/heads/S-1-a", checked, cwd=remote)
-    del os.environ["FAKE_PUSH"]
+    del os.environ["FAKE_PUSH"], os.environ["FAKE_SIZE"]
     case("publish fails when a published branch changed under it", code == 1 and "not the approved" in text, text)
+    os.environ["FAKE_SIZE"] = "3"
+    done = open(log_path).read()
+    code, text = run(dev, "publish", "--manifest", manifest)
+    calls = open(log_path).read()[len(done):]
+    del os.environ["FAKE_SIZE"]
+    case("publish refuses a stack that holds other PRs before changing anything", code == 1
+         and "stack #7 holds 3 PRs, but only #101, #102" in text and "Nothing was changed" in text
+         and "pr edit" not in calls and "pr create" not in calls and "link" not in calls, text + calls)
+    leaked = os.path.join(tmp, "leaked.json")
+    json.dump({**recorded, "remote_url": "https://user:hunter2@127.0.0.1:1/o/r.git"}, open(leaked, "w"))
+    code, text = run(dev, "publish", "--manifest", leaked)
+    case("a manifest URL with credentials is refused and never shown", code == 1 and "holds credentials" in text
+         and "hunter2" not in text, text)
     secret = repo()
     git("remote", "add", "origin", "https://user:hunter2@127.0.0.1:1/o/r.git", cwd=secret)
     code, text = run(secret, "publish", "--manifest", manifest)
