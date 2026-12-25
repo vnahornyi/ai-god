@@ -43,8 +43,9 @@ it at the end. The VS Code target is GitHub Copilot's Agent Host, not VS Code's 
 ```
 
 Show the developer the output. Call out every `move` line explicitly — those are real files that
-will be moved aside to `~/.ai-god-backup` — and every `relink` line whose current target is not in this
-repo. Wait for a yes if there is any of either; otherwise proceed.
+will be moved aside to `~/.ai-god-backup` — every `relink` line whose current target is not in this
+repo, and a `config` line whose `was:` is not `unset`. Wait for a yes if there is any of these;
+otherwise proceed.
 
 ## 4. Install
 

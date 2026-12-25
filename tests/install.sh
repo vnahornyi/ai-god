@@ -22,7 +22,8 @@ holds() { grep -rq "$1" "$H"; }
 fresh clean
 expect "a clean install succeeds for every runtime" run --agent all
 expect "its check finds no drift" run --agent all --check
-expect "it keeps nothing aside" test ! -e "$H/.ai-god-backup"
+expect "a second install succeeds" run --agent all
+expect "they keep nothing aside" test ! -e "$H/.ai-god-backup"
 
 fresh twice
 echo "FIRST own rules" > "$H/.claude/CLAUDE.md"; run --agent claude >/dev/null
@@ -37,9 +38,38 @@ expect "and not where the runtime scans for skills" test -z "$(find "$H/.claude/
 
 fresh links
 mkdir -p "$H/dotfiles/skills/mine"; echo mine > "$H/dotfiles/CLAUDE.md"
-ln -s "$H/dotfiles/CLAUDE.md" "$H/.claude/CLAUDE.md"; ln -s "$H/dotfiles/skills" "$H/.claude/skills"; run --agent claude >/dev/null
+ln -s "$H/dotfiles/CLAUDE.md" "$H/.claude/CLAUDE.md"; ln -s "$H/dotfiles/skills" "$H/.claude/skills"
+run --agent claude --dry-run > "$TMP/preview"
+expect "the preview names where a symlinked skills directory leads" grep -q "^relink .*/.claude/skills -> .*(now: $H/dotfiles/skills)" "$TMP/preview"
+run --agent claude >/dev/null
 expect "the target of a replaced symlink is recorded" grep -rq "dotfiles/CLAUDE.md" "$H/.ai-god-backup"
 expect "also for a symlinked skills directory" grep -rq "dotfiles/skills" "$H/.ai-god-backup"
+
+fresh codex-rule
+RULE="$H/.codex/rules/ai-god-push.rules"; mkdir -p "$H/.codex/rules" "$H/dotfiles"; echo "own rule" > "$RULE"
+run --agent codex --dry-run > "$TMP/preview"
+expect "the preview says that an own Codex rule file is moved" grep -q "^move .*$RULE" "$TMP/preview"
+run --agent codex >/dev/null
+expect "a replaced Codex rule file is kept" holds "own rule"
+echo "rule in dotfiles" > "$H/dotfiles/own.rules"; ln -sf "$H/dotfiles/own.rules" "$RULE"
+run --agent codex --dry-run > "$TMP/preview"
+expect "the preview names where a linked one leads" grep -q "^relink .*$RULE .*(now: $H/dotfiles/own.rules)" "$TMP/preview"
+run --agent codex >/dev/null
+expect "the file behind the link is left alone" grep -qx "rule in dotfiles" "$H/dotfiles/own.rules"
+expect "and the link is recorded" grep -rq "dotfiles/own.rules" "$H/.ai-god-backup"
+
+fresh hooks
+git -C "$R" config core.hooksPath /own/hooks
+run --agent claude --dry-run > "$TMP/preview"
+expect "the preview names the core.hooksPath that will be replaced" grep -q "^config .*(was: /own/hooks)" "$TMP/preview"
+run --agent claude > "$TMP/preview"
+expect "and so does the install" grep -q "^config .*(was: /own/hooks)" "$TMP/preview"
+
+fresh line-ends
+git -C "$R" config core.autocrlf true; git -C "$R" add -- . 2>/dev/null
+git -C "$R" checkout-index --all --prefix="$TMP/checkout/"
+expect "a checkout has the scripts" test -f "$TMP/checkout/install.sh"
+expect "and LF line ends, whatever core.autocrlf says" test -z "$(grep -rlI $'\r' "$TMP/checkout")"
 
 echo "install: $failures failure(s)"
 [ "$failures" -eq 0 ]

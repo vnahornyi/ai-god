@@ -218,7 +218,7 @@ install_claude_skills() {
   if [ -L "$dir" ]; then
     case "$MODE" in
       check) echo "DRIFT   $dir is a symlink (now: $(readlink "$dir")), expected a directory of per-skill links"; drift=1; return 0 ;;
-      dry-run) echo "replace $dir symlink with a directory of per-skill links" ;;
+      dry-run) echo "relink  $dir -> a directory of per-skill links  (now: $(readlink "$dir"))" ;;
       *) set_aside "$dir"; mkdir -p "$dir"; echo "replaced $dir symlink with a directory" ;;
     esac
   fi
@@ -285,8 +285,14 @@ EOF
   fi
   case "$MODE" in
     check) echo "DRIFT   $file missing or stale"; drift=1 ;;
-    dry-run) echo "write   $file" ;;
-    *) mkdir -p "$(dirname "$file")"; printf '%s\n' "$want" > "$file"; echo "wrote   $file" ;;
+    dry-run)
+      if [ -L "$file" ]; then echo "relink  $file -> a file written here  (now: $(readlink "$file"))"
+      elif [ -e "$file" ]; then echo "move    $file -> $BACKUP_ROOT/, then write it"
+      else echo "write   $file"; fi ;;
+    *)
+      mkdir -p "$(dirname "$file")"
+      if [ -L "$file" ] || [ -e "$file" ]; then set_aside "$file"; fi
+      printf '%s\n' "$want" > "$file"; echo "wrote   $file" ;;
   esac
 }
 
@@ -311,8 +317,8 @@ install_hooks() {
   [ "$current" = ".githooks" ] && { [ "$MODE" = "check" ] && echo "ok      core.hooksPath=.githooks"; return 0; }
   case "$MODE" in
     check) echo "DRIFT   core.hooksPath is '${current:-unset}', expected .githooks"; drift=1 ;;
-    dry-run) echo "config  core.hooksPath=.githooks" ;;
-    *) git -C "$REPO" config core.hooksPath .githooks; echo "config  core.hooksPath=.githooks" ;;
+    dry-run) echo "config  core.hooksPath=.githooks  (was: ${current:-unset})" ;;
+    *) git -C "$REPO" config core.hooksPath .githooks; echo "config  core.hooksPath=.githooks  (was: ${current:-unset})" ;;
   esac
 }
 
