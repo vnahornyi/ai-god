@@ -94,7 +94,11 @@ SLICE = re.compile(r"^(\d+)-([a-z0-9][a-z0-9-]*)$")
 EXPORT = re.compile(r"^\s*export\s+(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?"
                     r"(?:const|let|var|function\*?|class|type|interface|enum)\s+([A-Za-z_$][\w$]*)")
 EXPORT_LIST = re.compile(r"^\s*export\s*(?:type\s*)?\{([^}]*)\}")
-CODE = re.compile(r"\.(?:[cm]?[jt]sx?|json)$")
+PHP_TYPE = re.compile(r"^\s*(?:(?:final|abstract|readonly)\s+)*(?:class|interface|trait|enum)\s+([A-Za-z_]\w*)")
+# No visibility word means public in PHP; `private`/`protected` members are not part of the contract.
+PHP_MEMBER = re.compile(r"^\s*(?:(?:final|abstract|public|static)\s+)*(?:function\s+&?([A-Za-z_]\w*)\s*\("
+                        r"|const\s+(?:\??[\w\\|]+\s+)?([A-Za-z_]\w*)\s*=)")
+CODE = re.compile(r"\.(?:[cm]?[jt]sx?|json|php|kt|java|swift|mm?|h)$")
 URL_CREDENTIALS = re.compile(r"https?://[^/]*@")
 USUAL_SLICES = 5  # pr-stack → Shape of a stack: one slice per review level and audience
 
@@ -114,7 +118,14 @@ def out(*args, cwd=None):
     return git(*args, cwd=cwd).stdout
 
 
-def exported_names(line):
+def exported_names(line, path=""):
+    """Names a line makes available to other files. A PHP member carries its file, as its class owns it."""
+    if path.endswith(".php"):
+        m = PHP_TYPE.match(line)
+        if m:
+            return {m.group(1)}
+        m = PHP_MEMBER.match(line)
+        return {f"{os.path.basename(path)[:-4]}::{m.group(1) or m.group(2)}"} if m else set()
     m = EXPORT.match(line)
     if m:
         return {m.group(1)}
@@ -159,13 +170,13 @@ def at_base(base, path, cwd):
 
 
 def base_exports(base, path, cwd):
-    return set().union(*[exported_names(l) for l in file_lines(base, path, cwd)])
+    return set().union(*[exported_names(l, path) for l in file_lines(base, path, cwd)])
 
 
 def analyse(slice_, cwd, base):
     """Size and destructive changes. Removing what the base does not have (a bridge, §Bridges) is not destructive."""
     files, added, removed, sizes = set(), 0, 0, collections.Counter()
-    deleted, renamed, dropped, exports_out, exports_in = [], [], [], {}, set()
+    deleted, renamed, dropped, exports_out, exports_in = [], [], [], {}, collections.defaultdict(set)
     for c in slice_["commits"]:
         for line in out("show", "--numstat", "--format=", "-M", c["sha"], cwd=cwd).splitlines():
             a, r, path = line.split("\t", 2)
@@ -179,20 +190,25 @@ def analyse(slice_, cwd, base):
                 (deleted if CODE.search(parts[1]) and at_base(base, parts[1], cwd) else dropped).append(parts[1])
             elif parts[0].startswith("R") and CODE.search(parts[1]) and at_base(base, parts[1], cwd):
                 renamed.append(f"{parts[1]} -> {parts[2]}")
-        current = ""
+        current, gone, new = "", set(), set()
         for line in out("show", "-U0", "--format=", c["sha"], cwd=cwd).splitlines():
             if line.startswith("diff --git "):
                 current = line.rsplit(" b/", 1)[-1]
             if not CODE.search(current):
                 continue
             if line.startswith("-") and not line.startswith("---"):
-                for name in exported_names(line[1:]):
+                for name in exported_names(line[1:], current):
                     exports_out.setdefault(name, set()).add(current)
+                    gone.add((name, current))
             elif line.startswith("+") and not line.startswith("+++"):
-                exports_in |= exported_names(line[1:])
+                new |= {(name, current) for name in exported_names(line[1:], current)}
+        for name, path in gone - new:  # a later commit of the slice can remove what an earlier one added
+            exports_in[name].discard(path)
+        for name, path in new:
+            exports_in[name].add(path)
     slice_.update(files=sorted(files), added=added, removed=removed, deleted=deleted, renamed=renamed,
                   dropped=dropped, sizes=sizes,
-                  removed_exports=sorted(n for n, paths in exports_out.items() if n not in exports_in
+                  removed_exports=sorted(n for n, paths in exports_out.items() if not exports_in.get(n)
                                          and any(n in base_exports(base, p, cwd) for p in paths)))
     destructive = [f"deletes {p}" for p in deleted] + [f"renames {p}" for p in renamed]
     destructive += [f"removes export {n}" for n in slice_["removed_exports"]]
@@ -500,16 +516,49 @@ def relative_imports(path, text, paths):
     return found
 
 
+def php_imports(text):
+    """{path: changed paths it uses} by class name: `use`, qualified and same-namespace names."""
+    code, space, owner = {}, {}, {}
+    for p, t in text.items():
+        t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+        code[p] = re.sub(r"^\s*(?://|#(?!\[)).*$", "", t, flags=re.M)
+        m = re.search(r"^\s*namespace\s+([\w\\]+)", code[p], re.M)
+        space[p] = m.group(1).lower() + "\\" if m else ""
+        for line in code[p].splitlines():
+            m = PHP_TYPE.match(line)
+            if m:
+                owner[space[p] + m.group(1).lower()] = p
+    found = {}
+    for p, t in code.items():
+        names, aliased = set(), set()
+        for spec in re.findall(r"^\s*use\s+([^;(]+);", t, re.M):
+            head, brace, rest = spec.partition("{")
+            for part in rest.rstrip("} \n").split(",") if brace else spec.split(","):
+                target, _, alias = part.strip().partition(" as ")
+                full = (head.strip() if brace else "") + target.strip()
+                names.add(full.lstrip("\\").lower())
+                if "\\" in full:
+                    aliased.add((alias.strip() or full.rsplit("\\", 1)[-1]).lower())
+        for name in re.findall(r"\\?[A-Za-z_]\w*(?:\\\w+)*", t):
+            if "\\" in name:
+                names |= {name.lstrip("\\").lower(), space[p] + name.lower()}
+            elif name.lower() not in aliased:
+                names.add(space[p] + name.lower())
+        found[p] = {owner[n] for n in names if n in owner} - {p}
+    return found
+
+
 def run_seams(args, cwd):
     """Candidate cuts in a change, for the Slice map: a slice is large only after each is weighed."""
     rows = [l.split("\t") for l in out("diff", "--name-status", "--no-renames", args.base, args.source,
                                        cwd=cwd).splitlines()]
     status = {r[-1]: r[0][0] for r in rows}
-    code = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+    code = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".php")
     text = {p: "".join(file_lines(args.source, p, cwd)) for p, st in status.items()
             if st != "D" and p.endswith(code)}
     paths = set(text)
-    imports = {p: relative_imports(p, t, paths) for p, t in text.items()}
+    imports = {p: relative_imports(p, t, paths) for p, t in text.items() if not p.endswith(".php")}
+    imports.update(php_imports({p: t for p, t in text.items() if p.endswith(".php")}))
     importers = collections.defaultdict(set)
     for p, targets in imports.items():
         for t in targets:
@@ -553,7 +602,7 @@ def run_seams(args, cwd):
         adds = []
         for k, (_, i1, i2, j1, j2) in enumerate(ops, 1):
             if i1 == i2:
-                names = [n for line in new_lines[j1:j2] for n in [exported_names(line)] if n]
+                names = [n for line in new_lines[j1:j2] for n in [exported_names(line, p)] if n]
                 adds.append(f"#{k}" + (f" exports {', '.join(x for n in names for x in n)}" if names else ""))
         if adds:
             print(f"  - {p} ({len(ops)} hunk(s)): {'; '.join(adds)}")
@@ -561,6 +610,11 @@ def run_seams(args, cwd):
     print("\nCatalogues and generated files — follow the slice whose sources use each entry:")
     for p in texts:
         print(f"  - {p}")
+    other = [f"{status[p]} {p}" for p in sorted(status) if p not in text and p not in texts]
+    if other:
+        print("\nOther changed files — deleted, or of a type whose imports are not read; place them by hand:")
+        for line in other:
+            print(f"  - {line}")
     print("\nThe author's commits (first parent, no merges) — boundaries the author already drew:")
     log = out("log", "--first-parent", "--no-merges", "--reverse", "--format=%x01%h %s", "--name-only",
               f"{args.base}..{args.source}", cwd=cwd)
@@ -1198,6 +1252,38 @@ def self_test():
 
     def branches(d):
         return out("branch", "--format=%(refname:short)", cwd=d).split()
+
+    # PHP: public members and types are the contract, private ones are not.
+    d = tempfile.mkdtemp(prefix="slice-test-")
+    git("init", "-q", "-b", "main", cwd=d)
+    php = "<?php\n\nnamespace %s;\n\n%sclass %s\n{\n%s}\n"
+    write(d, "api/models/Brand.php", php % ("Models", "", "Brand",
+          "    const LIMIT = 5;\n    public function get(): array\n    {\n    }\n"
+          "    private function raw(): array\n    {\n    }\n"))
+    write(d, "api/cron/Old.php", php % ("Cron", "", "Old", ""))
+    commit(d, "base", None)
+    git("checkout", "-q", "-b", "work", cwd=d)
+    write(d, "api/models/Brand.php", php % ("Models", "", "Brand",
+          "    const LIMIT = 9;\n    public function get(int $id): array\n    {\n    }\n"))
+    write(d, "api/factories/Brands.php", php % ("Factories", "", "Brands", ""))
+    write(d, "api/services/Base.php", php % ("Services", "", "Base", ""))
+    write(d, "api/services/Brands.php", php % ("Services", "use Factories\\{Brands as F, Other};\nuse Models\\Brand;\n",
+          "BrandsService extends Base", ""))
+    write(d, "api/db/migrations/1_a.sql", "SELECT 1;\n")
+    commit(d, "keep the contract", "1-php")
+    code, text_ok = run(d, "check", "--base", "main")
+    seams_code, seams = run(d, "seams", "--base", "main", "--source", "work")
+    unit = next((l for l in seams.splitlines() if "services/Brands.php (" in l), "")
+    case("PHP private members and changed signatures are not destructive", code == 0, text_ok)
+    case("seams joins PHP files by use, group use and namespace", seams_code == 0 and "Base.php" in unit
+         and "Brands.php" in unit.split("←")[-1] and "imports changed files: api/models/Brand.php" in seams, seams)
+    case("seams lists files it cannot read imports of", "A api/db/migrations/1_a.sql" in seams, seams)
+    write(d, "api/models/Brand.php", php % ("Models", "", "Brand", "    protected function get(): array\n    {\n    }\n"))
+    git("rm", "-q", "api/cron/Old.php", cwd=d)
+    commit(d, "break the contract", "1-php")
+    code, text_bad = run(d, "check", "--base", "main", "--contract-from", "2")
+    case("PHP removed public members and files are destructive", code == 1 and "Brand::get" in text_bad
+         and "Brand::LIMIT" in text_bad and "deletes api/cron/Old.php" in text_bad, text_bad)
 
     # 1. Happy path with a late fix to the bottom slice.
     d = repo()
