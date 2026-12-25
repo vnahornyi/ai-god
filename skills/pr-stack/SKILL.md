@@ -149,8 +149,8 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
    and for a `business` slice its data flow. The top slice's body ends with the map file in a
    collapsed block: it is the record of how the change was split.
 6. **Manifest** for `slice publish` (JSON): `source` (the scratch clone), `remote`, `base`, `slices`
-   bottom first, each `{branch, title, body_file}`. Check it from the developer's repository with
-   `slice preview --manifest <manifest>`, which validates everything and changes nothing.
+   bottom first, each `{branch, sha, title, body_file}` (`sha` from `slice build`). Check it from
+   the developer's repo with `slice preview --manifest <manifest>`, which validates everything and changes nothing.
 7. **The final stop.** Show the stack table — slice, kind, audience, review level, its sentence,
    files, code size without generated files, exposure, the decision commits, verification result,
    owners when the repository has CODEOWNERS — what was not verified, every bridge, the texts as one

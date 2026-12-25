@@ -48,8 +48,9 @@ stack ready; a project's AI reviewer that skips drafts runs only from then on, o
   `slice restack --manifest <manifest> --verify '<command>' --setup '<setup>'
   --message '<project subject, {below} into {branch}>'`: it takes in commits pushed to the PRs
   meanwhile, merges each slice into the one above and verifies every tip; nothing moves on a
-  conflict or a failure. Per slice it reports whether its own diff (against the slice below)
-  changed from the published one: only those slices go back to their reviewer and the AI reviewer;
+  conflict or a failure. With `--verify` it writes the new `sha`s into the manifest; `slice publish`
+  refuses any other commit, so never edit a `sha` by hand to get past that. Per slice it reports
+  whether its own diff (against the slice below) changed from the published one: only those slices go back to their reviewer and the AI reviewer;
   a slice that was only merged up keeps its review. Report that list at the stop. The stop is the
   same as step 7, with the same one `slice publish` command: a rerun pushes fast-forwards only and
   retitles the open PRs. Merging, not rebasing, keeps every

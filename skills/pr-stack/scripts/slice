@@ -29,6 +29,12 @@ cherry-picks each slice's commits on top of the slice below, runs `--verify` at 
 (cwd = the worktree), checks that the top tree equals the head tree, and only when
 everything passes creates the branches `<prefix><sep><n>-<slug>`. It refuses existing branch names.
 
+The manifest (JSON): `source` (the clone that holds the branches), `remote`, `base`, `slices` bottom
+first, each `{branch, sha, title, body_file}`; `sha` is the full commit `build` printed. `publish`
+refuses a branch that is not at its `sha`; `restack --verify` writes the new ones. `publish` adds `remote_url`
+and each slice's `pr`, which `restack` and `status` read; a `remote_url` already there must be the
+remote's push URL in the checkout `publish` runs from.
+
 `rebuild` turns a finished branch with no trailers into slice-tagged commits on the current branch
 (clean, cut from the stack's base). The map file holds one header line per commit, `<n>|<slug>|<commit
 subject>`, followed by that slice's paths, one per line; `-<path>` deletes the path. For each slice
@@ -358,7 +364,9 @@ def run_build(args, cwd):
             return []
         for n in slices:
             git("branch", names[n], tips[n], cwd=cwd)
-        print("\nCreated: " + " ".join(names[n] for n in slices))
+        print("\nCreated (branch, sha for the manifest):")
+        for n in slices:
+            print(f"  {names[n]} {tips[n]}")
         trunk = args.base
         for remote in out("remote", cwd=cwd).split():
             if trunk.startswith(remote + "/"):
@@ -661,16 +669,35 @@ def read_manifest(path):
     return manifest, errors
 
 
+def update_manifest(path, slice_values, **values):
+    """Write what a command established (shas, PR numbers, the remote's URL) into the manifest file."""
+    with open(path, encoding="utf-8") as f:
+        manifest = json.load(f)
+    manifest.update(values)
+    for s in manifest["slices"]:
+        s.update(slice_values[s["branch"]])
+    with open(f"{path}.new", "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+    os.replace(f"{path}.new", path)
+
+
 def is_ancestor(old, new, cwd):
     return git("merge-base", "--is-ancestor", old, new, cwd=cwd, check=False).returncode == 0
 
 
-def remote_repo(remote, cwd):
-    """owner/name of the repository the branches are pushed to."""
-    url = out("remote", "get-url", "--push", remote, cwd=cwd).strip()
+def push_url(remote, cwd):
+    """The one URL `git push` writes to. It can differ from the fetch URL, so branches are read from it too."""
+    urls = out("remote", "get-url", "--push", "--all", remote, cwd=cwd).split()
+    if len(urls) != 1:
+        raise Fail(f"{remote} pushes to {len(urls)} URLs ({', '.join(urls)}); a stack is published to one repository")
+    return urls[0]
+
+
+def url_repo(url):
+    """owner/name of the repository at a remote's URL."""
     m = re.search(r"[:/]([^/:]+)/([^/]+?)(?:\.git)?/?$", url)
     if not m:
-        raise Fail(f"cannot read owner/name from the URL of {remote}: {url}")
+        raise Fail(f"cannot read owner/name from the remote URL {url}")
     return f"{m.group(1)}/{m.group(2)}"
 
 
@@ -692,6 +719,10 @@ def run_publish(args, cwd):
             errors.append(f"{s['branch']}: not a branch in {source}")
             continue
         sha = shas[s["branch"]] = p.stdout.strip()
+        if s.get("sha") != sha:
+            errors.append(f"{s['branch']}: is at {sha}, but the manifest approves {s.get('sha') or 'no sha'}; verify "
+                          f"it again (`slice restack --verify` records the new sha), then approve and publish")
+            continue
         local = git("rev-parse", "--verify", "--quiet", f"refs/heads/{s['branch']}", cwd=root, check=False)
         if local.returncode:
             create.append(s["branch"])
@@ -703,8 +734,11 @@ def run_publish(args, cwd):
                               f"moved (when they are pushed, `slice restack` in {source} takes them in)")
     if errors:
         return errors
-    remote_heads = {}
-    for line in out("ls-remote", "--heads", remote, *[s["branch"] for s in slices], cwd=root).splitlines():
+    remote_heads, url = {}, push_url(remote, root)
+    if manifest.get("remote_url", url) != url:
+        return [f"the manifest's stack belongs to {manifest['remote_url']}, but {remote} in {root} pushes to {url}; "
+                f"run publish from that repository's checkout"]
+    for line in out("ls-remote", "--heads", url, *[s["branch"] for s in slices], cwd=root).splitlines():
         sha, ref = line.split("\t")
         remote_heads[ref.removeprefix("refs/heads/")] = sha
     to_push = []
@@ -730,7 +764,7 @@ def run_publish(args, cwd):
             raise Fail(f"{label} failed: {(p.stderr or p.stdout).strip()}")
         return p.stdout
 
-    gh, repo = gh_bin(), remote_repo(remote, root)
+    gh, repo = gh_bin(), url_repo(url)
     try:
         open_prs, stuck, stacks = {}, [], set()
         for i, s in enumerate(slices):
@@ -793,9 +827,12 @@ def run_publish(args, cwd):
                 numbers.append(str(existing))
             else:
                 opened = True
-                url = step(f"open a draft PR for {s['branch']}", [gh, "pr", "create", "--repo", repo, "--draft",
+                link = step(f"open a draft PR for {s['branch']}", [gh, "pr", "create", "--repo", repo, "--draft",
                            "--base", below, "--head", s["branch"], "--title", s["title"], "--body-file", s["body_file"]])
-                numbers.append(url.strip().rstrip("/").rsplit("/", 1)[-1] if url else f"<PR {i + 1}>")
+                numbers.append(link.strip().rstrip("/").rsplit("/", 1)[-1] if link else f"<PR {i + 1}>")
+        if not args.dry_run:
+            update_manifest(args.manifest, {s["branch"]: {"pr": int(n)} for s, n in zip(slices, numbers)},
+                            remote_url=url)
         already_stacked = not opened and not read_stacks(numbers)[1]
         if already_stacked:
             print("- the PRs already form one stack in this order; not linking again")
@@ -832,13 +869,19 @@ def run_status(args, cwd):
     manifest, errors = read_manifest(args.manifest)
     if errors:
         return errors
-    repo = remote_repo(manifest["remote"], cwd)
+    repo = url_repo(manifest.get("remote_url") or push_url(manifest["remote"], cwd))
     stacks = set()
     for position, s in enumerate(manifest["slices"], 1):
         try:
-            prs = [pr for pr in gh_json(["pr", "list", "--repo", repo, "--head", s["branch"], "--state", "all",
-                                         "--json", "number,state,isDraft,isCrossRepository"], repo, cwd)
-                   if not pr.get("isCrossRepository")]
+            fields = "number,state,isDraft,isCrossRepository"
+            if s.get("pr"):
+                prs = [gh_json(["pr", "view", str(s["pr"]), "--repo", repo, "--json", fields], repo, cwd)]
+            else:
+                prs = [pr for pr in gh_json(["pr", "list", "--repo", repo, "--head", s["branch"], "--state", "all",
+                                             "--json", fields], repo, cwd) if not pr.get("isCrossRepository")]
+            if len(prs) > 1:
+                raise Fail(f"{len(prs)} PRs used this branch name ({', '.join('#%s' % pr['number'] for pr in prs)}); "
+                           f"set the slice's `pr` in the manifest")
             if not prs:
                 errors.append(f"{s['branch']}: no PR")
                 print(f"  {position}. {s['branch']}: no PR")
@@ -870,11 +913,9 @@ def run_status(args, cwd):
 def published_url(manifest, source):
     if manifest.get("remote_url"):
         return manifest["remote_url"]
-    origin = out("config", "remote.origin.url", cwd=source).strip()
-    if os.path.isdir(origin):
-        p = git("remote", "get-url", manifest["remote"], cwd=origin, check=False)
-        if p.returncode == 0:
-            return p.stdout.strip()
+    origin = push_url("origin", source)
+    if os.path.isdir(origin) and manifest["remote"] in out("remote", cwd=origin).split():
+        return push_url(manifest["remote"], origin)
     return origin
 
 
@@ -991,14 +1032,19 @@ def run_restack(args, cwd):
     if errors:
         return errors
     p = subprocess.run(["git", "update-ref", "--stdin"], cwd=source, capture_output=True, text=True,
-                       input="".join(f"update refs/heads/{b} {new_tips[b]} {start[b]}\n" for b in moves))
+                       input="".join(f"update refs/heads/{b} {new_tips[b]} {start[b]}\n" if b in moves
+                                     else f"verify refs/heads/{b} {start[b]}\n" for b in branches))
     if p.returncode:
         return [f"a branch changed during the restack; nothing was moved: {p.stderr.strip()}"]
+    if args.verify:
+        update_manifest(args.manifest, {b: {"sha": new_tips[b]} for b in branches})
     if published:
         review_after_restack(branches, published, new_tips, source)
-    state = "verified" if args.verify else "not verified"
-    print(f"Restacked {len(branches)} branch(es), {len(moves)} moved, {state}. Next: the developer reruns "
-          f"`slice publish --manifest {args.manifest}`.")
+    done = f"Restacked {len(branches)} branch(es), {len(moves)} moved"
+    if args.verify:
+        print(f"{done}, verified. Next: the developer reruns `slice publish --manifest {args.manifest}`.")
+    else:
+        print(f"{done}, not verified. Next: rerun with --verify; publish takes only the shas it records.")
     return []
 
 
@@ -1307,9 +1353,7 @@ def self_test():
     # 7. Publish with a bare remote and a fake gh.
     for url, want in (("git@github.com:o/r.git", "o/r"), ("https://github.com/o/r", "o/r"),
                       ("ssh://git@github.com:22/o/my.repo.git", "o/my.repo")):
-        git("remote", "add", "probe", url, cwd=d)
-        case(f"the repository is read from {url}", remote_repo("probe", d) == want)
-        git("remote", "remove", "probe", cwd=d)
+        case(f"the repository is read from {url}", url_repo(url) == want)
     remote = os.path.join(tempfile.mkdtemp(prefix="slice-remote-"), "o", "r.git")
     git("init", "-q", "--bare", remote)
     src = repo()
@@ -1337,7 +1381,9 @@ if a[:2] == ["pr", "list"]:
     found = [100 + i for i, l in enumerate(creates, 1) if f"--head {{b}} " in l + " "]
     base = [l.split("--base ")[1].split()[0] for l in creates if f"--head {{b}} " in l + " "]
     fork = [{{"number": 900, "state": "OPEN", "isDraft": False, "baseRefName": "main", "isCrossRepository": True}}]
+    if os.environ.get("FAKE_REUSED"): fork.append({{"number": 50, "state": "MERGED", "isDraft": False, "baseRefName": "main"}})
     print(json.dumps(fork + ([{{"number": found[0], "state": "OPEN", "isDraft": True, "baseRefName": base[0]}}] if found else [])))
+elif a[:2] == ["pr", "view"]: print(json.dumps({{"number": int(a[2]), "state": "OPEN", "isDraft": True}}))
 elif a[:2] == ["pr", "edit"] and "--base" in a and "stack link" in open({log_path!r}).read():
     sys.exit("GraphQL: Cannot change the base branch because the pull request is part of a stack.")
 elif a[:2] == ["pr", "create"]: print(f"https://example.test/o/r/pull/{{100 + len(creates)}}")
@@ -1357,6 +1403,21 @@ elif a[:1] == ["api"]:
         {"branch": "S-1-a", "title": "T-1 1/2 a", "body_file": bodies[0]},
         {"branch": "S-2-b", "title": "T-1 2/2 b", "body_file": bodies[1]}]}, open(manifest, "w"))
     os.environ["SLICE_GH"] = fake
+
+    def approve(path):
+        listed = json.load(open(path))["slices"]
+        update_manifest(path, {s["branch"]: {"sha": out("rev-parse", s["branch"], cwd=src).strip()} for s in listed})
+
+    code, text = run(dev, "publish", "--manifest", manifest)
+    case("publish refuses a manifest without approved shas", code == 1 and "approves no sha" in text
+         and not os.path.exists(log_path), text)
+    approve(manifest)
+    approved = out("rev-parse", "S-2-b", cwd=src).strip()
+    git("branch", "-f", "S-2-b", "S-1-a", cwd=src)
+    code, text = run(dev, "publish", "--manifest", manifest)
+    git("branch", "-f", "S-2-b", approved, cwd=src)
+    case("publish refuses a branch that moved after the approval", code == 1 and f"approves {approved}" in text
+         and not os.path.exists(log_path), text)
     code, text = run(dev, "preview", "--manifest", manifest)
     case("preview prints the steps and changes nothing", code == 0 and "Dry run" in text
          and git("ls-remote", "--heads", remote, "S-1-a", check=False).stdout == "", text)
@@ -1367,8 +1428,22 @@ elif a[:1] == ["api"]:
     git("branch", "-f", "S-1-a", checked, cwd=src)
     case("publish refuses a branch that moved after it was checked",
          code == 1 and "S-1-a moved" in text and not git("ls-remote", "--heads", remote, "S-1-a").stdout, text)
+    # The fetch URL already has the branches; the push URL does not.
+    mirror = tempfile.mkdtemp(prefix="slice-mirror-")
+    git("clone", "-q", "--mirror", src, mirror)
+    git("remote", "set-url", "origin", mirror, cwd=dev)
+    git("remote", "set-url", "--push", "origin", remote, cwd=dev)
+    git("remote", "set-url", "--push", "--add", "origin", mirror, cwd=dev)
+    code, text = run(dev, "publish", "--manifest", manifest)
+    case("publish refuses a remote with two push URLs", code == 1 and "pushes to 2 URLs" in text
+         and not git("ls-remote", "--heads", remote, "S-1-a").stdout, text)
+    git("config", "--replace-all", "remote.origin.pushurl", remote, cwd=dev)
     code, text = run(dev, "publish", "--manifest", manifest)
     calls = open(log_path).read()
+    recorded = json.load(open(manifest))
+    case("publish reads the branches from the push URL and records it with the PR numbers",
+         len(git("ls-remote", "--heads", remote, "S-1-a", "S-2-b").stdout.splitlines()) == 2
+         and recorded["remote_url"] == remote and [s["pr"] for s in recorded["slices"]] == [101, 102], text)
     case("publish pushes, opens chained draft PRs and links one stack",
          code == 0 and "Stack #7: #101 #102" in text
          and git("ls-remote", "--heads", remote, "S-2-b").stdout.strip() != ""
@@ -1378,7 +1453,29 @@ elif a[:1] == ["api"]:
     code, text = run(dev, "status", "--manifest", manifest)
     case("status reports stack positions and the failing check of each PR",
          code == 1 and "position 1/2" in text and "failing: lint" in text and "#102" in text, text)
-    for call in ("pr list", "pr checks", "api repos/o/r/pulls/101"):
+    other = repo()
+    git("remote", "add", "origin", "git@github.com:x/y.git", cwd=other)
+    code, text = run(other, "status", "--manifest", manifest)
+    case("status reads the stack's repository from any directory", "#101" in text and "unknown" not in text, text)
+    # A path that does not exist: a broken guard fails to reach it instead of pushing anywhere.
+    elsewhere = os.path.join(tmp, "elsewhere.json")
+    json.dump({**recorded, "remote_url": os.path.join(tmp, "z", "w.git")}, open(elsewhere, "w"))
+    code, text = run(dev, "publish", "--manifest", elsewhere)
+    case("publish refuses a checkout of another repository", code == 1 and "belongs to" in text, text)
+    os.environ["FAKE_REUSED"] = "1"
+    code, text = run(dev, "status", "--manifest", manifest)
+    case("status reads the recorded PR when the branch name was used before", "#101" in text and "#50" not in text, text)
+    unrecorded = os.path.join(tmp, "unrecorded.json")
+    json.dump({**recorded, "slices": [{k: v for k, v in s.items() if k != "pr"} for s in recorded["slices"]]},
+              open(unrecorded, "w"))
+    code, text = run(dev, "status", "--manifest", unrecorded)
+    case("status names the PRs it cannot choose between", code == 1 and "2 PRs used this branch name (#50, #101)" in text, text)
+    del os.environ["FAKE_REUSED"]
+    os.environ["FAKE_FAIL"] = "pr list"
+    code, text = run(dev, "status", "--manifest", unrecorded)
+    case("status reports a failed `pr list` as unknown, not as no PR", code == 1 and "status unknown" in text
+         and "no PR" not in text, text)
+    for call in ("pr view", "pr checks", "api repos/o/r/pulls/101"):
         os.environ["FAKE_FAIL"] = call
         code, text = run(dev, "status", "--manifest", manifest)
         case(f"status reports a failed `{call}` as unknown, not as empty",
@@ -1403,7 +1500,18 @@ elif a[:1] == ["api"]:
          and out("rev-parse", "S-2-b", cwd=src) == out("rev-parse", "main", cwd=src)
          and out("rev-parse", "S-1-a", cwd=src).strip() == tip, text)
     git("branch", "-f", "S-2-b", before.strip(), cwd=src)
+    code, text = run(src, "restack", "--manifest", manifest, "--verify", "git update-ref refs/heads/S-1-a main")
+    case("restack stops when a branch it does not move changed meanwhile", code == 1 and "nothing was moved" in text
+         and out("rev-parse", "S-2-b", cwd=src) == before, text)
+    git("branch", "-f", "S-1-a", tip, cwd=src)
+    kept = open(manifest).read()
+    code, text = run(src, "restack", "--manifest", manifest)
+    case("restack without --verify approves nothing", code == 0 and "not verified" in text
+         and open(manifest).read() == kept, text)
+    git("branch", "-f", "S-2-b", before.strip(), cwd=src)
     code, text = run(src, "restack", "--manifest", manifest, "--verify", "test -f fix.ts")
+    case("restack records the new shas in the manifest", [s["sha"] for s in json.load(open(manifest))["slices"]]
+         == out("rev-parse", "S-1-a", "S-2-b", cwd=src).split(), text)
     case("restack merges a fix in a lower slice into the slices above and verifies them",
          code == 0 and "S-2-b: merged S-1-a" in text
          and "S-1-a: own diff changed" in text and "S-2-b: only merged up" in text
@@ -1430,6 +1538,7 @@ elif a[:1] == ["api"]:
         {"branch": "S-1-a", "title": "T-1 1/3 a", "body_file": bodies[0]},
         {"branch": "S-1b-x", "title": "T-1 2/3 x", "body_file": bodies[0]},
         {"branch": "S-2-b", "title": "T-1 3/3 b", "body_file": bodies[1]}]}, open(insert, "w"))
+    approve(insert)
     before_calls = open(log_path).read()
     code, text = run(dev, "publish", "--manifest", insert)
     calls = open(log_path).read()[len(before_calls):]
@@ -1449,6 +1558,7 @@ elif a[:1] == ["api"]:
          code == 1 and "conflicts in conflict.ts" in text and out("rev-parse", "S-2-b", cwd=src) == before, text)
 
     git("branch", "-f", "S-2-b", "S-1-a~1", cwd=src)
+    approve(manifest)
     code, text = run(dev, "publish", "--manifest", manifest, "--dry-run")
     case("publish refuses a branch whose published commit the new one does not descend from",
          code == 1 and ("never forces" in text or "lacks" in text), text)
