@@ -95,13 +95,15 @@ Bottom to top; skip a kind the change does not have.
 
 When the developer names a PR or branch to stack, run steps 1–2 and stop for the developer's approval of the decisions table (2.6); then run steps 3–6 without stopping and stop once more.
 
-1. **Read.** `gh pr view <n> --json baseRefName,headRefName,title,body`; fetch both branches. The
-   PR's base is the stack's base; the change is the diff from their merge base. Rebuild and build on
-   that merge base, so every slice's diff on GitHub is only its own; the manifest's `base` stays the
-   branch name. When the branch lags the base so far that its diff carries other work, stop: merging
-   the base in is the developer's commit.
+1. **Read.** `gh pr view <n> --json baseRefName,headRefOid,title,body`; fetch the base, and the PR
+   head as `git fetch origin +refs/pull/<n>/head:refs/remotes/pr/<n>` (without a PR:
+   `refs/heads/<branch>`). `pr/<n>` must equal `headRefOid`; it is the source below, never a local
+   branch. The PR's base is the stack's base; the change is the diff from their merge base. Rebuild
+   and build on that merge base, so every slice's diff on GitHub is only its own; the manifest's
+   `base` stays the branch name. When the branch lags the base so far that its diff carries other
+   work, stop: merging the base in is the developer's commit.
 2. **Map.**
-   1. Run `slice seams --base <merge base> --source origin/<head>`: the new-module units in import
+   1. Run `slice seams --base <merge base> --source pr/<n>`: the new-module units in import
       order, the additive hunks of changed files, the catalogues, and the author's commits.
    2. **Intents first.** Name the intent of each group of hunks in a few words, using the author's
       commits as hints. Sort them into the kinds and audiences of the Shape table.
@@ -110,7 +112,7 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
       it uses nothing new from it (check the symbol, not the file). Write it as a `slice rebuild` map
       file (format: `scripts/slice --help`), each slice with the project's commit subject. A file two
       slices share is mapped by hunk, `<path>#1,3`, with the numbers `slice hunks --source
-      origin/<head> <path>` prints.
+      pr/<n> <path>` prints.
    4. **Cut `business` into decision units, then into commits by decision.** One `business` slice
       per unit, the shared audience's lowest (a part it needs from a platform slice takes a bridge,
       §2 Bridges); a unit that touches two audiences is cut by audience. Inside each, write the behaviour changes as was → now rows and the decisions its
@@ -132,12 +134,12 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
       restarts at 2.4.
 3. **Rebuild** in a scratch clone (`git clone --local --no-checkout <repo> <scratch dir>`), on a branch
    at the base, after the project's setup (dependencies, compiled generated files). The clone has
-   only the repository's local branches: fetch the PR head into it first (`git fetch <repo>
-   +refs/remotes/origin/<head>:refs/remotes/pr/<n>`). When the base is not what the developer's
+   only local branches: fetch the PR head into it first (`git fetch <repo>
+   +refs/remotes/pr/<n>:refs/remotes/pr/<n>`). When the base is not what the developer's
    checkout holds, `--setup` installs the base's own dependencies from its lockfile; copied ones fail
    `--verify` on the base itself. Keep the PR's author as the commits' author (`GIT_AUTHOR_NAME`,
    `GIT_AUTHOR_EMAIL` from its commits) when the code is someone else's:
-   `slice rebuild --map <map> --source origin/<head> --after-each '<project hook>'`. It fails unless
+   `slice rebuild --map <map> --source pr/<n> --after-each '<project hook>'`. It fails unless
    the result equals the PR.
 4. **Build and verify** there: `slice build` as in
    [references/planned-stack.md](references/planned-stack.md) → Building the stack. A failure is a

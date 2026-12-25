@@ -44,7 +44,8 @@ stack ready; a project's AI reviewer that skips drafts runs only from then on, o
 
 - **Review fixes after publishing.** In the clone that holds the slice branches (the manifest's
   `source`), commit the fix on the branch of the slice that owns it, with its trailer and the
-  project's subject. Then `slice restack --manifest <manifest> --verify '<command>' --setup '<setup>'
+  project's subject, then `git switch --detach`: restack refuses to move a checked-out branch. Then
+  `slice restack --manifest <manifest> --verify '<command>' --setup '<setup>'
   --message '<project subject, {below} into {branch}>'`: it takes in commits pushed to the PRs
   meanwhile, merges each slice into the one above and verifies every tip; nothing moves on a
   conflict or a failure. Per slice it reports whether its own diff (against the slice below)

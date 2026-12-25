@@ -560,6 +560,27 @@ def run_seams(args, cwd):
     return []
 
 
+def outside_tree(root, path, written):
+    """Why a map path must not be touched, or None. Git refuses such a path only after the file is written."""
+    parts = path.split("/")
+    if os.path.isabs(path) or any(part in ("", ".", "..") or part.lower() == ".git" for part in parts):
+        return f"{path}: not a plain path inside the repository"
+    for depth in range(1, len(parts) + (1 if written else 0)):
+        if os.path.islink(os.path.join(root, *parts[:depth])):
+            return f"{path}: goes through the symlink {'/'.join(parts[:depth])}"
+    return None
+
+
+def tree_target(root, path):
+    # Checked again at the write: an earlier slice can add a symlink.
+    problem = outside_tree(root, path, written=True)
+    if problem:
+        raise Fail(problem)
+    target = os.path.join(root, path)
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    return target
+
+
 def run_rebuild(args, cwd):
     slices, errors = read_map(args.map)
     if errors:
@@ -567,6 +588,10 @@ def run_rebuild(args, cwd):
     if out("status", "--porcelain", "--untracked-files=no", cwd=cwd).strip():
         return ["the working tree has uncommitted changes; rebuild needs a clean branch cut from the base"]
     root = out("rev-parse", "--show-toplevel", cwd=cwd).strip()
+    problems = [outside_tree(root, path, written=bool(bridge or part))
+                for s in slices for _, path, part, bridge in s["paths"]]
+    if any(problems):
+        return sorted({problem for problem in problems if problem})
     start = out("rev-parse", "HEAD", cwd=root).strip()
     chosen = collections.defaultdict(set)
     for i, s in enumerate(slices):
@@ -575,9 +600,7 @@ def run_rebuild(args, cwd):
             if deleted:
                 git("rm", "-q", "--ignore-unmatch", "--", path, cwd=root)
             elif bridge:
-                target = os.path.join(root, path)
-                os.makedirs(os.path.dirname(target) or root, exist_ok=True)
-                shutil.copyfile(bridge, target)
+                shutil.copyfile(bridge, tree_target(root, path))
                 mapped.append(path)
             elif part is None:
                 git("checkout", args.source, "--", path, cwd=root)
@@ -589,9 +612,7 @@ def run_rebuild(args, cwd):
                 if missing:
                     return [f"slice {s['n']}-{s['slug']}: {path} has {len(ops)} hunk(s), no {missing}"]
                 chosen[path] |= part
-                target = os.path.join(root, path)
-                os.makedirs(os.path.dirname(target) or root, exist_ok=True)
-                with open(target, "w", encoding="utf-8", newline="") as f:
+                with open(tree_target(root, path), "w", encoding="utf-8", newline="") as f:
                     f.write("".join(with_hunks(old, new, ops, chosen[path])))
                 mapped.append(path)
         if args.after_each:
@@ -644,6 +665,20 @@ def is_ancestor(old, new, cwd):
     return git("merge-base", "--is-ancestor", old, new, cwd=cwd, check=False).returncode == 0
 
 
+def remote_repo(remote, cwd):
+    """owner/name of the repository the branches are pushed to."""
+    url = out("remote", "get-url", "--push", remote, cwd=cwd).strip()
+    m = re.search(r"[:/]([^/:]+)/([^/]+?)(?:\.git)?/?$", url)
+    if not m:
+        raise Fail(f"cannot read owner/name from the URL of {remote}: {url}")
+    return f"{m.group(1)}/{m.group(2)}"
+
+
+def gh_env(repo):
+    # `gh stack` has no other documented way to be told the repository.
+    return dict(os.environ, GH_REPO=repo)
+
+
 def run_publish(args, cwd):
     manifest, errors = read_manifest(args.manifest)
     if errors:
@@ -690,20 +725,22 @@ def run_publish(args, cwd):
             print(f"$ {' '.join(argv)}" if args.dry_run else f"- {label}")
         if args.dry_run and not readonly:
             return ""
-        p = subprocess.run(argv, cwd=run_cwd, capture_output=True, text=True)
+        p = subprocess.run(argv, cwd=run_cwd, env=gh_env(repo), capture_output=True, text=True)
         if p.returncode:
             raise Fail(f"{label} failed: {(p.stderr or p.stdout).strip()}")
         return p.stdout
 
-    gh = gh_bin()
+    gh, repo = gh_bin(), remote_repo(remote, root)
     try:
-        repo = step("read the repository name", [gh, "repo", "view", "--json", "nameWithOwner",
-                    "--jq", ".nameWithOwner"], readonly=True).strip()
         open_prs, stuck, stacks = {}, [], set()
         for i, s in enumerate(slices):
-            listed = step(f"find an open PR for {s['branch']}", [gh, "pr", "list", "--head", s["branch"],
-                          "--state", "open", "--json", "number,baseRefName"], readonly=True)
-            found = json.loads(listed) if listed.strip() not in ("", "[]") else []
+            listed = step(f"find an open PR for {s['branch']}", [gh, "pr", "list", "--repo", repo, "--head",
+                          s["branch"], "--state", "open", "--json", "number,baseRefName,isCrossRepository"],
+                          readonly=True)
+            found = [pr for pr in json.loads(listed or "[]") if not pr.get("isCrossRepository")]
+            if len(found) > 1:
+                return [f"{s['branch']} has {len(found)} open PRs ({', '.join('#%s' % pr['number'] for pr in found)}); "
+                        f"close the ones that are not this stack's. Nothing was changed."]
             open_prs[s["branch"]] = pr = found[0] if found else None
             below = base if i == 0 else slices[i - 1]["branch"]
             if pr and pr.get("baseRefName") != below:
@@ -719,11 +756,15 @@ def run_publish(args, cwd):
                             f"`gh stack unstack`), then rerun publish: it moves the PRs and links them again."]
         step("fetch the slice branches", ["git", "fetch", "-q", source,
              *[f"+refs/heads/{s['branch']}:refs/slice-publish/{s['branch']}" for s in slices]])
+        if not args.dry_run:
+            for b, sha in shas.items():
+                if out("rev-parse", f"refs/slice-publish/{b}", cwd=root).strip() != sha:
+                    raise Fail(f"{b} moved in {source} after it was checked; nothing was pushed")
         for b in create:
-            step(f"create the local branch {b}", ["git", "branch", b, f"refs/slice-publish/{b}"])
+            step(f"create the local branch {b}", ["git", "branch", b, shas[b]])
         if to_push:
             step(f"push {len(to_push)} branch(es), fast-forward only", ["git", "push", "--atomic", remote,
-                 *[f"refs/slice-publish/{b}:refs/heads/{b}" for b in to_push]])
+                 *[f"{shas[b]}:refs/heads/{b}" for b in to_push]])
 
         def read_stacks(numbers):
             found, problems = set(), []
@@ -747,13 +788,13 @@ def run_publish(args, cwd):
                 existing = pr["number"]
                 # A PR inside a GitHub stack refuses a base change, even to the same base.
                 rebase = ["--base", below] if pr.get("baseRefName") != below else []
-                step(f"retitle PR #{existing}", [gh, "pr", "edit", str(existing), *rebase,
+                step(f"retitle PR #{existing}", [gh, "pr", "edit", str(existing), "--repo", repo, *rebase,
                      "--title", s["title"], "--body-file", s["body_file"]])
                 numbers.append(str(existing))
             else:
                 opened = True
-                url = step(f"open a draft PR for {s['branch']}", [gh, "pr", "create", "--draft", "--base", below,
-                           "--head", s["branch"], "--title", s["title"], "--body-file", s["body_file"]])
+                url = step(f"open a draft PR for {s['branch']}", [gh, "pr", "create", "--repo", repo, "--draft",
+                           "--base", below, "--head", s["branch"], "--title", s["title"], "--body-file", s["body_file"]])
                 numbers.append(url.strip().rstrip("/").rsplit("/", 1)[-1] if url else f"<PR {i + 1}>")
         already_stacked = not opened and not read_stacks(numbers)[1]
         if already_stacked:
@@ -774,33 +815,44 @@ def run_publish(args, cwd):
         return [str(e), "Nothing was forced; rerun publish after fixing — it skips what is already done."]
 
 
-def gh_json(argv, cwd):
-    p = subprocess.run([gh_bin(), *argv], cwd=cwd, capture_output=True, text=True)
+def gh_json(argv, repo, cwd):
+    p = subprocess.run([gh_bin(), *argv], cwd=cwd, env=gh_env(repo), capture_output=True, text=True)
+    if argv[:2] == ["pr", "checks"] and "no checks reported" in p.stderr:
+        return []
+    # `pr checks` exits non-zero for failing and pending checks too; only a list is its answer.
+    if p.returncode and not (argv[:2] == ["pr", "checks"] and p.stdout.lstrip().startswith("[")):
+        raise Fail(f"`gh {' '.join(argv[:2])}` failed: {p.stderr.strip() or p.stdout.strip()}")
     try:
-        return json.loads(p.stdout) if p.stdout.strip() else None
+        return json.loads(p.stdout)
     except ValueError:
-        return None
+        raise Fail(f"`gh {' '.join(argv[:2])}` returned no data: {p.stderr.strip() or p.stdout.strip() or 'empty answer'}")
 
 
 def run_status(args, cwd):
     manifest, errors = read_manifest(args.manifest)
     if errors:
         return errors
-    repo = subprocess.run([gh_bin(), "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"],
-                          cwd=cwd, capture_output=True, text=True).stdout.strip()
+    repo = remote_repo(manifest["remote"], cwd)
     stacks = set()
     for position, s in enumerate(manifest["slices"], 1):
-        prs = gh_json(["pr", "list", "--head", s["branch"], "--state", "all", "--json", "number,state,isDraft"], cwd)
-        if not prs:
-            errors.append(f"{s['branch']}: no PR")
-            print(f"  {position}. {s['branch']}: no PR")
+        try:
+            prs = [pr for pr in gh_json(["pr", "list", "--repo", repo, "--head", s["branch"], "--state", "all",
+                                         "--json", "number,state,isDraft,isCrossRepository"], repo, cwd)
+                   if not pr.get("isCrossRepository")]
+            if not prs:
+                errors.append(f"{s['branch']}: no PR")
+                print(f"  {position}. {s['branch']}: no PR")
+                continue
+            pr = prs[0]
+            stack = gh_json(["api", f"repos/{repo}/pulls/{pr['number']}"], repo, cwd).get("stack") or {}
+            checks = gh_json(["pr", "checks", str(pr["number"]), "--repo", repo, "--json", "name,bucket"], repo, cwd)
+        except Fail as e:
+            errors.append(f"{s['branch']}: status unknown, {e}")
+            print(f"  {position}. {s['branch']}: status unknown")
             continue
-        pr = prs[0]
-        stack = (gh_json(["api", f"repos/{repo}/pulls/{pr['number']}"], cwd) or {}).get("stack") or {}
         stacks.add(stack.get("number"))
         if stack.get("position") != position:
             errors.append(f"PR #{pr['number']} is at stack position {stack.get('position')}, expected {position}")
-        checks = gh_json(["pr", "checks", str(pr["number"]), "--json", "name,bucket"], cwd) or []
         count = collections.Counter(c.get("bucket") for c in checks)
         failing = [c["name"] for c in checks if c.get("bucket") in ("fail", "cancel")]
         summary = ", ".join(f"{v} {k}" for k, v in sorted(count.items())) or "no checks reported"
@@ -827,10 +879,13 @@ def published_url(manifest, source):
 
 
 def own_patch(below, tip, cwd):
-    """patch-id of a slice's own diff (against the slice below): equal ids mean the reviewer saw this diff."""
-    p = subprocess.run(["git", "patch-id", "--stable"], cwd=cwd, input=out("diff", below, tip, cwd=cwd),
-                       capture_output=True, text=True)
-    return p.stdout.split()[0] if p.stdout.strip() else ""
+    """patch-id of a slice's own diff (against the slice below), whitespace included: equal ids mean the reviewer
+    saw this diff. None when it cannot be computed."""
+    diff = subprocess.run(["git", "diff", below, tip], cwd=cwd, capture_output=True)
+    p = subprocess.run(["git", "patch-id", "--verbatim"], cwd=cwd, input=diff.stdout, capture_output=True)
+    if diff.returncode or p.returncode:
+        return None
+    return p.stdout.split()[0] if p.stdout.strip() else b""
 
 
 def review_after_restack(branches, published, new_tips, cwd):
@@ -845,9 +900,25 @@ def review_after_restack(branches, published, new_tips, cwd):
         elif below not in published:
             changed = True
         else:
-            changed = own_patch(published[below], published[b], cwd) != own_patch(new_tips[below], new_tips[b], cwd)
+            seen, now = own_patch(published[below], published[b], cwd), own_patch(new_tips[below], new_tips[b], cwd)
+            if seen is None or now is None:
+                print(f"  {b}: the diffs could not be compared: review not confirmed, back to its reviewer")
+                continue
+            changed = seen != now
         print(f"  {b}: " + ("own diff changed: back to its reviewer and the AI reviewer" if changed
                             else "only merged up: its review stands"))
+
+
+def checked_out(branches, cwd):
+    """Moving a checked-out branch would leave its index and files on the old commit."""
+    problems, where = [], None
+    for line in out("worktree", "list", "--porcelain", cwd=cwd).splitlines():
+        if line.startswith("worktree "):
+            where = line.removeprefix("worktree ")
+        elif line.startswith("branch refs/heads/") and line.removeprefix("branch refs/heads/") in branches:
+            problems.append(f"{line.removeprefix('branch refs/heads/')} must move but is checked out in {where}; run "
+                            f"`git -C {where} switch --detach`, then rerun restack. Nothing was moved.")
+    return problems
 
 
 def run_restack(args, cwd):
@@ -862,7 +933,7 @@ def run_restack(args, cwd):
         if p.returncode:
             return [f"{b}: not a branch in {source}"]
         tips[b] = p.stdout.strip()
-    published = {}
+    start, published = dict(tips), {}
     for line in out("ls-remote", "--heads", url, *branches, cwd=source).splitlines():
         sha, ref = line.split("\t")
         published[ref.removeprefix("refs/heads/")] = sha
@@ -895,6 +966,10 @@ def run_restack(args, cwd):
                             f"; resolve it on {branch} by hand, then rerun restack. Nothing was moved."]
                 print(f"  {branch}: merged {below}")
             new_tips[branch] = out("rev-parse", "HEAD", cwd=wt).strip()
+        moves = [b for b in branches if new_tips[b] != start[b]]
+        errors = checked_out(moves, source)
+        if errors:
+            return errors
         if args.verify:
             if args.setup:
                 code, tail = shell(args.setup, wt)
@@ -911,16 +986,18 @@ def run_restack(args, cwd):
     finally:
         git("worktree", "remove", "--force", wt, cwd=source, check=False)
         shutil.rmtree(tmp, ignore_errors=True)
-    moved = 0
-    for b in branches:
-        old = out("rev-parse", f"refs/heads/{b}", cwd=source).strip()
-        if new_tips[b] != old:
-            git("update-ref", f"refs/heads/{b}", new_tips[b], old, cwd=source)
-            moved += 1
+    # --verify can take minutes: check again, and move every branch or none, from the commits read at the start.
+    errors = checked_out(moves, source)
+    if errors:
+        return errors
+    p = subprocess.run(["git", "update-ref", "--stdin"], cwd=source, capture_output=True, text=True,
+                       input="".join(f"update refs/heads/{b} {new_tips[b]} {start[b]}\n" for b in moves))
+    if p.returncode:
+        return [f"a branch changed during the restack; nothing was moved: {p.stderr.strip()}"]
     if published:
         review_after_restack(branches, published, new_tips, source)
     state = "verified" if args.verify else "not verified"
-    print(f"Restacked {len(branches)} branch(es), {moved} moved, {state}. Next: the developer reruns "
+    print(f"Restacked {len(branches)} branch(es), {len(moves)} moved, {state}. Next: the developer reruns "
           f"`slice publish --manifest {args.manifest}`.")
     return []
 
@@ -1203,8 +1280,37 @@ def self_test():
     code, text = run(d, "rebuild", "--map", dup_path, "--source", "done")
     case("a slice's commits that are not consecutive are refused", code == 1 and "consecutive" in text, text)
 
+    # 6b. Map paths stay inside the working tree.
+    d = repo()
+    away = tempfile.mkdtemp(prefix="slice-away-")
+    write(away, "victim.ts", "keep\n"); write(away, "bridge.ts", "bridge\n")
+    git("checkout", "-q", "main", cwd=d)
+    os.symlink(away, os.path.join(d, "link")); commit(d, "link", None)
+    git("checkout", "-q", "-b", "done", cwd=d)
+    write(d, "b.ts", "1\n"); os.symlink(away, os.path.join(d, "late")); commit(d, "b", None)
+    git("checkout", "-q", "-b", "stack", "main", cwd=d)
+    up = os.path.relpath(os.path.join(away, "victim.ts"), os.path.realpath(d))
+    for name, path, first, reason in (
+            ("a path above the repository", up, "", "not a plain path"),
+            ("an absolute path", os.path.join(away, "victim.ts"), "", "not a plain path"),
+            ("a path in .git", ".git/hooks/x", "", "not a plain path"),
+            ("a path through a symlink", "link/victim.ts", "", "through the symlink link"),
+            ("a path through a symlink an earlier slice adds", "late/victim.ts", "late\n", "through the symlink late")):
+        with open(os.path.join(away, "x.map"), "w") as f:
+            f.write(f"1|a|x\n{first}{path}=bridge.ts\n2|b|y\nb.ts\n-{path}\n")
+        code, text = run(d, "rebuild", "--map", os.path.join(away, "x.map"), "--source", "done")
+        case(f"rebuild refuses {name} and writes nothing there", code == 1 and reason in text
+             and open(os.path.join(away, "victim.ts")).read() == "keep\n"
+             and not os.path.exists(os.path.join(d, ".git/hooks/x")), text)
+        git("reset", "-q", "--hard", "main", cwd=d)
+
     # 7. Publish with a bare remote and a fake gh.
-    remote = tempfile.mkdtemp(prefix="slice-remote-")
+    for url, want in (("git@github.com:o/r.git", "o/r"), ("https://github.com/o/r", "o/r"),
+                      ("ssh://git@github.com:22/o/my.repo.git", "o/my.repo")):
+        git("remote", "add", "probe", url, cwd=d)
+        case(f"the repository is read from {url}", remote_repo("probe", d) == want)
+        git("remote", "remove", "probe", cwd=d)
+    remote = os.path.join(tempfile.mkdtemp(prefix="slice-remote-"), "o", "r.git")
     git("init", "-q", "--bare", remote)
     src = repo()
     git("remote", "add", "origin", remote, cwd=src)
@@ -1218,21 +1324,26 @@ def self_test():
     fake = os.path.join(tmp, "gh")
     with open(fake, "w") as f:
         f.write(f"""#!/usr/bin/env python3
-import json, sys
+import json, os, subprocess, sys
 a = sys.argv[1:]
 open({log_path!r}, "a").write(" ".join(a) + "\\n")
+if os.environ.get("GH_REPO") != "o/r": sys.exit("gh was not told the repository")
+if os.environ.get("FAKE_FAIL") == " ".join(a[:2]): print('{{"message": "Bad gateway"}}'); sys.exit("HTTP 502")
+if os.environ.get("FAKE_MOVE") and a[:2] == ["pr", "list"]:
+    subprocess.run(["git", "update-ref", "refs/heads/S-1-a", os.environ["FAKE_MOVE"]], cwd={src!r}, check=True)
 creates = [l for l in open({log_path!r}).read().splitlines() if l.startswith("pr create")]
 if a[:2] == ["pr", "list"]:
     b = a[a.index("--head") + 1]
     found = [100 + i for i, l in enumerate(creates, 1) if f"--head {{b}} " in l + " "]
     base = [l.split("--base ")[1].split()[0] for l in creates if f"--head {{b}} " in l + " "]
-    print(json.dumps([{{"number": found[0], "state": "OPEN", "isDraft": True, "baseRefName": base[0]}}] if found else []))
+    fork = [{{"number": 900, "state": "OPEN", "isDraft": False, "baseRefName": "main", "isCrossRepository": True}}]
+    print(json.dumps(fork + ([{{"number": found[0], "state": "OPEN", "isDraft": True, "baseRefName": base[0]}}] if found else [])))
 elif a[:2] == ["pr", "edit"] and "--base" in a and "stack link" in open({log_path!r}).read():
     sys.exit("GraphQL: Cannot change the base branch because the pull request is part of a stack.")
 elif a[:2] == ["pr", "create"]: print(f"https://example.test/o/r/pull/{{100 + len(creates)}}")
+elif a[:2] == ["pr", "checks"] and os.environ.get("FAKE_NO_CHECKS"): sys.exit("no checks reported on the 'x' branch")
 elif a[:2] == ["pr", "checks"]:
     print(json.dumps([{{"name": "tsc", "bucket": "pass"}}, {{"name": "lint", "bucket": "fail" if a[2] == "102" else "pass"}}]))
-elif a[:2] == ["repo", "view"]: print("o/r")
 elif a[:1] == ["api"]:
     n = int(a[1].rsplit("/", 1)[-1]); print(json.dumps({{"stack": {{"number": 7, "position": n - 100, "size": 2}}}}))
 """)
@@ -1249,21 +1360,49 @@ elif a[:1] == ["api"]:
     code, text = run(dev, "preview", "--manifest", manifest)
     case("preview prints the steps and changes nothing", code == 0 and "Dry run" in text
          and git("ls-remote", "--heads", remote, "S-1-a", check=False).stdout == "", text)
+    os.environ["FAKE_MOVE"] = out("rev-parse", "main", cwd=src).strip()
+    checked = out("rev-parse", "S-1-a", cwd=src).strip()
+    code, text = run(dev, "publish", "--manifest", manifest)
+    del os.environ["FAKE_MOVE"]
+    git("branch", "-f", "S-1-a", checked, cwd=src)
+    case("publish refuses a branch that moved after it was checked",
+         code == 1 and "S-1-a moved" in text and not git("ls-remote", "--heads", remote, "S-1-a").stdout, text)
     code, text = run(dev, "publish", "--manifest", manifest)
     calls = open(log_path).read()
     case("publish pushes, opens chained draft PRs and links one stack",
          code == 0 and "Stack #7: #101 #102" in text
          and git("ls-remote", "--heads", remote, "S-2-b").stdout.strip() != ""
-         and "pr create --draft --base main --head S-1-a" in calls
-         and "pr create --draft --base S-1-a --head S-2-b" in calls
+         and "pr create --repo o/r --draft --base main --head S-1-a" in calls
+         and "pr create --repo o/r --draft --base S-1-a --head S-2-b" in calls
          and "stack link --base main 101 102" in calls, text + calls)
     code, text = run(dev, "status", "--manifest", manifest)
     case("status reports stack positions and the failing check of each PR",
          code == 1 and "position 1/2" in text and "failing: lint" in text and "#102" in text, text)
+    for call in ("pr list", "pr checks", "api repos/o/r/pulls/101"):
+        os.environ["FAKE_FAIL"] = call
+        code, text = run(dev, "status", "--manifest", manifest)
+        case(f"status reports a failed `{call}` as unknown, not as empty",
+             code == 1 and "status unknown" in text and "502" in text and "no checks" not in text, text)
+    del os.environ["FAKE_FAIL"]
+    os.environ["FAKE_NO_CHECKS"] = "1"
+    code, text = run(dev, "status", "--manifest", manifest)
+    case("status accepts a PR without checks", code == 0 and text.count("no checks reported") == 2, text)
+    del os.environ["FAKE_NO_CHECKS"]
 
     git("checkout", "-q", "S-1-a", cwd=src)
     write(src, "fix.ts", "1\n"); commit(src, "review fix", "1-a")
+    git("checkout", "-q", "S-2-b", cwd=src)
+    before = out("rev-parse", "S-2-b", cwd=src)
+    code, text = run(src, "restack", "--manifest", manifest)
+    case("restack refuses to move a checked-out branch", code == 1 and "S-2-b must move but is checked out" in text
+         and out("rev-parse", "S-2-b", cwd=src) == before and not out("status", "--porcelain", cwd=src), text)
     git("checkout", "-q", "work", cwd=src)
+    tip = out("rev-parse", "S-1-a", cwd=src).strip()
+    code, text = run(src, "restack", "--manifest", manifest, "--verify", "git update-ref refs/heads/S-2-b main")
+    case("restack does not overwrite a branch that changed meanwhile", code == 1 and "nothing was moved" in text
+         and out("rev-parse", "S-2-b", cwd=src) == out("rev-parse", "main", cwd=src)
+         and out("rev-parse", "S-1-a", cwd=src).strip() == tip, text)
+    git("branch", "-f", "S-2-b", before.strip(), cwd=src)
     code, text = run(src, "restack", "--manifest", manifest, "--verify", "test -f fix.ts")
     case("restack merges a fix in a lower slice into the slices above and verifies them",
          code == 0 and "S-2-b: merged S-1-a" in text
@@ -1272,10 +1411,18 @@ elif a[:1] == ["api"]:
     code, text = run(dev, "publish", "--manifest", manifest)
     calls = open(log_path).read()
     case("publish after restack fast-forwards the branches and retitles the open PRs",
-         code == 0 and "pr edit 101 --title" in calls and "pr edit 102 --title" in calls
+         code == 0 and "pr edit 101 --repo o/r --title" in calls and "pr edit 102 --repo o/r --title" in calls
          and "not linking again" in text and calls.count("stack link") == 1
          and git("ls-remote", "--heads", remote, "S-2-b").stdout.split()[0] == out("rev-parse", "S-2-b", cwd=src).strip()
          and "behind the published one" in text, text + calls)
+
+    shas = []
+    for body in ("const s = 'a b';\n", "const s = 'a   b';\n"):
+        git("checkout", "-q", "--detach", "main", cwd=src)
+        write(src, "s.ts", body); commit(src, "s", None); shas.append(out("rev-parse", "HEAD", cwd=src).strip())
+    git("checkout", "-q", "work", cwd=src)
+    case("a whitespace-only change is a changed diff", own_patch("main", shas[0], src) != own_patch("main", shas[1], src))
+    case("a diff that cannot be read is not a match", own_patch("main", "missing", src) is None)
 
     git("branch", "S-1b-x", "S-1-a", cwd=src)
     insert = os.path.join(tmp, "insert.json")
