@@ -12,24 +12,28 @@ failures=0
 mkdir -p "$TMP/bin"
 cat > "$TMP/bin/git" <<SH
 #!/usr/bin/env bash
-for a in "\$@"; do
-  case "\$a" in
-    push) echo "PUBLISH \$2"; exit 0 ;;
-    fetch) exit 0 ;;
-  esac
-done
+case " \$* " in
+  " -C \$2 push origin main ") echo "PUBLISH \$2"; exit 0 ;;
+  *" push "*) echo "not the one allowed push: \$*"; exit 1 ;;
+  *" fetch "*) exit 0 ;;
+esac
 exec "$REAL_GIT" "\$@"
 SH
-printf '#!/usr/bin/env bash\ncat "%s/private" 2>/dev/null || exit 1\n' "$TMP" > "$TMP/bin/gh"
+# Knows only the private repositories listed in $TMP/private; without that file it fails, as when signed out.
+cat > "$TMP/bin/gh" <<SH
+#!/usr/bin/env bash
+[ -f "$TMP/private" ] && [ "\$1 \$3 \$4" = "api --jq .private" ] || exit 1
+grep -qxF "\${2#repos/}" "$TMP/private" && echo true || echo false
+SH
 chmod +x "$TMP/bin/git" "$TMP/bin/gh"
 
 add() { # add <repo> <file> <text>: one commit
   printf '%s\n' "$3" > "$1/$2"; git -C "$1" add -- "$2"; git -C "$1" commit -q -m "add $2"
 }
-repo() { # repo <dir> <github name>: a repository whose main is level with its origin
+repo() { # repo <dir> <github name> <address>: a repository whose main is level with its origin
   git init -q -b main "$1"
   git -C "$1" config user.name t; git -C "$1" config user.email t@example.com; git -C "$1" config commit.gpgsign false
-  git -C "$1" remote add origin "https://github.com/example/$2.git"
+  git -C "$1" remote add origin "$3"
   if [ "$2" = public ]; then git -C "$1" add -- bin; fi
   add "$1" .gitignore local/
   if [ "$2" = overlay ]; then add "$1" public-denylist.txt zyx; fi
@@ -38,7 +42,8 @@ repo() { # repo <dir> <github name>: a repository whose main is level with its o
 fresh() { # sets R: a public repo with these scripts and an overlay in local/
   R="$TMP/$1"; mkdir -p "$R"
   (cd "$ROOT" && git ls-files -z bin | tar --null -T - -cf -) | tar -xf - -C "$R"
-  repo "$R" public; repo "$R/local" overlay
+  repo "$R" public https://github.com/example/public.git
+  repo "$R/local" overlay git@github.com:example/overlay.git
 }
 push() { PATH="$TMP/bin:$PATH" bash "$R/bin/push-ai-god" "$@" 2>&1 || true; }
 expect() { # expect <what> <text that must be there> <text that must not, or ""> <output>
@@ -56,13 +61,25 @@ expect "a key in a public commit stops the publish" "leak check failed" "PUBLISH
 fresh overlay
 add "$R/local" note.md "private note"
 expect "local/ stays when gh cannot tell whether its origin is private" "cannot confirm" "PUBLISH" "$(push)"
-echo false > "$TMP/private"
+: > "$TMP/private"
 expect "local/ stays when its origin is public" "cannot confirm" "PUBLISH" "$(push)"
-echo true > "$TMP/private"
+echo example/overlay > "$TMP/private"
 expect "local/ goes to a private origin" "PUBLISH $R/local" "report these lines" "$(push)"
 add "$R/local" key.md "$KEY"
-expect "a key in local/ is reported without its value" "report these lines" "a1B2a1B2" "$(push)"
+git -C "$R/local" commit -q --allow-empty -m "use $KEY"
+expect "a key in local/ is reported without its value, also from a commit message" "commit-message:1: github-token" "a1B2a1B2" "$(push)"
 expect "and local/ still goes" "PUBLISH $R/local" "" "$(push)"
+
+fresh addresses
+add "$R/local" note.md "private note"
+git -C "$R/local" remote set-url --push origin https://github.com/example/mirror.git
+expect "local/ stays when its push address is public" "cannot confirm" "PUBLISH" "$(push)"
+git -C "$R/local" remote set-url --push origin git@github.com:example/overlay.git
+git -C "$R/local" remote set-url --push --add origin https://github.com/example/mirror.git
+expect "or when one of two push addresses is" "cannot confirm" "PUBLISH" "$(push)"
+printf 'example/%s\n' overlay mirror copy > "$TMP/private"
+git -C "$R/local" remote set-url --push --add origin ssh://git@github.com/example/copy
+expect "it goes when every push address is private, in each form of address" "PUBLISH $R/local" "" "$(push)"
 
 echo "push-ai-god: $failures failure(s)"
 [ "$failures" -eq 0 ]

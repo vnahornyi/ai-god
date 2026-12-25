@@ -153,7 +153,7 @@ overlay only; in every other repo pushing stays the developer's.
 `git push` itself stays blocked for agents everywhere, including here. The script takes no arguments,
 runs `bin/check-public` on the public commits, pushes only `main` to `origin` in each of the two
 repos, and refuses on a leak, when staged changes are uncommitted, when `origin/main` has diverged or
-when `gh` cannot confirm that the origin of `local/` is private.
+when `gh` cannot confirm that every address `local/` is pushed to is a private repository.
 
 - New skill → `skills/<name>/SKILL.md`, then `install.sh` (Codex and Copilot use per-skill links).
 - New project memory → `local/memory/<project>/MEMORY.md`, then `install.sh`.

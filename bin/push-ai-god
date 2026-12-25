@@ -23,19 +23,21 @@ ahead_of_origin() {
   git -C "$dir" rev-list --count origin/main..HEAD
 }
 
+# Reads the push addresses, not the fetch one: origin may have a `pushurl`, or several.
 require_private_origin() {
-  local dir="$1" slug
-  slug="$(git -C "$dir" remote get-url origin |
-    sed -nE 's#^(git@github\.com:|ssh://git@github\.com/|https://github\.com/)([^/]+/[^/]+)$#\2#p')"
-  [ -n "$slug" ] && [ "$(gh api "repos/${slug%.git}" --jq .private 2>/dev/null)" = "true" ] && return 0
-  echo "$dir: cannot confirm with gh that origin is a private repository — refusing" >&2
-  return 1
+  local dir="$1" url slug
+  while IFS= read -r url; do
+    slug="$(sed -nE 's#^(git@github\.com:|ssh://git@github\.com/|https://github\.com/)([^/]+/[^/]+)$#\2#p' <<< "$url")"
+    [ -n "$slug" ] && [ "$(gh api "repos/${slug%.git}" --jq .private 2>/dev/null </dev/null)" = "true" ] && continue
+    echo "$dir: cannot confirm with gh that every push address of origin is a private repository — refusing" >&2
+    return 1
+  done <<< "$(git -C "$dir" remote get-url --push --all origin)"
 }
 
 push_main() {
-  local dir="$1" ahead="$2"
+  local dir="$1" ahead="$2" format="$3"
   echo "pushing $ahead commit(s) of $dir to origin/main:"
-  git -C "$dir" --no-pager log --oneline origin/main..HEAD
+  git -C "$dir" --no-pager log --format="$format" origin/main..HEAD
   git -C "$dir" push origin main
 }
 
@@ -46,7 +48,7 @@ if [ "$ahead" -gt 0 ]; then
     exit 1
   fi
   "$REPO/bin/check-public" --range origin/main..HEAD || { echo "leak check failed — refusing the public push" >&2; exit 1; }
-  push_main "$REPO" "$ahead"
+  push_main "$REPO" "$ahead" "%h %s"
 else
   echo "public: nothing to push"
 fi
@@ -56,7 +58,7 @@ if [ -d "$REPO/local/.git" ] && git -C "$REPO/local" remote get-url origin >/dev
   if [ "$ahead" -gt 0 ]; then
     require_private_origin "$REPO/local"
     "$REPO/bin/check-public" --overlay origin/main..HEAD || echo "local: pushing anyway; report these lines to the developer"
-    push_main "$REPO/local" "$ahead"
+    push_main "$REPO/local" "$ahead" "%h" # no subjects: nothing stops a key in a message of local/
   else
     echo "local: nothing to push"
   fi
