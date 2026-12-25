@@ -3,10 +3,10 @@
 
   check-public                  scan every tracked and staged file of the public repo
   check-public --staged         scan only staged files (pre-commit)
-  check-public --range A..B     scan every commit in a range (push): its message and added lines,
-                                so text added and later removed is still caught
+  check-public --range A..B     scan every commit in a range (push): its message, file names and added
+                                lines, so text added and later removed is still caught
   check-public PATH...          scan the given files
-  check-public --overlay A..B   scan the commits of local/ in a range for keys only
+  check-public --overlay A..B   scan the commits of local/ in a range, for keys only
   check-public --self-test      run the built-in cases
 
 Denylist syntax: one case-insensitive regex per line; `!regex` skips public lines that match it;
@@ -15,8 +15,10 @@ Denylist syntax: one case-insensitive regex per line; `!regex` skips public line
 Generic rules always run. In the owner's clone (`local/` is a git repo: the private overlay) the private
 `local/public-denylist.txt` must exist — the scan refuses without it — and identifiers defined in
 the project checkouts named by `local/projects/*/checkout` are flagged too. A stranger's clone runs
-the generic rules only. File names are scanned like text (line 0). Prints `file:line: rule: match`,
-a key only by its first characters and length; exits 1 on any hit.
+the generic rules only. File names are scanned like text (line 0), and no path under local/ may be in a
+commit here. Prints `file:line: rule: match`, with every key cut to its first characters and length;
+exits 1 on any hit. The key rules know the formats below and a value given to a name with `=`, `:` or `=>`
+on one line, not every way to write a key; write a placeholder as `<token>`.
 """
 import os
 import re
@@ -42,6 +44,7 @@ DENYLIST = os.path.join(OVERLAY, "public-denylist.txt")
 # The path of this repo inside a home directory names only the public GitHub handle.
 HOME_PATH = re.compile(r"/(?:Users|home)/[A-Za-z0-9._-]+/(?!Developer/ai-god/)")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}")
+INSIDE_URL = re.compile(r"://\S*$")  # before an `@`: what looks like an address is the login of the URL
 EMAIL_OK = re.compile(r"(?:^|\.)(?:example\.(?:com|org|net)|users\.noreply\.github\.com|anthropic\.com)$")
 PR_REF = re.compile(r"\b[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#\d+|\b(?:PR|pull|on|in)\s+#\d{2,}\b")
 TICKET = re.compile(r"\b([A-Z][A-Z0-9]{1,9})-\d{2,}\b")
@@ -49,16 +52,51 @@ TICKET_OK = re.compile(r"^(?:BR|ABC|XYZ|PROJ|REV|UTF|ISO|RFC|AC|E\d|P\d|S\d|C\d|
 IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:[.-][A-Za-z0-9_]+)*")
 DEFINITION = re.compile(r"(?:function|const|let|class|type|interface|enum)\s+([A-Za-z_]\w*)")
 CODE_EXT = (".ts", ".tsx", ".js", ".jsx")
-# Well-known key formats; `secret-value` is any quoted value assigned to a secret-looking name.
-SECRETS = [
-    ("aws-key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
-    ("github-token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})\b")),
-    ("slack-token", re.compile(r"\bxox[abeoprs]-[A-Za-z0-9-]{10,}")),
-    ("private-key", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----")),
-    ("api-key", re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b|\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}\b")),
-    ("secret-value", re.compile(r"(?i)(?:password|passwd|secret|token|api[_-]?key)[\"']?\s*[:=]\s*"
-                            r"[\"'][^\"'\s]{8,}[\"']")),
-]
+START = r"(?<![A-Za-z0-9])"  # not `\b`: a key may be glued to a name with `_`
+# Well-known key formats. The lengths only keep ordinary words out.
+SECRETS = [(rule, re.compile(pattern)) for rule, pattern in (
+    ("aws-key", START + r"(?:AKIA|ASIA)[0-9A-Z]{16,}"),
+    # An app token is `ghs_<app id>_<JWT>` since 2026, so dots and dashes belong to it.
+    ("github-token", START + r"(?:gh[pour]_[A-Za-z0-9]{36,}|ghs_[A-Za-z0-9._-]{36,}|github_pat_[A-Za-z0-9_]{22,})"),
+    ("slack-token", START + r"(?:xox[abeoprs]|xapp)-[A-Za-z0-9-]{10,}"),
+    ("private-key", r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----"),
+    ("api-key", START + r"AIza[A-Za-z0-9_-]{35,}"),  # Google
+    ("api-key", START + r"sk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}"),  # Anthropic, OpenAI
+    ("api-key", START + r"[sr]k_(?:live|test)_[A-Za-z0-9]{16,}"),  # Stripe
+    ("api-key", START + r"npm_[A-Za-z0-9]{36,}"),
+    ("api-key", START + r"(?:glpat-|figd_|ATATT3)[A-Za-z0-9_=-]{20,}"),  # GitLab, Figma, Atlassian
+    ("api-key", START + r"SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}"),  # SendGrid
+    ("api-key", START + r"eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}"),  # JWT
+    ("api-key", START + r"(?i:bearer)\s+(?=[A-Za-z0-9._~+/-]*\d)[A-Za-z0-9._~+/-]{20,}"),
+    ("url-password", r"""://[^\s/@:<>${}"'`\\]*:[^\s/@<>${}"'`\\]{8,}@"""),
+)]
+# A name and the value a line gives it, in an .env or YAML file, JSON, code, a command or markdown.
+ASSIGNED = re.compile(r"""
+    (?<![\w-]) (?P<name>[\w-]+)
+    (?P<sign> \\?["'`]? \]? \*{0,2} \s*            # the name may be "name", \"name\", ['name'] or **name**
+      (?: : [^\d=:"'`(),;{}]* )?                   # an optional type
+      (?: :- | [:=]>? ) \*{0,2} \s* )              # `=`, `:`, `=>`, or `:-` before a default in the shell
+    (?: \\?(?P<quote>["'`]) (?P<quoted>(?:(?!(?P=quote)).)+) (?P=quote)
+      | (?P<bare>[^\s"'`]+) )
+""", re.VERBOSE)
+CODE = re.compile(r"[,;()\[\]{}<]")  # ends a value in code
+# What the last word of a name says about its value; other names only count with a value that looks made by a machine.
+STAGE = r"(?:[_-]?(?:\d+|prod|production|staging|dev|test|live))?$"
+PASSWORD = re.compile(r"(?i)(?:password|passwd|passphrase|secret|(?:^|[_-])(?:pass|pwd))" + STAGE)
+TOKEN = re.compile(r"(?i)(?:token|api[_-]?key)" + STAGE)
+ANY_KEY = re.compile(r"(?i)password|passwd|passphrase|secret|token|api[_-]?key|key" + STAGE)
+# What a line writes in place of a secret.
+STAND_IN = re.compile(r"""
+    [<\[({].*[>\])}]$ | (.)\1+$ | .*(?:\.\.\.|…)  # a placeholder, a mask, a value cut short
+  | (?=\D*$) .* (?i:password|secret|token|key)  # words about a secret: "your-token", "Enter the password"
+  | \$(?:\w+$|[A-Z_]) | .*(?:\$[{(]|\{\{)       # a variable, a command, a template
+  | [A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$              # the name of a constant
+  | [\w./-]+\.(?:[A-Za-z_]+|\w{1,4})$           # a property or a file name
+  | (?:~|\.{0,2})(?:/[\w.-]{0,30})+$            # a path; its parts are short, a key with a `/` has long ones
+  | https?://                                   # a URL; a key inside it is found by itself
+  | \d{4}-\d\d-\d\d                             # a date
+  | [\s+,.)].*[\s+,.(]$                         # code between two strings: "?token=" + token + "&page="
+""", re.VERBOSE)
 HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 
 
@@ -92,7 +130,8 @@ def load_denylist(path):
 
 
 def project_identifiers(overlay):
-    """Identifiers defined in the developer's project checkouts, plus dashed file names."""
+    """Identifiers defined in the developer's project checkouts, plus dashed file names. An import names a
+    file without its ending; that form counts when it is distinctive too."""
     found = set()
     projects = os.path.join(overlay, "projects")
     if not os.path.isdir(projects):
@@ -110,6 +149,9 @@ def project_identifiers(overlay):
             base = os.path.basename(rel)
             if "-" in base and base.endswith(CODE_EXT):
                 found.add(base)
+                stem = base.split(".")[0]
+                if distinctive(stem):
+                    found.add(stem)
             if not rel.endswith(CODE_EXT) or "node_modules/" in rel or rel.endswith(".d.ts"):
                 continue
             try:
@@ -120,13 +162,81 @@ def project_identifiers(overlay):
     return found
 
 
+def in_overlay(path):
+    """local/ is a repository of its own: nothing under that name belongs to a commit here."""
+    return path.split("/", 1)[0].lower() == "local"
+
+
+def is_secret(m):
+    """Whether a match of ASSIGNED holds a secret. A person may choose a password, so 8 characters are enough
+    there; a machine makes a key, so it is long and has digits."""
+    name, value = m["name"], (m["quoted"] or m["bare"]).rstrip("\\")
+    if not (PASSWORD.search(name) or ANY_KEY.search(name)):
+        return False
+    if m["sign"] in (":-", ":="):  # ${NAME:-value}
+        value = value.partition("}")[0]
+    env = name.isupper() and m["sign"] == "="  # NAME=value: only a space ends the value
+    code = m["bare"] and not env and CODE.search(value)
+    if code:
+        value = value[:code.start()]
+    if len(value) < 8 or STAND_IN.match(value):
+        return False
+    numbers = len(re.findall(r"\d+", value))
+    one_word = not re.search(r"\s", value)
+    # A password may be named with any ending (DB_PASSWORD_LOCAL); then only a number tells it from a word.
+    chosen = PASSWORD.search(name) or one_word and numbers and re.search("(?i)passw(?:or)?d|passphrase", name)
+    if m["quoted"]:
+        return bool(chosen or one_word and (TOKEN.search(name) or len(value) >= 16 and numbers))
+    # Without quotes a number tells a secret from a word. Code has one too (`token: refreshTokenV2,`).
+    needed = 0 if env else 2 if code else 1
+    return bool(chosen or len(value) >= 16 and numbers) and numbers >= needed
+
+
+def secret_spans(text):
+    """Yield (start, end, rule) of each key."""
+    for rule, pattern in SECRETS:
+        for m in pattern.finditer(text):
+            yield m.start(), m.end(), rule
+    m = ASSIGNED.search(text)
+    while m:
+        found = is_secret(m)
+        if found:
+            yield m.start(), m.end(), "secret-value"
+        m = ASSIGNED.search(text, m.end() if found else m.end("name"))
+
+
+def masked(secret):
+    return f"{secret[:4]}…({len(secret)}-chars)"  # no space, so a URL around it stays one word
+
+
+def redact(text):
+    """The text with each key masked; keys that overlap are masked as one."""
+    spans = []
+    for start, end, _ in sorted(secret_spans(text)):
+        if spans and start <= spans[-1][1]:
+            spans[-1][1] = max(spans[-1][1], end)
+        else:
+            spans.append([start, end])
+    for start, end in reversed(spans):
+        text = text[:start] + masked(text[start:end]) + text[end:]
+    return text
+
+
+def hit(path, number, rule, match):
+    return f"{redact(path)}:{number}: {rule}: {match}"
+
+
+def overlay_hit(path):
+    return hit(path, 0, "overlay-path", "local/ must not be in the public repository")
+
+
 def scan_lines(path, numbered, deny, allow, idents):
     hits = []
     for number, line in numbered:
-        found = list(secret_matches(line))  # an allowed line excuses a name, never a key
+        found = secret_matches(line)  # an allowed line excuses a name, never a key
         if not any(a.search(line) for a in allow):
-            found += rule_matches(line, deny, idents)
-        hits += [f"{path}:{number}: {rule}: {match}" for rule, match in found]
+            found += rule_matches(redact(line) if found else line, deny, idents)  # so no other rule prints a key
+        hits += [hit(path, number, rule, match) for rule, match in found]
     return hits
 
 
@@ -135,9 +245,7 @@ def scan_text(path, text, deny, allow, idents):
 
 
 def secret_matches(line):
-    for rule, pattern in SECRETS:
-        for m in pattern.finditer(line):
-            yield rule, f"{m.group(0)[:4]}… ({len(m.group(0))} characters)"
+    return [(rule, masked(line[start:end])) for start, end, rule in secret_spans(line)]
 
 
 def rule_matches(line, deny, idents):
@@ -147,7 +255,7 @@ def rule_matches(line, deny, idents):
     for m in EMAIL.finditer(line):
         local_part, domain = m.group(0).split("@", 1)
         if local_part != "git" and not EMAIL_OK.search(domain):
-            yield "email", m.group(0)
+            yield "email", f"…@{domain}" if INSIDE_URL.search(line, 0, m.start()) else m.group(0)
     for m in PR_REF.finditer(line):
         yield "pr-ref", m.group(0)
     for m in TICKET.finditer(line):
@@ -158,9 +266,13 @@ def rule_matches(line, deny, idents):
         if m:
             yield "denylist", m.group(0)
     if idents:
-        for token in set(IDENT.findall(line)):
-            if token in idents:
-                yield "project-identifier", token
+        # What touches a name is in the same token (`utils.<name>()`, `<name>.ts`, `_<name>_`), so its parts count too.
+        names = set()
+        for token in IDENT.findall(line):
+            for part in (token, *token.split("."), *re.split(r"[.-]", token)):
+                names.update((part, part.strip("_"), *part.split("_")))
+        for name in sorted(names & idents):
+            yield "project-identifier", name
 
 
 def git_files(args):
@@ -169,19 +281,21 @@ def git_files(args):
 
 def target_files(argv):
     if not argv:
-        return sorted(set(git_files(["ls-files"]) + git_files(["diff", "--cached", "--name-only",
-                                                               "--diff-filter=ACMR"])))
+        return sorted(set(git_files(["ls-files"])))  # the index, so staged files too
     if argv[0] == "--staged":
-        return git_files(["diff", "--cached", "--name-only", "--diff-filter=ACMR"])
+        return git_files(["diff", "--cached", "--name-only", "--diff-filter=ACMRT"])
     return [os.path.relpath(os.path.abspath(p), REPO) for p in argv]
 
 
-def read_target(rel, ref):
-    """Content at `ref` ("" = the index, "HEAD" = the last commit); None = the working tree."""
+def read_target(rel, ref, follow=False):
+    """Content at `ref` ("" = the index, "HEAD" = the last commit); None = the working tree. What git
+    publishes of a symlink is the path it leads to; `follow` reads the file there instead."""
     if ref is not None:
         out = subprocess.run(["git", "-C", REPO, "show", f"{ref}:{rel}"], capture_output=True)
         return out.stdout.decode("utf-8", errors="ignore") if out.returncode == 0 else None
     full = os.path.join(REPO, rel)
+    if os.path.islink(full) and not follow:
+        return os.readlink(full)
     if not os.path.isfile(full):
         return None
     return open(full, encoding="utf-8", errors="ignore").read()
@@ -218,31 +332,36 @@ def added_lines(patch):
                 added = int(m.group(3) or 1)
 
 
+def published(repo, commits):
+    """Yield (commit, path, line number, text) of all that a push of `commits` makes readable: each
+    message, the name of each file a commit touches (line 0) and each added line."""
+    for sha in git_text(repo, ["rev-list", commits]).split():
+        message = git_text(repo, ["show", "-s", "--format=%B", sha])
+        for number, line in enumerate(message.splitlines(), 1):
+            yield sha[:7], "commit-message", number, line
+        names = git_text(repo, ["show", "-m", "--format=", "--name-only", "--diff-filter=ACMRT", "-z", sha])
+        for name in sorted(set(filter(None, names.split("\0")))):
+            yield sha[:7], name, 0, name
+        patch = git_text(repo, ["show", "-m", "--format=", "--text", "--no-color", "-U0", sha])
+        for path, number, line in added_lines(patch):
+            yield sha[:7], path, number, line
+
+
 def scan_range(repo, commits, deny, allow, idents):
     """Every commit counts on its own: a later commit does not unpublish an earlier one."""
     hits = []
-    for sha in git_text(repo, ["rev-list", commits]).split():
-        short = sha[:7]
-        message = git_text(repo, ["show", "-s", "--format=%B", sha])
-        hits += scan_text(f"{short}:commit-message", message, deny, allow, idents)
-        names = git_text(repo, ["show", "-m", "--format=", "--name-only", "--diff-filter=ACR", "-z", sha])
-        for name in set(filter(None, names.split("\0"))):
-            hits += scan_lines(f"{short}:{name}", [(0, name)], deny, allow, idents)
-        patch = git_text(repo, ["show", "-m", "--format=", "--text", "--no-color", "-U0", sha])
-        for path, number, line in added_lines(patch):
-            if not path.startswith("local/"):
-                hits += scan_lines(f"{short}:{path}", [(number, line)], deny, allow, idents)
+    for commit, path, number, line in published(repo, commits):
+        if not in_overlay(path):
+            hits += scan_lines(f"{commit}:{path}", [(number, line)], deny, allow, idents)
+        elif number == 0:
+            hits.append(overlay_hit(f"{commit}:{path}"))
     return hits
 
 
 def scan_overlay(repo, commits):
     """The overlay may hold anything private; only keys are worth a word before they leave the machine."""
-    hits = []
-    for sha in git_text(repo, ["rev-list", commits]).split():
-        patch = git_text(repo, ["show", "-m", "--format=", "--text", "--no-color", "-U0", sha])
-        for path, number, line in added_lines(patch):
-            hits += [f"{sha[:7]}:{path}:{number}: {rule}: {match}" for rule, match in secret_matches(line)]
-    return hits
+    return [hit(f"{commit}:{path}", number, rule, match) for commit, path, number, line in published(repo, commits)
+            for rule, match in secret_matches(line)]
 
 
 def run(argv):
@@ -263,25 +382,28 @@ def run(argv):
     if argv and argv[0] == "--range":
         hits = scan_range(REPO, argv[1], deny, allow, idents)
     else:
-        ref = "" if argv and argv[0] == "--staged" else None
+        staged = argv[:1] == ["--staged"]
+        given = bool(argv) and not staged  # the caller named the files, so they need not be in a commit
         for rel in target_files(argv):
-            if rel.startswith("local/"):
+            if in_overlay(rel):
+                hits += [] if given else [overlay_hit(rel)]
                 continue
             hits += scan_lines(rel, [(0, rel)], deny, allow, idents)
-            text = read_target(rel, ref)
+            text = read_target(rel, "" if staged else None, follow=given)
             if text is not None:
                 hits += scan_text(rel, text, deny, allow, idents)
-            elif ref is not None:
-                hits.append(f"{rel}:0: unreadable: staged content could not be read")
-    for hit in hits:
-        print(hit)
+            elif staged:
+                hits.append(hit(rel, 0, "unreadable", "staged content could not be read"))
+    for line in hits:
+        print(line)
     mode = "owner" if owner else "generic rules only (no local/ overlay)"
     print(f"check-public: {len(hits)} hit(s), {mode}", file=sys.stderr)
     return 1 if hits else 0
 
 
 def range_failures(ticket, email, pr_ref, deny, allow, idents):
-    """--range on a real repository: a removed leak, a leak in a message, a `++`-prefixed line."""
+    """--range on a real repository: a removed leak, a leak in a message or a file name, a `++`-prefixed
+    line, and a path under local/ in each commit that touches it."""
     with tempfile.TemporaryDirectory() as repo:
         def git(*args):
             subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.com",
@@ -300,13 +422,21 @@ def range_failures(ticket, email, pr_ref, deny, allow, idents):
         commit("clean\n", "remove the line")
         commit("clean\nmore\n", "closes " + ticket.split()[-1])
         commit("clean\nmore\n++ " + pr_ref + "\n", "plus-prefixed line")
+        os.makedirs(os.path.join(repo, "local"))
+        for name in ("acmecorp.md", "local/note.md"):
+            open(os.path.join(repo, name), "w").write(email + "\n" if "/" in name else "clean\n")
+        git("add", "acmecorp.md", "local/note.md")
+        git("commit", "-m", "two files that must not be public")
+        open(os.path.join(repo, "local/note.md"), "a").write("more\n")
+        git("commit", "-a", "-m", "change one of them")
         hits = scan_range(repo, "base..HEAD", deny, allow, idents)
     failures = []
-    for rule, where in (("email", ":t.md:2: "), ("ticket", ":commit-message:1: "), ("pr-ref", ":t.md:3: ")):
+    for rule, where in (("email", ":t.md:2: "), ("ticket", ":commit-message:1: "), ("pr-ref", ":t.md:3: "),
+                        ("denylist", ":acmecorp.md:0: "), ("overlay-path", ":local/note.md:0: ")):
         if not any(where + rule in h for h in hits):
             failures.append(f"range: {rule} not detected at {where!r} (got {hits})")
-    if len(hits) != 3:
-        failures.append(f"range: expected exactly 3 hits, got {hits}")
+    if len(hits) != 6:
+        failures.append(f"range: expected exactly 6 hits, got {hits}")
     return failures
 
 
@@ -340,35 +470,60 @@ def checkout_failures(token, email):
         write(os.path.join(main, "local", "projects", "p", "checkout"), project)
         write(os.path.join(main, "bin", "check-public"), open(os.path.abspath(__file__), encoding="utf-8").read())
         write(os.path.join(main, ".gitignore"), "local/\n")
-        git(main, "add", "bin", ".gitignore")
+        write(os.path.join(main, "guide.md"), "clean\n")
+        git(main, "add", "bin", ".gitignore", "guide.md")
         git(main, "commit", "-q", "-m", "base")
         git(main, "worktree", "add", "-q", "-b", "topic", linked)
         write(os.path.join(main, "acme-notes.md"), "clean\n")
         write(os.path.join(main, "нотатка.md"), email + "\n")
         write(os.path.join(main, "call.md"), "pickWidgetInFrame()\n")
-        git(main, "add", "acme-notes.md", "нотатка.md", "call.md")
+        write(os.path.join(main, "pickWidgetInFrame.ts"), "clean\n")
+        write(os.path.join(main, token + ".md"), "clean\n")
+        os.remove(os.path.join(main, "guide.md"))
+        os.symlink("/srv/acme/guide.md", os.path.join(main, "guide.md"))
+        os.symlink("call.md", os.path.join(main, "link.md"))
+        git(main, "add", "acme-notes.md", "нотатка.md", "call.md", "pickWidgetInFrame.ts", token + ".md", "guide.md")
+        git(main, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},{token}")  # a path without content
         write(os.path.join(linked, "n.md"), "acme\n")
-        git(linked, "add", "n.md")
+        write(os.path.join(linked, "local", "note.md"), "clean\n")
+        git(linked, "add", "-f", "n.md", "local/note.md")
+        git(linked, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},LOCAL/other")
         write(os.path.join(main, "local", "note.md"), token + "\n")
-        git(os.path.join(main, "local"), "add", "note.md")
-        git(os.path.join(main, "local"), "commit", "-q", "-m", "note")
+        write(os.path.join(main, "local", token + ".md"), "clean\n")
+        git(os.path.join(main, "local"), "add", "note.md", token + ".md")
+        git(os.path.join(main, "local"), "commit", "-q", "-m", "use " + token)
         index = {"GIT_INDEX_FILE": os.path.join(main, ".git", "index")}
+        hidden = f"{token[:4]}…({len(token)}-chars)"
         cases = [
             ("a denied word in a file name", gate(main, "--staged"), "acme-notes.md:0: denylist"),
             ("a file name that is not ASCII", gate(main, "--staged"), "нотатка.md:1: email"),
             ("a project identifier while a hook sets GIT_INDEX_FILE", gate(main, "--staged", env=index),
              "call.md:1: project-identifier"),
+            ("a file named after a project identifier", gate(main, "--staged"), "pickWidgetInFrame.ts:0: project-id"),
+            ("a key in a file name", gate(main, "--staged"), hidden + ".md:0: github-token"),
+            ("a key in a path without content", gate(main, "--staged"), hidden + ":0: unreadable"),
+            ("the target of a file replaced by a link", gate(main, "--staged"), "guide.md:1: denylist"),
+            ("the same in a scan of the whole tree", gate(main), "guide.md:1: denylist"),
             ("the denylist in a linked worktree", gate(linked, "--staged"), "n.md:1: denylist"),
+            ("a file forced into local/ of a linked worktree", gate(linked, "--staged"), "local/note.md:0: overlay-path"),
+            ("the same in a scan of its whole tree", gate(linked), "local/note.md:0: overlay-path"),
+            ("local/ in another letter case", gate(linked, "--staged"), "LOCAL/other:0: overlay-path"),
+            ("no objection to it as a named file", gate(linked, os.path.join(linked, "local", "note.md")), ": 0 hit(s)"),
+            ("the file behind a named link", gate(main, os.path.join(main, "link.md")), "link.md:1: project-identifier"),
             ("a key in local/", gate(main, "--overlay", "HEAD"), "note.md:1: github-token"),
+            ("a key in a file name of local/", gate(main, "--overlay", "HEAD"), hidden + ".md:0: github-token"),
+            ("a key in a commit message of local/", gate(main, "--overlay", "HEAD"), "commit-message:1: github-token"),
         ]
-    return [f"not detected: {what} (got {got!r})" for what, got, want in cases if want not in got]
+    return ([f"checkout: {what}: no {want!r} in {got!r}" for what, got, want in cases if want not in got] +
+            [f"a key is printed in full: {what}" for what, got, _ in cases if token in got])
 
 
 def self_test():
     deny = [re.compile(r"acme\s*corp", re.IGNORECASE)]
     allow = [re.compile(r"allowed-line", re.IGNORECASE)]
-    idents = {"pickWidgetInFrame", "widget-card.tsx"}
+    idents = {"pickWidgetInFrame", "MAX_RETRY_COUNT", "widget-card.tsx", "wide-widget-card"}
     # Built from pieces so this file does not trip its own scan.
+    key = "a1B2" * 9
     leaks = {
         "home-path": "see /" + "Users/someone/work/app",
         "email": "mail jane.doe" + "@company.io",
@@ -376,23 +531,94 @@ def self_test():
         "ticket": "closes SHOP" + "-2933",
         "denylist": "Acme Corp standard",
         "project-identifier": "calls pickWidgetInFrame() here",
-        "aws-key": "AKIA" + "ABCDEFGHIJKLMNOP",
-        "github-token": "ghp" + "_" + "a1B2" * 9,
-        "slack-token": "xoxb" + "-1234567890-abcdef",
+        "aws-key": "AKIA" + "A1B2" * 4,
+        "github-token": "ghp" + "_" + key,
+        "slack-token": "xoxb" + "-" + key,
         "private-key": "-----BEGIN RSA PRIVATE" + " KEY-----",
-        "api-key": "sk-ant" + "-" + "a1B2" * 6,
-        "secret-value": 'db_password: "' + 'correct-horse"',
+        "api-key": "sk-ant" + "-" + key,
     }
-    clean = ("PROJ-123 BR-1 user@example.com /Users/x/Developer/ai-god/bin/push-ai-god "
-             "colour #333 useState isLoading allowed-line acme corp")
+    # One form that is found says nothing about the others, so each ordinary form has its own case.
+    forms = [("project-identifier", text) for text in (
+        "utils.pickWidgetInFrame()", "see pickWidgetInFrame.ts", "notes-pickWidgetInFrame.md", "this._pickWidgetInFrame",
+        "_widget-card.tsx_ in italics", "__MAX_RETRY_COUNT__", "pickWidgetInFrame_old", "from './wide-widget-card'",
+        "from './wide-widget-card.block'")]
+    forms += [
+        ("aws-key", "my_" + leaks["aws-key"]),
+        ("github-token", "ghs" + f"_12345_eyJ{key}.{key}.{key}"),
+        ("github-token", "github_pat" + "_" + key),
+        ("github-token", "https://me:" + leaks["github-token"] + "@github.com/o/r"),
+        ("slack-token", "xapp" + "-1-" + key),
+        ("private-key", "-----BEGIN PGP PRIVATE" + " KEY BLOCK-----"),
+        ("url-password", "postgres" + f"://admin:{key}!x@db:5432/app"),
+        ("url-password", "https" + f"://me:{key}@git.company.io/r"),
+        ("email", "https" + f"://{key}@git.company.io/r"),
+        ("url-password", "sqs" + f"://{leaks['aws-key']}:{key}@sqs.company.io/1/q"),
+        ("email", "sqs" + f"://{leaks['aws-key']}:hunter2" + "@sqs.company.io/1/q"),
+        ("email", "https" + "://me:with/hunter2" + "@git.company.io/r"),
+    ]
+    forms += [("api-key", text) for text in (
+        "AIza" + key[:34] + "-", "sk" + "_live_" + key, "rk" + "_test_" + key, "npm" + "_" + key, "glpat" + "-" + key,
+        "figd" + "_" + key, "ATATT3" + key, "SG" + f".{key}.{key}", "eyJ" + f"{key}.eyJ{key}.{key}",
+        "authorization: bearer " + key)]
+    human = "hunter2-hunter2"
+    assigned = [(form, name, value) for name, value in (("DB_PASSWORD", human), ("ENCRYPTION_KEY", key + "==")) for form in (
+        "%s=%s", "%s='%s'", 'export %s="%s"', "# %s=%s", "  - %s=%s", "ENV %s=%s  # staging", "%s: %s", "%s = %s",
+        '{"%s": "%s"}', "'%s' => '%s',", 'os.environ["%s"] = "%s"', 'let %s: string | null = "%s";', '%s := "%s"',
+        "const %s = `%s`;", "`%s=%s`", "docker run -e %s=%s image", 'curl -d "{\\"%s\\": \\"%s\\"}"')]
+    assigned += [('%s: "%s"', name, "correct-horse") for name in (
+        "passwd", "passphrase", "client_secret", "pass", "SMTP_PWD", "DB_PASSWORD_PROD", "accessToken", "api-key", "apiKey2")]
+    assigned += [("%s: %s", name, key) for name in (
+        "password_hash", "passwdFile", "passphraseOld", "SECRET_KEY_BASE", "tokenValue", "apiKeyIos", "signingKey")]
+    assigned += [(form, name, human) for form in ("%s=%s", "%s: '%s'") for name in (
+        "DB_PASSWORD_LOCAL", "passwdAdmin", "PASSPHRASE_QA")]
+    assigned += [("**%s:** %s", "Password", human), ("- **DB %s**: `%s`", "password", human), ("*%s*: %s", "Token", key),
+                 ("${%s:-%s}", "DB_PASSWORD", "hunter2hunter"), ("${%s:=%s}", "DB_PASSWORD", "hunter2hunter"),
+                 ("%s: %s", "password", "Pass$w0rd"), ("%s=/%s", "AWS_SECRET_ACCESS_KEY", key)]
+    assigned += [("%s=%s", "DB_PASSWORD", "correct-horse"), ("%s=%s", "DB_PASSWORD", "$horse,1(x);y"),
+                 ("%s: %s", "password", "Passw0rd"), ("%s: %s=  # one", "token", key),
+                 ("%s=%s", "SIGNING_KEY", "abcdefgh12345678"), ('%s: "%s"', "password", "my-password-2026"),
+                 ('%s = "%s"', "password", "it's four words with spaces"), ('%s="%s"', "PASSWORD", "<" + human),
+                 ("{%s: %s}", "token", key), ('%s = "%s"', "password", key + "@" + "company.io")]
+    forms += [("secret-value", form % (name, value)) for form, name, value in assigned]
+    clean = [
+        "PROJ-123 BR-1 user@example.com", "/Users/x/Developer/ai-god/bin/push-ai-god", "colour #333 useState isLoading",
+        "allowed-line acme corp", "ssh://git@github.com/o/r", "https://<user>:<password>@host", "npm_config_user_agent_and_registry_and_cache",
+        # what stands for a secret
+        "TOKEN=<your-token>", "PASSWORD=[2_words]", 'password: "<at least 2 words>"', 'password: "{vault_db_2}"',
+        'curl -d "{\\"token\\": \\"<token-of-2-parts>\\"}"', 'password: "********"', 'token: "abc12...xyz89"',
+        'token: "abc12…xyz89"', 'MY_API_KEY="your-api-key"', '"password": "Enter the password"', "TOKEN=$FROM_KEYCHAIN",
+        'TOKEN="$github_token2"', 'TOKEN="$CI_TOKEN2-suffix"', 'PASSWORD="$(vault read ci2)"', "token = `user_${id2}_x`",
+        'password: "db-{{ vault_2 }}-x"', "tokenEvent = 'AUTH_V2_TOKEN_EXPIRED'", "key: RELEASE_BUILD_20261225",
+        "token: secondLoginResponse2.accessToken", "password: 'auth.form.label'", "key: certs/client-2-of-5.p12",
+        "SSH_KEY=~/.ssh/id_ed25519_work", "SECRET_FILE=/run/secrets/db-2-main-2", "${SSH_KEY:-~/.ssh/id_ed25519_work}",
+        'tokenUrl: "https://auth2.example.com/oauth2?v=2"', 'tokenRefreshedAt: "2026-12-25T10:00:00Z"',
+        'url = "/x?password=" + value + "&y=1"', 'url = "/x?token="+token2+"&y=1"', "$url = '/x?token='.$token2.'&y=1'",
+        # words and code
+        "password: 'seven-7'", "PASSWORD_AUTHENTICATION=disabled", 'FORGOT_PASSWORD_ROUTE="forgot-form"', 'PASSWORD_RULES: "At least 8 characters"',
+        "**Password:** required", 'monkey: "banana-banana"', 'compass: "north-by-west"', 'keyboard: "layout-2-of-5-rows"',
+        'key: "item-2-of-5"', 'const CACHE_KEY = "user-profile-screen"',
+        "MY_API_KEY: required", "PASSWORD: required", "password=settings", "password: string | undefined",
+        "token: step-2-of-5", "token: accessTokenOfTheUser", 'token: "The 2 parts of a login"', 'token == "undefined"',
+        "token: refreshTokenVersion2,", "token = refreshTokenVersion2;", "login(token=refreshTokenVersion2)",
+        "{token: refreshTokenVersion2}", "[token=refreshTokenVersion2]", "tokens = countTokensInText2(text)",
+        "tokens = countTokensInText2(", "token := accessTokenStorageV2{",
+        "token = tokensByAccount2[ids[3]]", "token := tokenStorageV2{name}", "token: TokenStorageV2<string>",
+        "password: newPassword2,"]
     failures = []
-    for rule, text in leaks.items():
-        got = [h.split(": ")[1] for h in scan_text("t.md", text, deny, allow, idents)]
+    for rule, text in list(leaks.items()) + forms:
+        hits = scan_text("t.md", text, deny, allow, idents)
+        got = [h.split(": ")[1] for h in hits]
         if rule not in got:
             failures.append(f"{rule}: not detected in {text!r} (got {got})")
-    got = scan_text("t.md", clean, deny, allow, idents)
-    if got:
-        failures.append(f"clean line flagged: {got}")
+        if re.search("a1b2a1b2|hunter2", "".join(hits), re.IGNORECASE):
+            failures.append(f"{rule}: a key is printed in full for {text!r}")
+    for text in clean:
+        got = scan_text("t.md", text, deny, allow, idents)
+        if got:
+            failures.append(f"clean line {text!r} flagged: {got}")
+    login, token = f"://{leaks['aws-key']}:{key}@", "token=" + key
+    if redact(f"sqs{login}host.io?{token} end") != f"sqs{masked(login)}host.io?{masked(token)} end":
+        failures.append("redact() does not mask overlapping keys as one, or misplaces the second key of a line")
     if not distinctive("pickWidgetInFrame") or distinctive("isLoading") or not distinctive("MAX_RETRY_COUNT"):
         failures.append("distinctive() classification wrong")
     with tempfile.TemporaryDirectory() as tmp:
@@ -401,16 +627,15 @@ def self_test():
         os.makedirs(checkout)
         subprocess.run(["git", "init", "-q", checkout], check=True)
         open(os.path.join(checkout, "widget-card.tsx"), "w").write("export function pickWidgetInFrame() {}\n")
+        open(os.path.join(checkout, "wide-widget-card.block.tsx"), "w").close()
         subprocess.run(["git", "-C", checkout, "add", "."], check=True)
         open(os.path.join(tmp, "projects", "p", "checkout"), "w").write(checkout)
         found = project_identifiers(tmp)
-        if not {"pickWidgetInFrame", "widget-card.tsx"} <= found:
-            failures.append(f"project_identifiers missed definitions: {found}")
+        if found != {"pickWidgetInFrame", "widget-card.tsx", "wide-widget-card.block.tsx", "wide-widget-card"}:
+            failures.append(f"project_identifiers: wrong names {found}")
     failures += range_failures(leaks["ticket"], leaks["email"], leaks["pr-ref"], deny, allow, idents)
     if not scan_text("t.md", "allowed-line " + leaks["aws-key"], deny, allow, idents):
         failures.append("an allowed line hides a key")
-    if "a1B2a1B2" in "".join(scan_text("t.md", leaks["github-token"], deny, allow, idents)):
-        failures.append("a key is printed in full")
     failures += checkout_failures(leaks["github-token"], leaks["email"])
     for f in failures:
         print("FAIL", f)
