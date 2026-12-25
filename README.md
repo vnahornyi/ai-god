@@ -115,7 +115,8 @@ With no `--agent`, it installs for each detected runtime: Claude Code, Codex, th
 `--agent codex`, `--agent copilot-cli`, `--agent copilot-vscode`, `--agent copilot` (both Copilot
 interfaces), or `--agent all`.
 
-- Existing real files are moved aside to `*.pre-ai-god`, never deleted.
+- Existing real files are moved aside to a new directory under `~/.ai-god-backup` (`AI_GOD_BACKUP_DIR`),
+  never deleted; its `manifest.tsv` lists them and where each replaced symlink pointed.
 - Keep the checkout at `~/Developer/ai-god`: the global instructions and skills name that path.
   The permission rules that need an absolute path (`push-ai-god`) are written by `install.sh` for
   the checkout it runs from.

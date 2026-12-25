@@ -7,9 +7,10 @@
 #   install.sh --dry-run             # print what would change, change nothing
 #   install.sh --check               # verify the links, exit 1 on any drift
 #
-# Idempotent. An existing real file/dir is moved to <name>.pre-ai-god, never deleted.
+# Idempotent. An existing real file/dir is moved to a new directory under ~/.ai-god-backup, never
+# deleted; its manifest.tsv also records where a replaced symlink pointed.
 # Env: CLAUDE_CONFIG_DIR (default ~/.claude), CODEX_HOME (default ~/.codex),
-#      COPILOT_HOME (default ~/.copilot; CLI only),
+#      COPILOT_HOME (default ~/.copilot; CLI only), AI_GOD_BACKUP_DIR (default ~/.ai-god-backup),
 #      PROJECTS_ROOT (default ~/Developer) — where the projects named by local/memory/<project>
 #      and local/projects/<project> are checked out.
 #
@@ -24,6 +25,7 @@ CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
 COPILOT_CLI_DIR="${COPILOT_HOME:-$HOME/.copilot}"
 COPILOT_VSCODE_DIR="$HOME/.copilot"
 PROJECTS_ROOT="${PROJECTS_ROOT:-$HOME/Developer}"
+BACKUP_ROOT="${AI_GOD_BACKUP_DIR:-$HOME/.ai-god-backup}"
 
 AGENT=""
 MODE="install"
@@ -33,7 +35,7 @@ while [ $# -gt 0 ]; do
     --agent=*) AGENT="${1#*=}"; shift ;;
     --dry-run) MODE="dry-run"; shift ;;
     --check) MODE="check"; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -71,6 +73,31 @@ for agent in "${requested_agents[@]}"; do
 done
 
 drift=0
+backup=""   # this run's directory under BACKUP_ROOT, created by the first thing it keeps
+
+# Moves $1 out of the way. manifest.tsv gets one line per path: kind, original path, copy or target.
+set_aside() {
+  local dst="$1" target copy
+  if [ -L "$dst" ]; then
+    target="$(readlink "$dst")"
+    case "$target" in "$REPO"/*) rm "$dst"; return 0 ;; esac
+  fi
+  if [ -z "$backup" ]; then
+    mkdir -p "$BACKUP_ROOT"
+    backup="$(mktemp -d "$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-XXXXXX")"
+  fi
+  if [ -L "$dst" ]; then
+    printf 'link\t%s\t%s\n' "$dst" "$target" >> "$backup/manifest.tsv"
+    rm "$dst"
+    echo "unlink  $dst (was -> $target; recorded in $backup/manifest.tsv)"
+  else
+    copy="$backup/files/${dst#/}"
+    mkdir -p "$(dirname "$copy")"
+    mv "$dst" "$copy"
+    printf 'file\t%s\t%s\n' "$dst" "$copy" >> "$backup/manifest.tsv"
+    echo "moved   $dst -> $copy"
+  fi
+}
 
 link() {
   local src="$1" dst="$2"
@@ -84,18 +111,13 @@ link() {
       drift=1
       return 0 ;;
     dry-run)
-      if [ -L "$dst" ]; then echo "relink  $dst -> $src"
-      elif [ -e "$dst" ]; then echo "move    $dst -> $dst.pre-ai-god, then link -> $src"
+      if [ -L "$dst" ]; then echo "relink  $dst -> $src  (now: $(readlink "$dst"))"
+      elif [ -e "$dst" ]; then echo "move    $dst -> $BACKUP_ROOT/, then link -> $src"
       else echo "link    $dst -> $src"; fi
       return 0 ;;
   esac
   mkdir -p "$(dirname "$dst")"
-  if [ -L "$dst" ]; then
-    rm "$dst"
-  elif [ -e "$dst" ]; then
-    mv "$dst" "$dst.pre-ai-god"
-    echo "moved   $dst -> $dst.pre-ai-god"
-  fi
+  if [ -L "$dst" ] || [ -e "$dst" ]; then set_aside "$dst"; fi
   ln -s "$src" "$dst"
   echo "linked  $dst -> $src"
 }
@@ -197,7 +219,7 @@ install_claude_skills() {
     case "$MODE" in
       check) echo "DRIFT   $dir is a symlink (now: $(readlink "$dir")), expected a directory of per-skill links"; drift=1; return 0 ;;
       dry-run) echo "replace $dir symlink with a directory of per-skill links" ;;
-      *) rm "$dir"; mkdir -p "$dir"; echo "replaced $dir symlink with a directory" ;;
+      *) set_aside "$dir"; mkdir -p "$dir"; echo "replaced $dir symlink with a directory" ;;
     esac
   fi
   for skill in "$REPO"/skills/*/; do

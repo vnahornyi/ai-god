@@ -8,8 +8,8 @@ You are a coding agent asked to install, repair or verify the
 
 - **Never push, never commit** in this repo while installing. Installing changes symlinks in the
   agents' config dirs, not files in the repo.
-- **Never delete** an existing config file. `install.sh` moves real files to `*.pre-ai-god`; leave
-  those for the developer to review.
+- **Never delete** an existing config file. `install.sh` moves real files to a new directory under
+  `~/.ai-god-backup`; leave those for the developer to review.
 - **Do not edit** runtime settings, VS Code profile settings, auth files, or anything under `.system`.
 - Anything you are unsure about — stop and ask. A wrong link is silent: the agent just loads stale
   instructions.
@@ -43,7 +43,8 @@ it at the end. The VS Code target is GitHub Copilot's Agent Host, not VS Code's 
 ```
 
 Show the developer the output. Call out every `move` line explicitly — those are real files that
-will be moved aside to `*.pre-ai-god`. Wait for a yes if there is any `move`; otherwise proceed.
+will be moved aside to `~/.ai-god-backup` — and every `relink` line whose current target is not in this
+repo. Wait for a yes if there is any of either; otherwise proceed.
 
 ## 4. Install
 
@@ -85,7 +86,8 @@ available — do not edit the table yourself.
 Tell the developer, briefly:
 
 1. Which agents were linked, and the `--check` result.
-2. Any `*.pre-ai-god` files created, with paths — they decide whether to delete them.
+2. The `~/.ai-god-backup/<run>` directory, if one was created, with its `manifest.tsv` (what was moved or
+   relinked) — they decide whether to delete it.
 3. Anything skipped and why.
 4. **Restart required:** instructions and skills load at session start, so the current session
    (yours included) still runs on the old ones.
