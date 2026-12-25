@@ -3,21 +3,21 @@
 HOW the shared workflow (`skills/ai-workflow`) runs in Claude Code. Shared rules are not repeated
 here; if something below reads like a workflow rule, it belongs in the skill instead.
 
-Verified against Claude Code desktop on 2026-10-13 (Agent tool schema with `model` and `effort`;
-model list in the system prompt: Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5; effort levels in the
-app: `low · medium · high · extra · max · ultracode`). Re-verify when the model list changes.
+Verified against Claude Code desktop on 2026-12-24 (Agent tool schema with `model` and `effort`;
+model list in the system prompt: Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5; effort levels in the
+app, as of 2026-10-13: `low · medium · high · extra · max · ultracode`). Re-verify when the model list changes.
 
 ## Model mapping
 
 | Class | Main session (picker) | Subagent (`model`, `effort`) | Notes |
 |---|---|---|---|
-| FRONTIER_REASONING | Opus 5.5 · medium | `opus`, `medium` | Planning, architecture decisions, independent review and its fix decisions, escalation questions |
-| FRONTIER_REASONING — high-risk | Opus 5.5 · high | `opus`, `high` | Security, data-loss, architectural or ambiguous review/escalation |
-| STRONG_GENERAL — `interactive` run mode | Sonnet 5.5 · medium | `sonnet`, `medium` | Interactive implementation and fixes: fastest measured implementer (~27 s per eval task, 77/78 — `evals/results/2026-10-14-models.md`) |
-| STRONG_GENERAL — `background` run mode (**trial since 2026-10-13**) | Haiku 5.5 · extra | `haiku`, `xhigh` | Planned work the developer does not wait on: ~1.7 min, ≈1/30 of Opus cost per eval task, 75/78. Trial: **one** failed meaningful attempt ends the run; the developer decides whether to rerun on Opus 5.5 medium. No ultracode |
+| FRONTIER_REASONING | Opus 5.6 · medium | `opus`, `medium` | Planning, architecture decisions, independent review and its fix decisions, escalation questions |
+| FRONTIER_REASONING — high-risk | Opus 5.6 · high | `opus`, `high` | Security, data-loss, architectural or ambiguous review/escalation |
+| STRONG_GENERAL — `interactive` run mode | Sonnet 5.6 · medium | `sonnet`, `medium` | Interactive implementation and fixes. Sonnet 5.5 was the fastest measured implementer (~27 s per eval task, 77/78 — `evals/results/2026-10-14-models.md`); 5.6 is not yet measured |
+| STRONG_GENERAL — `background` run mode (**trial since 2026-10-13**) | Haiku 5.5 · extra | `haiku`, `xhigh` | Planned work the developer does not wait on: ~1.7 min, ≈1/30 of Opus cost per eval task, 75/78. Trial: **one** failed meaningful attempt ends the run; the developer decides whether to rerun on Opus 5.6 medium. No ultracode |
 | FAST_ROUTINE | Haiku 5.5 · low | `haiku`, `low` | Mechanical subagents; inline is usually cheaper |
 
-Alternative for implementation: Opus 5.5 · medium. Sonnet 5 (not 5.5) could not implement from a
+Alternative for implementation: Opus 5.6 · medium. Sonnet 5 (not 5.5) could not implement from a
 clear plan — do not map it. Fable 5.1 is not available to this developer. `wf-retro` logs every
 reviewed task with its implementer in project memory `implementation-log` and advises when a mapping
 should change.
@@ -38,7 +38,7 @@ holds the rules for a background run.
 
 | Run mode | Implementer | Where it runs |
 |---|---|---|
-| `interactive` | Sonnet 5.5 · medium | The developer's session (switch the model in the picker), or a new session opened with it |
+| `interactive` | Sonnet 5.6 · medium | The developer's session (switch the model in the picker), or a new session opened with it |
 | `background` | Haiku 5.5 · extra (`xhigh`) | Form A or B below — never the developer's working tree |
 
 Both forms start from a worktree made by the `worktree` skill — `wt new <branch> --from <base>
