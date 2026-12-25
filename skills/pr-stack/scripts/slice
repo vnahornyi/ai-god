@@ -362,8 +362,10 @@ def run_build(args, cwd):
         if args.dry_run:
             print("\nDry run: no branches created.")
             return []
-        for n in slices:
-            git("branch", names[n], tips[n], cwd=cwd)
+        p = subprocess.run(["git", "update-ref", "--stdin"], cwd=cwd, capture_output=True, text=True,
+                           input="".join(f"create refs/heads/{names[n]} {tips[n]}\n" for n in slices))
+        if p.returncode:
+            return [f"no branch was created: {p.stderr.strip()}"]
         print("\nCreated (branch, sha for the manifest):")
         for n in slices:
             print(f"  {names[n]} {tips[n]}")
@@ -651,7 +653,7 @@ def gh_bin():
     return os.environ.get("SLICE_GH", "gh")
 
 
-def read_manifest(path):
+def read_manifest(path, texts=False):
     try:
         manifest = json.load(open(path, encoding="utf-8"))
     except (OSError, ValueError) as e:
@@ -660,25 +662,29 @@ def read_manifest(path):
     if not manifest.get("source") or not manifest.get("base") or not manifest.get("slices"):
         errors.append("the manifest needs `source`, `base` and a non-empty `slices` list")
     for i, s in enumerate(manifest.get("slices") or [], 1):
-        for key in ("branch", "title", "body_file"):
+        for key in ("branch", "title", "body_file") if texts else ("branch",):
             if not s.get(key):
                 errors.append(f"slice {i}: `{key}` is missing")
-        if s.get("body_file") and not os.path.isfile(s["body_file"]):
+        if texts and s.get("body_file") and not os.path.isfile(s["body_file"]):
             errors.append(f"slice {i}: body file {s['body_file']} does not exist")
     manifest.setdefault("remote", "origin")
     return manifest, errors
 
 
-def update_manifest(path, slice_values, **values):
-    """Write what a command established (shas, PR numbers, the remote's URL) into the manifest file."""
+def update_manifest(path, slice_values, done, **values):
+    """Write what a command established (shas, PR numbers, the remote's URL) into the manifest file. `done` tells the
+    developer what has already happened when the file cannot be written."""
     with open(path, encoding="utf-8") as f:
         manifest = json.load(f)
     manifest.update(values)
     for s in manifest["slices"]:
         s.update(slice_values[s["branch"]])
-    with open(f"{path}.new", "w", encoding="utf-8") as f:
-        json.dump(manifest, f, ensure_ascii=False, indent=2)
-    os.replace(f"{path}.new", path)
+    try:
+        with open(f"{path}.new", "w", encoding="utf-8") as f:
+            json.dump(manifest, f, ensure_ascii=False, indent=2)
+        os.replace(f"{path}.new", path)
+    except OSError as e:
+        raise Fail(f"cannot write {path}: {e.strerror}. {done}")
 
 
 def is_ancestor(old, new, cwd):
@@ -688,6 +694,9 @@ def is_ancestor(old, new, cwd):
 def push_url(remote, cwd):
     """The one URL `git push` writes to. It can differ from the fetch URL, so branches are read from it too."""
     urls = out("remote", "get-url", "--push", "--all", remote, cwd=cwd).split()
+    if any(re.match(r"https?://[^/]*@", url) for url in urls):
+        raise Fail(f"the URL of {remote} holds credentials, which would end up in the manifest and in messages; keep "
+                   f"them in a git credential helper and remove them from the URL")
     if len(urls) != 1:
         raise Fail(f"{remote} pushes to {len(urls)} URLs ({', '.join(urls)}); a stack is published to one repository")
     return urls[0]
@@ -707,7 +716,7 @@ def gh_env(repo):
 
 
 def run_publish(args, cwd):
-    manifest, errors = read_manifest(args.manifest)
+    manifest, errors = read_manifest(args.manifest, texts=True)
     if errors:
         return errors
     source, remote, base, slices = manifest["source"], manifest["remote"], manifest["base"], manifest["slices"]
@@ -832,7 +841,8 @@ def run_publish(args, cwd):
                 numbers.append(link.strip().rstrip("/").rsplit("/", 1)[-1] if link else f"<PR {i + 1}>")
         if not args.dry_run:
             update_manifest(args.manifest, {s["branch"]: {"pr": int(n)} for s, n in zip(slices, numbers)},
-                            remote_url=url)
+                            f"The branches are pushed and the PRs are open ({', '.join('#' + n for n in numbers)}), but "
+                            f"not linked into a stack", remote_url=url)
         already_stacked = not opened and not read_stacks(numbers)[1]
         if already_stacked:
             print("- the PRs already form one stack in this order; not linking again")
@@ -842,6 +852,11 @@ def run_publish(args, cwd):
             print("Dry run: nothing was fetched, pushed or opened.")
             return []
         stacks, errors = read_stacks(numbers)
+        published = {ref.removeprefix("refs/heads/"): sha for sha, ref in (line.split("\t") for line in out(
+            "ls-remote", "--heads", url, *shas, cwd=root).splitlines())}
+        errors += [f"{b}: {remote} has {published.get(b, 'no such branch')}, not the approved {sha}; someone changed it "
+                   f"during the publish: take it in with `slice restack --verify`" for b, sha in shas.items()
+                   if published.get(b) != sha]
         if errors:
             return errors
         print(f"Stack #{stacks.pop()}: " + " ".join(f"#{n}" for n in numbers))
@@ -1037,7 +1052,9 @@ def run_restack(args, cwd):
     if p.returncode:
         return [f"a branch changed during the restack; nothing was moved: {p.stderr.strip()}"]
     if args.verify:
-        update_manifest(args.manifest, {b: {"sha": new_tips[b]} for b in branches})
+        update_manifest(args.manifest, {b: {"sha": new_tips[b]} for b in branches},
+                        "The branches are moved and verified, but their new shas are not recorded; make the file "
+                        "writable and rerun restack")
     if published:
         review_after_restack(branches, published, new_tips, source)
     done = f"Restacked {len(branches)} branch(es), {len(moves)} moved"
@@ -1118,6 +1135,8 @@ def main(argv):
             errors = run_build(args, cwd)
     except Fail as e:
         errors = [str(e)]
+    except OSError as e:
+        errors = [f"{e.filename}: {e.strerror}"]
     for e in errors:
         print(f"error: {e}", file=sys.stderr)
     return 1 if errors else 0
@@ -1185,6 +1204,13 @@ def self_test():
          and not out("status", "--porcelain", cwd=d).strip() and len(out("worktree", "list", cwd=d).splitlines()) == 1)
     code, text = run(d, "build", "--base", "main", "--prefix", "T-1")
     case("refuses existing branches", code == 1 and "branch exists" in text, text)
+
+    git("branch", "-m", "T-1/1-extract", "T-1/kept", cwd=d)
+    git("branch", "-D", "T-1/2-contract", "T-1/3-ui", cwd=d)
+    os.makedirs(os.path.join(d, ".git/refs/heads/T-1/3-ui.lock"))
+    code, text = run(d, "build", "--base", "main", "--prefix", "T-1")
+    case("a build that cannot create every branch creates none", code == 1 and "no branch was created" in text
+         and [b for b in branches(d) if b.startswith("T-1/")] == ["T-1/kept"], text)
 
     # 2. Trailer errors.
     d = repo()
@@ -1383,6 +1409,8 @@ if a[:2] == ["pr", "list"]:
     fork = [{{"number": 900, "state": "OPEN", "isDraft": False, "baseRefName": "main", "isCrossRepository": True}}]
     if os.environ.get("FAKE_REUSED"): fork.append({{"number": 50, "state": "MERGED", "isDraft": False, "baseRefName": "main"}})
     print(json.dumps(fork + ([{{"number": found[0], "state": "OPEN", "isDraft": True, "baseRefName": base[0]}}] if found else [])))
+elif a[:2] == ["pr", "edit"] and os.environ.get("FAKE_PUSH"):
+    subprocess.run(["git", "update-ref", "refs/heads/S-1-a", os.environ["FAKE_PUSH"]], cwd={remote!r}, check=True)
 elif a[:2] == ["pr", "view"]: print(json.dumps({{"number": int(a[2]), "state": "OPEN", "isDraft": True}}))
 elif a[:2] == ["pr", "edit"] and "--base" in a and "stack link" in open({log_path!r}).read():
     sys.exit("GraphQL: Cannot change the base branch because the pull request is part of a stack.")
@@ -1406,7 +1434,7 @@ elif a[:1] == ["api"]:
 
     def approve(path):
         listed = json.load(open(path))["slices"]
-        update_manifest(path, {s["branch"]: {"sha": out("rev-parse", s["branch"], cwd=src).strip()} for s in listed})
+        update_manifest(path, {s["branch"]: {"sha": out("rev-parse", s["branch"], cwd=src).strip()} for s in listed}, "")
 
     code, text = run(dev, "publish", "--manifest", manifest)
     case("publish refuses a manifest without approved shas", code == 1 and "approves no sha" in text
@@ -1444,6 +1472,8 @@ elif a[:1] == ["api"]:
     case("publish reads the branches from the push URL and records it with the PR numbers",
          len(git("ls-remote", "--heads", remote, "S-1-a", "S-2-b").stdout.splitlines()) == 2
          and recorded["remote_url"] == remote and [s["pr"] for s in recorded["slices"]] == [101, 102], text)
+    unrecorded_url = os.path.join(tmp, "no-url.json")
+    json.dump({k: v for k, v in recorded.items() if k != "remote_url"}, open(unrecorded_url, "w"))
     case("publish pushes, opens chained draft PRs and links one stack",
          code == 0 and "Stack #7: #101 #102" in text
          and git("ls-remote", "--heads", remote, "S-2-b").stdout.strip() != ""
@@ -1453,6 +1483,19 @@ elif a[:1] == ["api"]:
     code, text = run(dev, "status", "--manifest", manifest)
     case("status reports stack positions and the failing check of each PR",
          code == 1 and "position 1/2" in text and "failing: lint" in text and "#102" in text, text)
+    os.environ["FAKE_PUSH"] = out("rev-parse", "S-2-b", cwd=src).strip()
+    race = os.path.join(tmp, "race.json")
+    json.dump({**recorded, "slices": recorded["slices"][:1]}, open(race, "w"))
+    code, text = run(dev, "publish", "--manifest", race)
+    git("update-ref", "refs/heads/S-1-a", checked, cwd=remote)
+    del os.environ["FAKE_PUSH"]
+    case("publish fails when a published branch changed under it", code == 1 and "not the approved" in text, text)
+    secret = repo()
+    git("remote", "add", "origin", "https://user:hunter2@127.0.0.1:1/o/r.git", cwd=secret)
+    code, text = run(secret, "publish", "--manifest", manifest)
+    code2, text2 = run(secret, "status", "--manifest", unrecorded_url)
+    case("a remote URL with credentials is refused and never shown", code == 1 and code2 == 1
+         and "credentials" in text and "credentials" in text2 and "hunter2" not in text + text2, text + text2)
     other = repo()
     git("remote", "add", "origin", "git@github.com:x/y.git", cwd=other)
     code, text = run(other, "status", "--manifest", manifest)
@@ -1505,7 +1548,19 @@ elif a[:1] == ["api"]:
          and out("rev-parse", "S-2-b", cwd=src) == before, text)
     git("branch", "-f", "S-1-a", tip, cwd=src)
     kept = open(manifest).read()
+    os.mkdir(f"{manifest}.new")
+    code, text = run(src, "restack", "--manifest", manifest, "--verify", "true")
+    os.rmdir(f"{manifest}.new")
+    case("a manifest that cannot be written says what is already done", code == 1 and "cannot write" in text
+         and "are moved and verified" in text and open(manifest).read() == kept, text)
+    git("branch", "-f", "S-2-b", before.strip(), cwd=src)
+    os.rename(bodies[0], bodies[0] + ".away")
     code, text = run(src, "restack", "--manifest", manifest)
+    code2, text2 = run(dev, "status", "--manifest", manifest)
+    code3, text3 = run(dev, "preview", "--manifest", manifest)
+    os.rename(bodies[0] + ".away", bodies[0])
+    case("only publish needs the PR texts", "#101" in text2 and "body file" not in text + text2
+         and code3 == 1 and "body file" in text3, text + text2 + text3)
     case("restack without --verify approves nothing", code == 0 and "not verified" in text
          and open(manifest).read() == kept, text)
     git("branch", "-f", "S-2-b", before.strip(), cwd=src)
