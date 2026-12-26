@@ -9,6 +9,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+## 1.0.0
+
 ### Agents work on a branch, you approve the branch
 
 - What: in a worktree of its own an agent commits its finished steps and stops once, with the whole branch.
