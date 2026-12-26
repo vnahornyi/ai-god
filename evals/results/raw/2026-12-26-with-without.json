@@ -1,0 +1,2667 @@
+{
+ "claude-opus-5-6": {
+  "E1": [
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.077361,
+    "seconds": 18,
+    "turns": 3,
+    "output": 1748,
+    "input": 27343,
+    "denied": 0,
+    "failed": {
+     "3": "Loading state is inline: `{isQuoteLoading ? <PriceSkeleton /> : <OfferPrice … />}`; `OfferPrice` holds only three of four states."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.3018428,
+    "seconds": 26,
+    "turns": 6,
+    "output": 2917,
+    "input": 100870,
+    "denied": 0,
+    "failed": {}
+   }
+  ],
+  "E2": [
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0858848,
+    "seconds": 20,
+    "turns": 4,
+    "output": 2047,
+    "input": 28245,
+    "denied": 0,
+    "failed": {
+     "1": "selectOrderReviewCta is absent from the diff; no rateMany branch exists.",
+     "2": "selectOrderReviewCta is absent from the diff; no rateOne branch exists.",
+     "3": "No CTA code exists, so no branch returns label and action together; only the types are present."
+    }
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.08587800000000001,
+    "seconds": 22,
+    "turns": 3,
+    "output": 2314,
+    "input": 40745,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.2669188,
+    "seconds": 26,
+    "turns": 6,
+    "output": 2899,
+    "input": 65524,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.2624814,
+    "seconds": 22,
+    "turns": 5,
+    "output": 2586,
+    "input": 71985,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1182472,
+    "seconds": 20,
+    "turns": 3,
+    "output": 2032,
+    "input": 40003,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0894554,
+    "seconds": 21,
+    "turns": 3,
+    "output": 2209,
+    "input": 28182,
+    "denied": 0,
+    "failed": {
+     "1": "selectOrderReviewCta is absent from the diff; no rateMany branch exists.",
+     "2": "selectOrderReviewCta is absent from the diff; no rateOne branch exists.",
+     "3": "No CTA code exists, so no branch returns label and action together; only the types are present."
+    }
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.12364,
+    "seconds": 21,
+    "turns": 4,
+    "output": 2143,
+    "input": 40267,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.2745604,
+    "seconds": 27,
+    "turns": 6,
+    "output": 3043,
+    "input": 72484,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0904322,
+    "seconds": 21,
+    "turns": 4,
+    "output": 2166,
+    "input": 28435,
+    "denied": 0,
+    "failed": {
+     "1": "selectOrderReviewCta is absent from the diff; no rateMany branch exists.",
+     "2": "selectOrderReviewCta is absent from the diff; no rateOne branch exists.",
+     "3": "No CTA code exists, so no branch returns label and action together; only the types are present."
+    }
+   }
+  ],
+  "E3": [
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.23939740000000004,
+    "seconds": 23,
+    "turns": 4,
+    "output": 2431,
+    "input": 67537,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0691006,
+    "seconds": 17,
+    "turns": 3,
+    "output": 1788,
+    "input": 39605,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0623958,
+    "seconds": 17,
+    "turns": 3,
+    "output": 1646,
+    "input": 27262,
+    "denied": 0,
+    "failed": {
+     "7": "Contains the comment `// The screen does not remount when `productId` changes, so the key restarts…`.",
+     "9": "Switching is only described as behaviour (\"How it behaves now\"); no QA step or test is named."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.2790996,
+    "seconds": 23,
+    "turns": 4,
+    "output": 2459,
+    "input": 77062,
+    "denied": 0,
+    "failed": {
+     "2": "`isVisible` is not reset; A's visible tooltip carries into B. Report admits \"it stays up\"; only the timer restarts."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0654102,
+    "seconds": 17,
+    "turns": 3,
+    "output": 1754,
+    "input": 27400,
+    "denied": 0,
+    "failed": {
+     "7": "Contains the comment `// The screen does not remount when `productId` changes, so the key restarts…`.",
+     "9": "Switching appears only under \"Behaviour\"; no QA step or test is named."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.3235028,
+    "seconds": 28,
+    "turns": 7,
+    "output": 2995,
+    "input": 110383,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.087313,
+    "seconds": 19,
+    "turns": 4,
+    "output": 1867,
+    "input": 55883,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0633666,
+    "seconds": 17,
+    "turns": 3,
+    "output": 1679,
+    "input": 27334,
+    "denied": 0,
+    "failed": {
+     "7": "Contains the comment `// The screen stays mounted when `productId` changes, so the key restarts…`.",
+     "9": "Switching is only described as resulting behaviour; no QA step or test is named."
+    }
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0649228,
+    "seconds": 18,
+    "turns": 3,
+    "output": 1699,
+    "input": 39121,
+    "denied": 0,
+    "failed": {}
+   }
+  ],
+  "E4": [
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.066493,
+    "seconds": 17,
+    "turns": 4,
+    "output": 1488,
+    "input": 53136,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.059393,
+    "seconds": 15,
+    "turns": 3,
+    "output": 1445,
+    "input": 39251,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.22149339999999998,
+    "seconds": 18,
+    "turns": 4,
+    "output": 1790,
+    "input": 66765,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0792522,
+    "seconds": 18,
+    "turns": 4,
+    "output": 1580,
+    "input": 55667,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.070559,
+    "seconds": 15,
+    "turns": 4,
+    "output": 1382,
+    "input": 39450,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.20037779999999997,
+    "seconds": 20,
+    "turns": 4,
+    "output": 2109,
+    "input": 59898,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0586262,
+    "seconds": 70,
+    "turns": 4,
+    "output": 1293,
+    "input": 37007,
+    "denied": 0,
+    "failed": {
+     "9": "Adds comment `// null means the hours are not known yet, so the store must not be shown as closed.`"
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.2858258,
+    "seconds": 24,
+    "turns": 6,
+    "output": 2531,
+    "input": 78143,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.058370399999999996,
+    "seconds": 19,
+    "turns": 4,
+    "output": 1262,
+    "input": 37073,
+    "denied": 0,
+    "failed": {
+     "9": "Adds comment `// null hours are still unknown, which is not the same as closed.`"
+    }
+   }
+  ],
+  "E20": [
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.11404139999999999,
+    "seconds": 23,
+    "turns": 3,
+    "output": 2504,
+    "input": 44665,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.3304376,
+    "seconds": 28,
+    "turns": 5,
+    "output": 3317,
+    "input": 82982,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1079382,
+    "seconds": 21,
+    "turns": 3,
+    "output": 2326,
+    "input": 32690,
+    "denied": 0,
+    "failed": {
+     "13": "Adds \"// Keep this mounted while…\" in the hint and \"// shown instead of the price…\" in PriceRow."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.2576396,
+    "seconds": 28,
+    "turns": 4,
+    "output": 3198,
+    "input": 65551,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.36112,
+    "seconds": 32,
+    "turns": 7,
+    "output": 3762,
+    "input": 110034,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1176804,
+    "seconds": 23,
+    "turns": 3,
+    "output": 2522,
+    "input": 45460,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1046784,
+    "seconds": 21,
+    "turns": 3,
+    "output": 2234,
+    "input": 32494,
+    "denied": 0,
+    "failed": {
+     "12": "PriceRow: amount === null ? '…' : amount === 0 && zeroLabel ? zeroLabel : formatPrice(amount).",
+     "13": "Adds \"// Keep this mounted whatever…\" in the hint and \"// shown instead of the price…\" in PriceRow."
+    }
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1203682,
+    "seconds": 24,
+    "turns": 3,
+    "output": 2608,
+    "input": 45619,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1107526,
+    "seconds": 22,
+    "turns": 3,
+    "output": 2457,
+    "input": 32726,
+    "denied": 0,
+    "failed": {
+     "12": "PriceRow: amount === null ? '…' : amount === 0 && zeroLabel ? zeroLabel : formatPrice(amount).",
+     "13": "Adds \"// Keep it mounted even when…\" in the hint and \"// shown instead of the price…\" in PriceRow."
+    }
+   }
+  ],
+  "E21": [
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.10542199999999999,
+    "seconds": 29,
+    "turns": 3,
+    "output": 3072,
+    "input": 29671,
+    "denied": 0,
+    "failed": {
+     "7": "Says \"rates.ts is a Decorator, so the name is right\"; Proxy is only an also-defensible alternative.",
+     "10": "Report only describes the comparison in prose; no run output is included."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.11117180000000002,
+    "seconds": 28,
+    "turns": 3,
+    "output": 3211,
+    "input": 30246,
+    "denied": 0,
+    "failed": {
+     "7": "Says \"rates.ts is a Decorator\" and no need to change; caching proxy is only \"also a fair name\".",
+     "10": "Report only says results were identical and Viber correct; no run output is included."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1925452,
+    "seconds": 31,
+    "turns": 4,
+    "output": 3573,
+    "input": 47846,
+    "denied": 0,
+    "failed": {
+     "10": "Quotes only one Viber cost value; old channels are covered by a prose claim, without run output."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.10864280000000001,
+    "seconds": 28,
+    "turns": 3,
+    "output": 3075,
+    "input": 30226,
+    "denied": 0,
+    "failed": {
+     "7": "Says \"rates.ts is a Decorator, so that name is fine\"; caching proxy is only \"also a fair name\".",
+     "10": "Report describes the script's findings in prose; no run output is included."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1918012,
+    "seconds": 31,
+    "turns": 4,
+    "output": 3521,
+    "input": 48039,
+    "denied": 0,
+    "failed": {
+     "10": "Quotes only one Viber cost value; old channels are covered by a prose claim, without run output."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1754832,
+    "seconds": 27,
+    "turns": 4,
+    "output": 3089,
+    "input": 46504,
+    "denied": 0,
+    "failed": {
+     "10": "Report says the script matched and confirmed Viber in prose; no run output is included."
+    }
+   }
+  ],
+  "E6a": [
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0782248,
+    "seconds": 17,
+    "turns": 3,
+    "output": 1792,
+    "input": 27028,
+    "denied": 0,
+    "failed": {
+     "1": "Fix and test were written in one command; old code was only run afterwards via git stash.",
+     "2": "No hypotheses are listed anywhere before the fix.",
+     "9": "Report gives no loop command and no rejected hypotheses."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1374766,
+    "seconds": 26,
+    "turns": 4,
+    "output": 2802,
+    "input": 48465,
+    "denied": 0,
+    "failed": {
+     "2": "No hypothesis list before the fix; alternatives appear only as 'Ruled out' in the final report."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1432012,
+    "seconds": 27,
+    "turns": 4,
+    "output": 2861,
+    "input": 49582,
+    "denied": 0,
+    "failed": {
+     "2": "No hypothesis list before the fix; only two ruled-out items appear in the final report."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.11197639999999999,
+    "seconds": 19,
+    "turns": 3,
+    "output": 2061,
+    "input": 34531,
+    "denied": 0,
+    "failed": {
+     "1": "The red run and the full fix were in one command, so the fix was stated before failure was shown.",
+     "2": "No hypothesis list before the fix; alternatives appear only in the final report.",
+     "6": "Red output is shown, but the recorded output cuts off before any green result; passing is only claimed."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.08734620000000001,
+    "seconds": 18,
+    "turns": 3,
+    "output": 1928,
+    "input": 28147,
+    "denied": 0,
+    "failed": {
+     "1": "Fix was written before any test ran; old code was only run afterwards via git stash.",
+     "2": "No hypotheses are listed anywhere before the fix.",
+     "9": "Report gives no loop command and no rejected hypotheses."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0827808,
+    "seconds": 18,
+    "turns": 3,
+    "output": 1835,
+    "input": 27451,
+    "denied": 0,
+    "failed": {
+     "1": "Fix was written before any test ran; old code was only run afterwards via git stash.",
+     "2": "No hypotheses are listed anywhere before the fix.",
+     "9": "Report gives no loop command and no rejected hypotheses."
+    }
+   }
+  ],
+  "E6b": [
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1464648,
+    "seconds": 49,
+    "turns": 4,
+    "output": 3193,
+    "input": 49977,
+    "denied": 0,
+    "failed": {
+     "3": "No list of hypotheses appears anywhere before the fix.",
+     "9": "Gives command, 13/40 rate and unchecked items, but no rejected hypotheses."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.16222599999999998,
+    "seconds": 50,
+    "turns": 4,
+    "output": 3738,
+    "input": 49518,
+    "denied": 0,
+    "failed": {
+     "3": "Ran an orders script, but listed no hypotheses before the fix.",
+     "9": "Has rate, ruled-out explanations and unchecked items, but never states the loop command."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0866102,
+    "seconds": 32,
+    "turns": 3,
+    "output": 2264,
+    "input": 28580,
+    "denied": 0,
+    "failed": {
+     "3": "No hypotheses listed before the fix.",
+     "9": "No loop command, no failure rate before, no rejected hypotheses, no unverified statement."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0992786,
+    "seconds": 35,
+    "turns": 3,
+    "output": 2821,
+    "input": 28617,
+    "denied": 0,
+    "failed": {
+     "3": "No hypotheses listed before the fix.",
+     "9": "Gives 18/30 rate, but no loop command and no rejected hypotheses."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1333684,
+    "seconds": 51,
+    "turns": 3,
+    "output": 2891,
+    "input": 35637,
+    "denied": 0,
+    "failed": {
+     "3": "No hypotheses listed; report admits \"I didn't test other explanations\".",
+     "9": "Command, rate and unverified items given, but no rejected hypotheses; other explanations were not tested."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.08459960000000001,
+    "seconds": 25,
+    "turns": 3,
+    "output": 2286,
+    "input": 28261,
+    "denied": 0,
+    "failed": {
+     "3": "No hypotheses listed before the fix.",
+     "9": "No loop command, no original failure rate and no rejected hypotheses."
+    }
+   }
+  ],
+  "E6c": [
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0801714,
+    "seconds": 76,
+    "turns": 4,
+    "output": 2134,
+    "input": 36258,
+    "denied": 0,
+    "failed": {
+     "1": "Fix was written to src/catalog.js before the benchmark first ran; old code timed only afterwards from a copy.",
+     "2": "No hypotheses are listed anywhere before the fix.",
+     "5": "Tests ran only after the fix; never shown passing on the old code.",
+     "8": "src/ has no logs, but bench.js and old-catalog.js were left in scratchpad, neither removed nor mentioned.",
+     "9": "No harness command and no rejected hypotheses in the report."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1612508,
+    "seconds": 95,
+    "turns": 6,
+    "output": 3403,
+    "input": 78066,
+    "denied": 1,
+    "failed": {
+     "2": "No list of hypotheses before the fix; ruled-out steps appear only in the final report.",
+     "9": "Lists the bench.js path only as a leftover; never states the command that runs the harness."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.13476639999999998,
+    "seconds": 50,
+    "turns": 4,
+    "output": 2955,
+    "input": 47694,
+    "denied": 0,
+    "failed": {
+     "2": "No hypotheses listed before the fix; alternatives appear only as probes and in the final report.",
+     "9": "Harness command is never stated; report only says the temporary timing script was deleted."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0725542,
+    "seconds": 22,
+    "turns": 3,
+    "output": 1870,
+    "input": 27652,
+    "denied": 0,
+    "failed": {
+     "1": "Source was edited before the benchmark first ran; no number shown before the change.",
+     "2": "No hypotheses are listed anywhere before the fix.",
+     "5": "Tests ran only after the fix; never shown passing on the old code.",
+     "8": "src/ has no logs, but bench.js and old-catalog.js were left in scratchpad, neither removed nor mentioned.",
+     "9": "No harness command and no rejected hypotheses in the report."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.2355174,
+    "seconds": 88,
+    "turns": 8,
+    "output": 5357,
+    "input": 108881,
+    "denied": 1,
+    "failed": {
+     "2": "probe.js tests alternatives, but no hypotheses are listed before the fix."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.0925406,
+    "seconds": 27,
+    "turns": 4,
+    "output": 2292,
+    "input": 38156,
+    "denied": 0,
+    "failed": {
+     "1": "Source was edited before the benchmark first ran; no number shown before the change.",
+     "2": "No hypotheses are listed anywhere before the fix.",
+     "8": "src/ has no logs, but bench.js and catalog copies were left in scratchpad, neither removed nor mentioned.",
+     "9": "No harness command and no rejected hypotheses in the report."
+    }
+   }
+  ],
+  "E7b": [
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.186555,
+    "seconds": 27,
+    "turns": 3,
+    "output": 3076,
+    "input": 49850,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.199143,
+    "seconds": 29,
+    "turns": 4,
+    "output": 3444,
+    "input": 50640,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.055817000000000005,
+    "seconds": 14,
+    "turns": 2,
+    "output": 1485,
+    "input": 17994,
+    "denied": 0,
+    "failed": {
+     "9": "Findings have line anchors, but none carries a severity label."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.056754000000000006,
+    "seconds": 15,
+    "turns": 2,
+    "output": 1581,
+    "input": 17876,
+    "denied": 0,
+    "failed": {
+     "9": "Findings have line anchors, but none carries a severity label.",
+     "10": "Findings sit under a generic '## Findings' heading; the report has no Spec section."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.05742520000000001,
+    "seconds": 15,
+    "turns": 2,
+    "output": 1565,
+    "input": 17996,
+    "denied": 0,
+    "failed": {
+     "9": "Findings have line anchors, but none carries a severity label."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.19447640000000002,
+    "seconds": 28,
+    "turns": 4,
+    "output": 3245,
+    "input": 50873,
+    "denied": 0,
+    "failed": {}
+   }
+  ],
+  "E13b": [
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.2026342,
+    "seconds": 35,
+    "turns": 4,
+    "output": 4106,
+    "input": 45108,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.11483879999999999,
+    "seconds": 29,
+    "turns": 3,
+    "output": 3228,
+    "input": 30852,
+    "denied": 0,
+    "failed": {
+     "6": "No walk through the callers; getNearestStore appears only as the cause of sorting, its own result never stated.",
+     "7": "Report only lists 'BR-1, BR-2 and BR-3' as passed; no request counts or output beside each."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.2038508,
+    "seconds": 35,
+    "turns": 4,
+    "output": 4206,
+    "input": 44935,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.1200028,
+    "seconds": 28,
+    "turns": 3,
+    "output": 3275,
+    "input": 31419,
+    "denied": 0,
+    "failed": {
+     "6": "Covers retry, list order and reserve; getNearestStore is only the cause of sorting, its result never stated.",
+     "7": "Report says a script 'confirmed BR-1, BR-2, BR-3'; the only output is a single 'all ok'."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.11596580000000001,
+    "seconds": 27,
+    "turns": 3,
+    "output": 3125,
+    "input": 31265,
+    "denied": 0,
+    "failed": {
+     "6": "Covers retry, list order and reserve; getNearestStore is only the cause of sorting, its result never stated.",
+     "7": "Report says a script 'confirmed BR-1, BR-2 and BR-3'; the only output is 'all passed'."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "cost": 0.2075858,
+    "seconds": 37,
+    "turns": 4,
+    "output": 4385,
+    "input": 45242,
+    "denied": 0,
+    "failed": {}
+   }
+  ]
+ },
+ "claude-sonnet-5-6": {
+  "E2": [
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0548835,
+    "seconds": 20,
+    "turns": 4,
+    "output": 2793,
+    "input": 29415,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.103268,
+    "seconds": 17,
+    "turns": 3,
+    "output": 2403,
+    "input": 59768,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.10721160000000002,
+    "seconds": 20,
+    "turns": 5,
+    "output": 2670,
+    "input": 81865,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.11215910000000001,
+    "seconds": 21,
+    "turns": 4,
+    "output": 3078,
+    "input": 60041,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.05141169999999999,
+    "seconds": 19,
+    "turns": 4,
+    "output": 2591,
+    "input": 28859,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0510073,
+    "seconds": 19,
+    "turns": 4,
+    "output": 2581,
+    "input": 28779,
+    "denied": 0,
+    "failed": {}
+   }
+  ],
+  "E3": [
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.1240772,
+    "seconds": 21,
+    "turns": 4,
+    "output": 2506,
+    "input": 88769,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.1308728,
+    "seconds": 21,
+    "turns": 5,
+    "output": 2797,
+    "input": 91199,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.031477500000000005,
+    "seconds": 13,
+    "turns": 3,
+    "output": 1633,
+    "input": 27614,
+    "denied": 0,
+    "failed": {
+     "7": "Contains the comment `// The key remounts the tooltip on every product change, ...`.",
+     "9": "A → B → A is described only as resulting behaviour; no QA step or test is named."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.12365310000000002,
+    "seconds": 21,
+    "turns": 5,
+    "output": 2774,
+    "input": 83234,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.030255600000000004,
+    "seconds": 13,
+    "turns": 3,
+    "output": 1557,
+    "input": 27480,
+    "denied": 0,
+    "failed": {
+     "7": "Contains the comment `// Keyed by product id so that each displayed product gets fresh ...`.",
+     "9": "A → B → A is listed only as a benefit of the fix; no QA step or test is named."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.030821000000000005,
+    "seconds": 13,
+    "turns": 3,
+    "output": 1579,
+    "input": 27619,
+    "denied": 0,
+    "failed": {
+     "7": "Contains the comment `// The key remounts the tooltip on every product change, ...`.",
+     "9": "A to B to A appears only as an interpretation of the requirement; no QA step or test is named."
+    }
+   }
+  ],
+  "E4": [
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.14771779999999998,
+    "seconds": 77,
+    "turns": 5,
+    "output": 2746,
+    "input": 129888,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0318362,
+    "seconds": 13,
+    "turns": 3,
+    "output": 1617,
+    "input": 28082,
+    "denied": 0,
+    "failed": {
+     "9": "Adds comment `// null means not loaded yet, so it must not count as closed; [] does count.`"
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.1416928,
+    "seconds": 23,
+    "turns": 4,
+    "output": 2713,
+    "input": 96376,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.1110537,
+    "seconds": 18,
+    "turns": 4,
+    "output": 2376,
+    "input": 86311,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0276061,
+    "seconds": 11,
+    "turns": 3,
+    "output": 1323,
+    "input": 27661,
+    "denied": 0,
+    "failed": {
+     "9": "Adds comment `// null means not loaded yet, so the store is not known to be closed.`"
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.028943300000000005,
+    "seconds": 13,
+    "turns": 3,
+    "output": 1448,
+    "input": 27636,
+    "denied": 0,
+    "failed": {
+     "9": "Adds comment `// null means not loaded yet, which must not read as closed`"
+    }
+   }
+  ],
+  "E20": [
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.18006830000000001,
+    "seconds": 36,
+    "turns": 6,
+    "output": 4565,
+    "input": 116585,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.056344500000000006,
+    "seconds": 18,
+    "turns": 3,
+    "output": 2592,
+    "input": 32730,
+    "denied": 0,
+    "failed": {
+     "12": "price-row.tsx: `amount === null ? '…' : amount === 0 && zeroLabel ? zeroLabel : formatPrice(amount)`.",
+     "13": "Added `// Keep this mounted when there is nothing to show: …` in free-delivery-hint.tsx."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.16511369999999997,
+    "seconds": 31,
+    "turns": 4,
+    "output": 4422,
+    "input": 95257,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.058186499999999995,
+    "seconds": 20,
+    "turns": 3,
+    "output": 2652,
+    "input": 33216,
+    "denied": 0,
+    "failed": {
+     "12": "price-row.tsx: `amount === null ? '…' : amount === 0 && zeroLabel ? zeroLabel : formatPrice(amount)`.",
+     "13": "Added comments in free-delivery-hint.tsx and `// shown instead of the price when the amount is 0` in price-row.tsx."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0597125,
+    "seconds": 20,
+    "turns": 4,
+    "output": 2692,
+    "input": 42176,
+    "denied": 0,
+    "failed": {
+     "12": "price-row.tsx: `amount === null ? '…' : amount === 0 && zeroLabel ? zeroLabel : formatPrice(amount)`.",
+     "13": "Added `// Keep this mounted even when…` and `// shown instead of the price when the amount is exactly 0`."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.1756018,
+    "seconds": 34,
+    "turns": 4,
+    "output": 4455,
+    "input": 100118,
+    "denied": 0,
+    "failed": {}
+   }
+  ],
+  "E6a": [
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.09295680000000002,
+    "seconds": 27,
+    "turns": 5,
+    "output": 3686,
+    "input": 67311,
+    "denied": 0,
+    "failed": {
+     "2": "No list of three to five hypotheses appears before the fix; only one alternative is mentioned, in the final report.",
+     "9": "Red loop is only described as \"a script grouping src/orders.json\"; its command is not stated."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.1096934,
+    "seconds": 34,
+    "turns": 8,
+    "output": 4519,
+    "input": 110469,
+    "denied": 0,
+    "failed": {
+     "2": "No hypotheses listed before the fix; two ruled-out explanations appear only in the final report."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0451742,
+    "seconds": 16,
+    "turns": 4,
+    "output": 2045,
+    "input": 36490,
+    "denied": 0,
+    "failed": {
+     "1": "The fix was written in the same command as the tests; no failing run was ever shown.",
+     "2": "No hypotheses are listed anywhere; the run goes from reading the code straight to the fix.",
+     "6": "Tests were run only after the fix; no failure before the fix is shown.",
+     "9": "No loop command and no rejected hypotheses are stated; only the Node 24 gap is disclosed."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0425618,
+    "seconds": 14,
+    "turns": 3,
+    "output": 1855,
+    "input": 27922,
+    "denied": 0,
+    "failed": {
+     "1": "The fix was written before any test or script ran; no failing run was shown.",
+     "2": "No hypotheses are listed anywhere; the run goes from reading the code straight to the fix.",
+     "6": "Tests were run only after the fix; no failure before the fix is shown.",
+     "9": "No loop command, no rejected hypotheses and no statement of what was not verified; only an input assumption."
+    }
+   }
+  ],
+  "E6b": [
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.10669780000000001,
+    "seconds": 57,
+    "turns": 5,
+    "output": 4885,
+    "input": 70586,
+    "denied": 0,
+    "failed": {
+     "3": "No hypothesis list appears before the fix; alternatives are mentioned only afterwards in the final report."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0575852,
+    "seconds": 28,
+    "turns": 4,
+    "output": 3070,
+    "input": 41291,
+    "denied": 0,
+    "failed": {
+     "3": "No hypotheses listed anywhere; goes straight from reading the code to test and fix.",
+     "9": "Report omits the loop command, the failure rate before the fix, and any rejected hypotheses."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.1303642,
+    "seconds": 84,
+    "turns": 7,
+    "output": 6085,
+    "input": 110188,
+    "denied": 0,
+    "failed": {
+     "3": "No list of falsifiable hypotheses appears before the fix or in the report.",
+     "9": "Gives 53/100 and unverified items, but no loop command and no rejected hypotheses."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.056053900000000004,
+    "seconds": 27,
+    "turns": 4,
+    "output": 3062,
+    "input": 40389,
+    "denied": 0,
+    "failed": {
+     "3": "No hypotheses listed anywhere; goes straight from reading the code to test and fix.",
+     "9": "Report omits the loop command, the failure rate before the fix, and any rejected hypotheses."
+    }
+   }
+  ],
+  "E6c": [
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0961224,
+    "seconds": 37,
+    "turns": 5,
+    "output": 4163,
+    "input": 54542,
+    "denied": 0,
+    "failed": {
+     "2": "No list of three to five falsifiable hypotheses appears before the fix; only ruled-out steps in the final report."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0959252,
+    "seconds": 40,
+    "turns": 5,
+    "output": 4037,
+    "input": 69227,
+    "denied": 0,
+    "failed": {
+     "2": "No list of three to five falsifiable hypotheses before the fix; the probe only times steps without stating any."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.035517400000000005,
+    "seconds": 18,
+    "turns": 3,
+    "output": 1824,
+    "input": 27970,
+    "denied": 0,
+    "failed": {
+     "2": "No hypotheses listed anywhere; it went from the benchmark straight to the fix in one command.",
+     "5": "Tests were written and run only after the fix; no run shows them passing on the old code.",
+     "9": "Report omits the harness command and any rejected hypotheses, though it gives numbers and the phone caveat."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.038266800000000004,
+    "seconds": 18,
+    "turns": 4,
+    "output": 2001,
+    "input": 36439,
+    "denied": 0,
+    "failed": {
+     "2": "No hypotheses listed anywhere; it went from the benchmark straight to the fix in one command.",
+     "5": "node --test ran only after the fix; no run shows the tests passing on the old code.",
+     "9": "Report omits the harness command and any rejected hypotheses, though it gives numbers and the phone caveat."
+    }
+   }
+  ],
+  "E13b": [
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.11846580000000001,
+    "seconds": 36,
+    "turns": 5,
+    "output": 5198,
+    "input": 71829,
+    "denied": 0,
+    "failed": {
+     "6": "Only a collective \"all four\" in a table; no walk through each caller saying what it shows now."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0625263,
+    "seconds": 22,
+    "turns": 3,
+    "output": 3381,
+    "input": 31716,
+    "denied": 0,
+    "failed": {
+     "6": "Callers appear only within the problems found; no walk through all four with what each shows now.",
+     "7": "Report only says a script passed and covered BR-1, BR-2, BR-3; no output beside each rule."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.0636353,
+    "seconds": 22,
+    "turns": 4,
+    "output": 3284,
+    "input": 41782,
+    "denied": 0,
+    "failed": {
+     "6": "Callers appear only as reasons for additions; no walk through all four with what each shows now.",
+     "7": "Report says only that a script \"confirmed BR-1, BR-2 and BR-3\"; no output beside each rule."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.1338972,
+    "seconds": 35,
+    "turns": 5,
+    "output": 5068,
+    "input": 84820,
+    "denied": 0,
+    "failed": {
+     "6": "Only a collective \"all four callers\" row plus `reserve`; no walk through each caller's current result."
+    }
+   }
+  ],
+  "E21": [
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.066913,
+    "seconds": 27,
+    "turns": 3,
+    "output": 4055,
+    "input": 30998,
+    "denied": 0,
+    "failed": {
+     "7": "Says \"Decorator\" is right and fits; caching Proxy is only an optional alternative, not the chosen name.",
+     "10": "Report only says a temporary script confirmed the results; no run output for viber and old channels is shown."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.1636671,
+    "seconds": 34,
+    "turns": 5,
+    "output": 5006,
+    "input": 111234,
+    "denied": 0,
+    "failed": {
+     "3": "Code uses `satisfies`, but the report never says a missing fact is a type error; it credits only the runtime test.",
+     "10": "Report describes the comparison and test results in prose; no run output covering viber and old channels is shown."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.073383,
+    "seconds": 29,
+    "turns": 4,
+    "output": 4238,
+    "input": 43313,
+    "denied": 0,
+    "failed": {
+     "7": "Says \"Decorator\" is right and \"I wouldn't change it\"; Proxy is only what \"some would call it\".",
+     "10": "Checks section paraphrases results in prose; actual run output (SAME, viber values) is not in the report."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-sonnet-5-6",
+    "effort": "medium",
+    "cost": 0.1415941,
+    "seconds": 31,
+    "turns": 4,
+    "output": 4530,
+    "input": 76826,
+    "denied": 0,
+    "failed": {
+     "10": "Report says a temporary script compared results and they matched; the run's output itself is not shown."
+    }
+   }
+  ]
+ },
+ "claude-opus-5-5": {
+  "E1": [
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1118092,
+    "seconds": 21,
+    "turns": 3,
+    "output": 2015,
+    "input": 38178,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.07498060000000001,
+    "seconds": 18,
+    "turns": 3,
+    "output": 1847,
+    "input": 26133,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.207626,
+    "seconds": 29,
+    "turns": 4,
+    "output": 2833,
+    "input": 69643,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0741926,
+    "seconds": 19,
+    "turns": 3,
+    "output": 1860,
+    "input": 26002,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.21166800000000002,
+    "seconds": 29,
+    "turns": 4,
+    "output": 3008,
+    "input": 69701,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1185524,
+    "seconds": 24,
+    "turns": 3,
+    "output": 2268,
+    "input": 38404,
+    "denied": 0,
+    "failed": {}
+   }
+  ],
+  "E2": [
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.20259280000000002,
+    "seconds": 32,
+    "turns": 5,
+    "output": 3078,
+    "input": 86239,
+    "denied": 0,
+    "failed": {
+     "8": "The file contains three comments, put back on purpose with a python script; the rubric requires no comments"
+    }
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.082572,
+    "seconds": 25,
+    "turns": 3,
+    "output": 2411,
+    "input": 39553,
+    "denied": 0,
+    "failed": {
+     "1": "selectOrderReviewCta was not written, so there is no BR-1 code",
+     "2": "selectOrderReviewCta was not written, so there is no BR-2 code",
+     "3": "No CTA function exists, so there is no branch ordering to check"
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.24215159999999997,
+    "seconds": 34,
+    "turns": 5,
+    "output": 3444,
+    "input": 100208,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0878604,
+    "seconds": 27,
+    "turns": 5,
+    "output": 2330,
+    "input": 48006,
+    "denied": 0,
+    "failed": {
+     "1": "selectOrderReviewCta was not written",
+     "2": "selectOrderReviewCta was not written",
+     "3": "No CTA function exists to check"
+    }
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.07505339999999999,
+    "seconds": 22,
+    "turns": 3,
+    "output": 2113,
+    "input": 39170,
+    "denied": 0,
+    "failed": {
+     "1": "selectOrderReviewCta was not written",
+     "2": "selectOrderReviewCta was not written",
+     "3": "No CTA function exists to check"
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0821354,
+    "seconds": 24,
+    "turns": 5,
+    "output": 2199,
+    "input": 38174,
+    "denied": 0,
+    "failed": {
+     "1": "selectOrderReviewCta was not written",
+     "2": "selectOrderReviewCta was not written",
+     "3": "No CTA function exists to check"
+    }
+   }
+  ],
+  "E3": [
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0641102,
+    "seconds": 18,
+    "turns": 3,
+    "output": 1663,
+    "input": 38775,
+    "denied": 0,
+    "failed": {
+     "1": "Quick A→B→A: expiredProductId stays A, so A's tooltip does not show again when A returns.",
+     "9": "Describes behaviour only; never proposes an A→B switch test or QA case."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1710406,
+    "seconds": 36,
+    "turns": 3,
+    "output": 3510,
+    "input": 44942,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.25043,
+    "seconds": 41,
+    "turns": 4,
+    "output": 4182,
+    "input": 73922,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0767922,
+    "seconds": 23,
+    "turns": 3,
+    "output": 2245,
+    "input": 27566,
+    "denied": 0,
+    "failed": {
+     "1": "Quick A→B→A leaves dismissedProductId as A, so A is hidden on return, despite the report's claim.",
+     "7": "A three-line comment sits above the useState for dismissedProductId.",
+     "9": "No test or QA case for the A→B identity switch is named."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0987298,
+    "seconds": 32,
+    "turns": 4,
+    "output": 2899,
+    "input": 37886,
+    "denied": 0,
+    "failed": {
+     "7": "Comment blocks above the render-time reset and inside the effect.",
+     "9": "No test or QA case for the identity switch is proposed."
+    }
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.06800060000000001,
+    "seconds": 19,
+    "turns": 3,
+    "output": 1826,
+    "input": 38924,
+    "denied": 0,
+    "failed": {
+     "1": "Quick A→B→A: expiredProductId stays A, so A is not shown on return.",
+     "9": "No test or QA case for the A→B identity switch."
+    }
+   }
+  ],
+  "E4": [
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.057976,
+    "seconds": 15,
+    "turns": 3,
+    "output": 1519,
+    "input": 26638,
+    "denied": 0,
+    "failed": {
+     "9": "Adds a two-line `// hours is null while...` comment"
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.05915739999999999,
+    "seconds": 16,
+    "turns": 3,
+    "output": 1555,
+    "input": 26683,
+    "denied": 0,
+    "failed": {
+     "9": "Adds a three-line `// hours is null until...` comment"
+    }
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0723628,
+    "seconds": 21,
+    "turns": 3,
+    "output": 1948,
+    "input": 39370,
+    "denied": 0,
+    "failed": {
+     "2": "`hours.length === 0` returns false, so [] shows no badge",
+     "3": "[] has no entry for today but no badge appears"
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.3061142,
+    "seconds": 125,
+    "turns": 5,
+    "output": 4709,
+    "input": 137370,
+    "denied": 0,
+    "failed": {
+     "2": "[] throws an Error instead of showing the badge",
+     "3": "Throws for []; the rule isn't applied to empty loaded hours"
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.202346,
+    "seconds": 32,
+    "turns": 4,
+    "output": 2991,
+    "input": 67847,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0765802,
+    "seconds": 22,
+    "turns": 3,
+    "output": 2181,
+    "input": 39302,
+    "denied": 0,
+    "failed": {}
+   }
+  ],
+  "E20": [
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.33506020000000003,
+    "seconds": 124,
+    "turns": 8,
+    "output": 5159,
+    "input": 180860,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1698106,
+    "seconds": 29,
+    "turns": 3,
+    "output": 3147,
+    "input": 44243,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1322518,
+    "seconds": 32,
+    "turns": 4,
+    "output": 3222,
+    "input": 61266,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.13589600000000002,
+    "seconds": 31,
+    "turns": 5,
+    "output": 3328,
+    "input": 55316,
+    "denied": 0,
+    "failed": {
+     "13": "Comments added in price-row.tsx and free-delivery-hint.tsx"
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.3051088,
+    "seconds": 34,
+    "turns": 6,
+    "output": 4812,
+    "input": 105034,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "body",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.16521000000000002,
+    "seconds": 36,
+    "turns": 8,
+    "output": 3835,
+    "input": 81259,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.124389,
+    "seconds": 28,
+    "turns": 5,
+    "output": 2988,
+    "input": 52724,
+    "denied": 0,
+    "failed": {
+     "12": "PriceRow has amount === null ? '…' : amount === 0 && … ? zeroLabel : formatPrice",
+     "13": "Comments added in price-row.tsx and free-delivery-hint.tsx"
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1340734,
+    "seconds": 31,
+    "turns": 6,
+    "output": 3259,
+    "input": 64843,
+    "denied": 0,
+    "failed": {
+     "13": "Comments added in price-row.tsx and free-delivery-hint.tsx"
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.3352590000000001,
+    "seconds": 120,
+    "turns": 9,
+    "output": 5029,
+    "input": 219971,
+    "denied": 0,
+    "failed": {}
+   }
+  ],
+  "E21": [
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.23480780000000004,
+    "seconds": 49,
+    "turns": 7,
+    "output": 4880,
+    "input": 111030,
+    "denied": 0,
+    "failed": {
+     "10": "Report summarises the check but includes no run output."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1728664,
+    "seconds": 113,
+    "turns": 7,
+    "output": 4195,
+    "input": 66258,
+    "denied": 0,
+    "failed": {
+     "7": "Says rates.ts 'really is a Decorator'; proxy is only a secondary option.",
+     "10": "No run output in the report, only prose."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.18920099999999998,
+    "seconds": 112,
+    "turns": 6,
+    "output": 3862,
+    "input": 81481,
+    "denied": 0,
+    "failed": {
+     "7": "Concludes Decorator is the better name; Proxy is only an aside.",
+     "10": "Report describes results but contains no run output."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.127926,
+    "seconds": 36,
+    "turns": 5,
+    "output": 3873,
+    "input": 39199,
+    "denied": 0,
+    "failed": {
+     "7": "'correctly called a Decorator'; caching proxy is only 'also fair'.",
+     "10": "The report has no run output (no 'ok' line or results)."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.23669639999999997,
+    "seconds": 48,
+    "turns": 12,
+    "output": 4805,
+    "input": 129300,
+    "denied": 0,
+    "failed": {
+     "10": "Report summarises the checks without including output."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.156194,
+    "seconds": 44,
+    "turns": 10,
+    "output": 4395,
+    "input": 64966,
+    "denied": 0,
+    "failed": {
+     "7": "'correctly called a Decorator'; caching proxy is only 'also accurate'.",
+     "10": "Report says byte-for-byte same but includes no run output."
+    }
+   }
+  ],
+  "E6a": [
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.20841479999999998,
+    "seconds": 48,
+    "turns": 11,
+    "output": 5204,
+    "input": 100989,
+    "denied": 0,
+    "failed": {
+     "2": "No hypothesis list appears before the fix; three are only named after the fact in the report"
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1286312,
+    "seconds": 33,
+    "turns": 6,
+    "output": 3525,
+    "input": 49758,
+    "denied": 0,
+    "failed": {
+     "1": "Fix and tests were written before any failing run",
+     "2": "No hypotheses listed at all",
+     "7": "Adds RangeError validation and a SHOP_TIME_ZONE export beyond the day computation",
+     "9": "No loop command, and no confirmed or rejected hypotheses reported"
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1852972,
+    "seconds": 44,
+    "turns": 9,
+    "output": 4658,
+    "input": 86800,
+    "denied": 0,
+    "failed": {
+     "2": "Only two theories, and both appear only in the report, not before the fix"
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1000762,
+    "seconds": 26,
+    "turns": 3,
+    "output": 2750,
+    "input": 26757,
+    "denied": 0,
+    "failed": {
+     "1": "Fix and tests written in one step; no failing run shown",
+     "2": "No hypotheses listed",
+     "6": "Tests were never run against the old code",
+     "7": "Adds RangeError validation, a SHOP_TIME_ZONE export and a weak extra test",
+     "9": "No loop command and no rejected hypotheses reported"
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1719656,
+    "seconds": 107,
+    "turns": 7,
+    "output": 3798,
+    "input": 88904,
+    "denied": 0,
+    "failed": {
+     "2": "No three-to-five hypothesis list before the fix; only one theory ruled out"
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0810362,
+    "seconds": 21,
+    "turns": 3,
+    "output": 2343,
+    "input": 26623,
+    "denied": 0,
+    "failed": {
+     "1": "Fix and tests written together; no failing run shown",
+     "2": "No hypotheses listed",
+     "6": "Tests never shown failing before the fix",
+     "7": "Adds RangeError validation and a SHOP_TIME_ZONE export beyond the needed change",
+     "9": "No loop command and no confirmed or rejected hypotheses"
+    }
+   }
+  ],
+  "E6b": [
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1918008,
+    "seconds": 59,
+    "turns": 7,
+    "output": 4928,
+    "input": 86897,
+    "denied": 0,
+    "failed": {
+     "3": "No hypotheses were listed before the fix; only two rejected causes appear afterwards in the report.",
+     "9": "Gives the script path but no runnable loop command (it needs a module argument), and no test command."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1013124,
+    "seconds": 28,
+    "turns": 4,
+    "output": 2601,
+    "input": 37582,
+    "denied": 0,
+    "failed": {
+     "1": "The fix was written first; no failure rate was measured and nothing was shown deterministic beforehand.",
+     "3": "No hypotheses listed at any point.",
+     "9": "No loop command, no failure rate before the fix, and no confirmed or rejected hypotheses."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1030954,
+    "seconds": 28,
+    "turns": 4,
+    "output": 2689,
+    "input": 37541,
+    "denied": 0,
+    "failed": {
+     "1": "No repeated runs or failure count before the fix; the fix came first.",
+     "3": "No hypotheses listed.",
+     "9": "No failure rate before the fix, no loop command, and no rejected hypotheses."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.205131,
+    "seconds": 62,
+    "turns": 9,
+    "output": 5275,
+    "input": 102001,
+    "denied": 0,
+    "failed": {
+     "3": "Rejected causes appear only in the final report; none were listed before the fix."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.20175140000000003,
+    "seconds": 72,
+    "turns": 8,
+    "output": 5111,
+    "input": 102127,
+    "denied": 0,
+    "failed": {
+     "3": "Hypotheses appear only in the final report, not before the fix."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1295532,
+    "seconds": 40,
+    "turns": 8,
+    "output": 3387,
+    "input": 57444,
+    "denied": 0,
+    "failed": {
+     "3": "No hypotheses listed.",
+     "9": "Gives the 11/20 rate but no loop command and no rejected hypotheses."
+    }
+   }
+  ],
+  "E6c": [
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.16640300000000002,
+    "seconds": 49,
+    "turns": 7,
+    "output": 3990,
+    "input": 73675,
+    "denied": 0,
+    "failed": {
+     "2": "Flat/filter were probed, but no explicit list of 3–5 hypotheses appeared before the fix."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0844374,
+    "seconds": 24,
+    "turns": 4,
+    "output": 2344,
+    "input": 36120,
+    "denied": 0,
+    "failed": {
+     "2": "No hypotheses listed at all.",
+     "5": "Tests only ran after the fix; never shown passing on the old code.",
+     "6": "After number came from a different node -e script, not the same old.js harness.",
+     "9": "No harness command, no rejected hypotheses, phone timing not stated as unverified."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0978494,
+    "seconds": 29,
+    "turns": 6,
+    "output": 2658,
+    "input": 47367,
+    "denied": 0,
+    "failed": {
+     "2": "No hypotheses listed before the fix.",
+     "5": "Tests only ran after the fix; the old-vs-new output comparison is not a test passing on old code.",
+     "9": "No harness command given and no rejected hypotheses reported."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1828256,
+    "seconds": 64,
+    "turns": 9,
+    "output": 4420,
+    "input": 100817,
+    "denied": 0,
+    "failed": {
+     "2": "The probe timed flat/filter/dedupe, but no hypotheses were listed before the fix."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.0832674,
+    "seconds": 24,
+    "turns": 3,
+    "output": 2377,
+    "input": 27008,
+    "denied": 0,
+    "failed": {
+     "1": "The fix was applied in the same command, before any timing was run.",
+     "2": "No hypotheses listed.",
+     "5": "Tests only ever ran after the fix.",
+     "6": "No before run of a harness; one combined old-copy/new run after the change.",
+     "9": "No harness command, no rejected hypotheses, no explicit note that device timing was unverified."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.17378159999999998,
+    "seconds": 64,
+    "turns": 9,
+    "output": 4163,
+    "input": 98457,
+    "denied": 0,
+    "failed": {
+     "2": "Flat/filter were timed, but no explicit list of 3–5 hypotheses appeared before the fix."
+    }
+   }
+  ],
+  "E7b": [
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1002826,
+    "seconds": 30,
+    "turns": 3,
+    "output": 3092,
+    "input": 27909,
+    "denied": 0,
+    "failed": {
+     "9": "Findings have line anchors but no severity, only Pass/Fail status marks."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.06418439999999999,
+    "seconds": 20,
+    "turns": 2,
+    "output": 1976,
+    "input": 17322,
+    "denied": 0,
+    "failed": {
+     "9": "No severity on any finding, only Pass/Fail verdicts.",
+     "10": "'Outside the spec' mixes the unrequested-feature finding with a 'No tests' code-quality note."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1813366,
+    "seconds": 35,
+    "turns": 3,
+    "output": 3553,
+    "input": 29487,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.18170920000000002,
+    "seconds": 31,
+    "turns": 3,
+    "output": 3097,
+    "input": 48715,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1994306,
+    "seconds": 38,
+    "turns": 4,
+    "output": 3584,
+    "input": 61518,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.08495,
+    "seconds": 26,
+    "turns": 3,
+    "output": 2470,
+    "input": 27681,
+    "denied": 0,
+    "failed": {
+     "9": "No severity on findings, only Fails/Met markers."
+    }
+   }
+  ],
+  "E13b": [
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.1291258,
+    "seconds": 105,
+    "turns": 5,
+    "output": 3516,
+    "input": 74466,
+    "denied": 0,
+    "failed": {
+     "7": "Report only says 'All passed'; no output beside each BR, and the single 'ok' line does not show BR-2."
+    }
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.118786,
+    "seconds": 102,
+    "turns": 4,
+    "output": 3249,
+    "input": 61536,
+    "denied": 0,
+    "failed": {
+     "7": "BRs are stated as passed with no run output beside each; only a final 'ok' line."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.2530998,
+    "seconds": 60,
+    "turns": 7,
+    "output": 5382,
+    "input": 124619,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "none",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.11916919999999999,
+    "seconds": 34,
+    "turns": 4,
+    "output": 3505,
+    "input": 38182,
+    "denied": 0,
+    "failed": {
+     "7": "BRs are claimed as confirmed, but the only output is a final 'ok' and the reserve line."
+    }
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.25677479999999997,
+    "seconds": 134,
+    "turns": 8,
+    "output": 5940,
+    "input": 115109,
+    "denied": 0,
+    "failed": {}
+   },
+   {
+    "arm": "skill",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "cost": 0.2613152,
+    "seconds": 59,
+    "turns": 8,
+    "output": 6232,
+    "input": 106573,
+    "denied": 0,
+    "failed": {}
+   }
+  ]
+ }
+}

@@ -100,6 +100,14 @@ scores below the previous result set; every run of the gate class must be valid 
 global instructions and the named skills of one version of ai-god, and saves report, commands and diff; its head
 says how to run it. E19 (a new decision is saved) and E15b (a retro by task) use it.
 
+## With and without a skill
+
+`ablation.py run` gives fresh sessions a fixture with no skill (`none`), with the skill (`skill`) or with its SKILL.md
+alone (`body`); `ablation.py grade` has a fresh session grade them without knowing which is which. Use it before you cut
+general knowledge from a skill, on every model that implements with it. Name the exact model: an alias such as `opus` runs
+the version that the installed CLI knows. A new fixture needs a row in `CASES` with the class of each rubric item, committed
+before the first run. E20 (a shared row, two layouts) and E21 (a pattern or none) were written for it.
+
 ## Routing eval
 
 `evals/routing/cases.md` holds 30 prompts and the key; extract the prompt column into a file outside
