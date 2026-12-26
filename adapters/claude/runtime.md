@@ -64,7 +64,8 @@ Agent tool:
 ```
 
 The orchestrating session then reads the worktree's diff, commits there (`git -C <worktree> add -- <files>`,
-`git -C <worktree> commit`) and hands the branch back under Git rule 2.
+`git -C <worktree> commit -F -` with the message in a here-document: Permissions below) and hands the branch
+back under Git rule 2.
 
 **Form B — a separate desktop session**, when the developer wants to watch the run or it is long:
 run `wt new <branch> --from <base>` (it also opens the worktree in VS Code), start a new desktop session with that
@@ -188,9 +189,11 @@ When `command -v claude` finds the CLI, the terminal form is
   terminal UI, and `slice publish` (`pr-stack` → Hard rules); `gh api` reads, GraphQL queries, `gh stack view --json` and
   `gh stack init` stay allowed. These
   are prefix patterns, so a reordered or wrapped command can still slip past: the Git rules stay binding,
-  `bin/push-ai-god` allowed. The desktop app and `claude plugin install` write into it (theme,
-  `switchModelsOnFlag`, `enabledPlugins`, marketplaces), so those diffs land in the overlay repo —
-  commit there what reproduces the setup, and copy an entry into the base when it is public policy.
+  `bin/push-ai-god` allowed. A pattern also reads a message given with `-m`: `git -C <dir> commit -m "… push …"`
+  is refused. Write `git -C <dir> commit -F - <<'MSG'`: what is in a here-document is not matched, while
+  `cd <dir> && git commit` can stop at a permission prompt. The desktop app and `claude plugin install` write
+  into the personal file (theme, `switchModelsOnFlag`, `enabledPlugins`, marketplaces), so those diffs land in
+  the overlay repo — commit there what reproduces the setup, and copy an entry into the base when it is public policy.
 - `switchModelsOnFlag: false` — when a request is flagged and refused, do not switch the session to
   a fallback model automatically.
 - One hook of our own: `bin/guard`, on `PreToolUse` and `ConfigChange` (its head says what it does). When it
