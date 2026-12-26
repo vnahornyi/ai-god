@@ -220,6 +220,7 @@ def self_test():
 
         where = [os.path.join(root, "skills")]
         assert pages_read(said("s/references/p.md\ns/references/q.md"), where) == [], "a listing counts as a read"
+        assert pages_read(said("s/references/p.md:# Page"), where) == [], "a heading found by a search counts as a read"
         for text in ["# Page\n\nIts first line.\n", "     1\t# Page\n     2\t\n     3\tIts first line.",
                      [{"type": "text", "text": "# Page\n\nIts first line."}]]:
             assert pages_read(said(text), where) == ["s/references/p.md"], f"a read is not counted: {text!r}"
