@@ -14,6 +14,9 @@ No red command, no theory.
 Capability: FRONTIER_REASONING for the hypotheses and the root-cause call (`ai-workflow`). Git: the
 global rules apply; the fix is handed over through `wf-implement` Phase 2.
 
+**Load `engineering` first, in the same step as this skill**, and read the pages its stage table lists under Always for
+this stage.
+
 ## Redact first
 
 Commands, logs and captured requests carry secrets. Write `<REDACTED>` in their place in anything you

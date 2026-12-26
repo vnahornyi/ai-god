@@ -127,11 +127,16 @@ def run_one(number, prompt, opts):
             done = subprocess.run(command, cwd=work, capture_output=True, text=True, env=env,
                                   timeout=TIMEOUT, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
-            return number, [], {}, "timeout"
+            return number, [], {}, "timeout", []
     found, via, error = loads(done.stdout)
     if done.returncode and not error:
         error = f"exit {done.returncode}: {done.stderr[:200]}"
-    return number, found, via, error
+    return number, found, via, error, pages(done.stdout)
+
+
+def pages(stream):
+    """Reference pages a session read, as `<skill>/<file>`: a skill loaded is not yet a skill followed."""
+    return sorted(set(re.findall(r"skills/([a-z0-9-]+/references/[a-z0-9-]+\.md)", stream)))
 
 
 def hidden(overlay):
@@ -167,10 +172,11 @@ def main():
         results = sorted(pool.map(lambda c: run_one(c[0], c[1], opts), cases.items()))
     with open(opts.out, "w", encoding="utf-8") as table, open(opts.out + ".jsonl", "w", encoding="utf-8") as raw:
         table.write("| # | stage skill | domain skills | other skills |\n|---|---|---|---|\n")
-        for number, found, via, error in results:
+        for number, found, via, error, read in results:
             hide = lambda s: "personal" if s in mine else s
             raw.write(json.dumps({"case": number, "loads": [hide(s) for s in found],
-                                  "via": {hide(s): v for s, v in via.items()}, "error": error},
+                                  "via": {hide(s): v for s, v in via.items()}, "error": error,
+                                  "pages": [p for p in read if p.split("/")[0] not in mine]},
                                  ensure_ascii=False) + "\n")
             if error:
                 print(f"case {number}: {error}")

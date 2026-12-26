@@ -10,6 +10,9 @@ Without this skill the agent reviews a change in the context that wrote it, agre
 Capability: FRONTIER_REASONING — the review assigns severity and decides the fix for every finding;
 the fixing session only implements it (`ai-workflow` → model policy). Read `references/review-contract.md` before the diff.
 
+**Load `engineering` first, in the same step as this skill**, and read the pages its stage table lists under Always for
+this stage.
+
 ## Depth by risk
 
 Before starting a reviewer, run `scripts/risk-tier` on the exact scope with the project's risk list (the

@@ -9,6 +9,12 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Work on code always loads the engineering practice
+
+- What: the global instructions and the router name `engineering` beside the stage skill, each stage skill loads it
+  first, and a change the ticket announces no longer counts as one nobody asked for.
+- For: everybody; weaker models skipped the skill (`evals/results/2026-12-26-stage-5-haiku.md`).
+
 ### ai-god holds engineering practice only; specialised skills are yours
 
 - What: `frontend-craft`, `react-native-animations`, `figma-inspect`, `figma-to-lottie`, `design-patterns`, `seo`,

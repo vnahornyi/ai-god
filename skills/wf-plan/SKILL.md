@@ -31,6 +31,9 @@ Capability: FRONTIER_REASONING (see `ai-workflow`). Plan file lifecycle: `ai-wor
 If the project exposes a planning skill of its own (e.g. `<project>-planning`), load it now: it names the
 platform trees, the translation pipelines, the test runners and where the plan file goes.
 
+**Load `engineering` first, in the same step as this skill**, and read the pages its stage table lists under Always for
+this stage.
+
 ## Phase 0 — Scope checkpoint (before any research)
 
 Unless the task names it unambiguously, ask which part of the product is in scope — platform,

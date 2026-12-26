@@ -17,6 +17,9 @@ Read `wf-review` → `references/review-contract.md` (scope, severity, finding c
 and `references/ai-review-guard.md` — run it on your own candidates and on every bot comment already
 on the PR.
 
+**Load `engineering` first, in the same step as this skill**, and read the pages its stage table lists under Always for
+this stage.
+
 ## Steps
 
 1. **Fetch the PR** read-only (`gh pr view`, `gh pr diff`, or the hosting MCP): title, description,

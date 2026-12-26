@@ -1,6 +1,6 @@
 ---
 name: engineering
-description: Use when a plan, an implementation, a fix or a review touches code in any language; the active stage names the page to open.
+description: Use together with the stage skill for every plan, implementation, fix, debugging or review of code, in any language; load it before the task's files are read.
 ---
 
 # Engineering — what holds in every language
@@ -34,7 +34,8 @@ answer the questions of `references/project-knowledge.md` that the task touches.
 
 ## Pages
 
-Open the page the work needs, not all of them.
+**Read your stage's Always pages now, before the task's files**: a page not read is a check not made. The others when
+the work has them.
 
 | The work | Page |
 |---|---|

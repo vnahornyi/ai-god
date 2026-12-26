@@ -6,21 +6,21 @@ description: Use first for every task request — plan, implement, fix, debug, r
 # AI workflow — router
 
 Without this router a session loads whatever skill a description resembles, or none, and skips the
-stage's discipline. Pick the stage, load only that stage's skill plus the domain skills its trigger
-names, and nothing else. Concrete models and runtime operations live in the runtime adapter (`AGENTS.md` → Runtime
+stage's discipline. Pick the stage, load everything its Load column names in one step, then the other skills whose trigger
+matches (§2), and nothing else. Concrete models and runtime operations live in the runtime adapter (`AGENTS.md` → Runtime
 adapter).
 
 ## 1. Stage → skill
 
 | The developer asks | Load | Do not load |
 |---|---|---|
-| A plan, "plan TASK", a task too large or ambiguous to start | `wf-plan` | review skills, personal skills |
-| Implement a plan, "do it", a direct small fix | `wf-implement` | planning, review skills |
+| A plan, "plan TASK", a task too large or ambiguous to start | `wf-plan` and `engineering` | review skills, personal skills |
+| Implement a plan, "do it", a direct small fix | `wf-implement` and `engineering` | planning, review skills |
 | Stack a PR, or split an existing branch or PR into stacked PRs | `pr-stack` → The automated run (it plans, rebuilds and verifies; no plan file) | `wf-plan`, `wf-implement`, review skills |
-| Why it crashes or fails, "debug", a crash, a failing or flaky test, slower or janky since a change — the cause is unknown | `wf-debug`; the fix it leads to is handed over through `wf-implement` Phase 2 | `wf-plan` |
-| Review my diff / my PR | `wf-review` | planning, implementation, personal skills |
+| Why it crashes or fails, "debug", a crash, a failing or flaky test, slower or janky since a change — the cause is unknown | `wf-debug` and `engineering`; the fix it leads to is handed over through `wf-implement` Phase 2 | `wf-plan` |
+| Review my diff / my PR | `wf-review` and `engineering` | planning, implementation, personal skills |
 | Automatically, after every review: the developer has decided on the `wf-review` findings, has finished a `wf-peer-review`, or has triaged a colleague's comments on their PR | `wf-retro` | planning, implementation, personal skills |
-| Go through someone else's PR | `wf-peer-review` (it reads `wf-review` → `references/ai-review-guard.md` directly) | `wf-review` itself; planning, implementation, personal skills |
+| Go through someone else's PR | `wf-peer-review` and `engineering` (it reads `wf-review` → `references/ai-review-guard.md` directly) | `wf-review` itself; planning, implementation, personal skills |
 | Look at review comments, "what do I answer", review threads or a bot's review on the developer's own PR | `wf-review` → `references/ai-review-guard.md` (and the Review page of a matching specialised skill) | planning, implementation, personal skills |
 | How many hours, an estimate | a personal skill from the local overlay that structures an estimate, when one exists; it only adds up the developer's numbers. Otherwise no skill: estimates are the developer's. Point to the plan's §10 scope inputs, or offer `wf-plan` when there is no plan | every other `wf-*` skill |
 | Create or describe a ticket | `wf-ticket` | implementation, review, personal skills |
@@ -37,7 +37,7 @@ Load one only when the active stage skill or the files in scope trigger it:
 
 | Trigger | Skill |
 |---|---|
-| Code in scope of a plan, an implementation, a fix, a review or debugging | `engineering` (the page the stage needs) |
+| Code in scope of any other request | `engineering` (with the stages of §1 it loads always) |
 | A background run, parallel work in another checkout, or "worktree" / switching worktrees / opening one in VS Code | `worktree` |
 | A change that ships as two or more PRs: planning one, a plan with a Slice map, splitting a branch or large PR into stacked PRs, or reviewing a stack | `pr-stack` |
 | Any review output — `wf-review`, `wf-peer-review`, the runtime's review engine, or an AI reviewer's comments on a PR | `wf-review` → `references/ai-review-guard.md`: every finding or comment passes its gates before it reaches the developer |

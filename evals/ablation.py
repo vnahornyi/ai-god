@@ -354,6 +354,9 @@ def one(opts, name, arm, number):
              "models_used": sorted(result.get("modelUsage", {})), "cost": result.get("total_cost_usd", 0), "seconds": round(result.get("duration_ms", 0) / 1000),
              "turns": result.get("num_turns"), "output": used.get("output_tokens"),
              "input": sum(used.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")),
+             "pages": sorted({p for e in events for p in re.findall(r"/references/([a-z0-9-]+)\.md\b", json.dumps(
+                 [b.get("input") for b in (e.get("message") or {}).get("content", []) if isinstance(b, dict)
+                  and b.get("type") == "tool_use"] if isinstance(e.get("message"), dict) else []))}),
              "denied": len(result.get("permission_denials", [])), "invalid": bad}
     write(json.dumps(facts, indent=1), run, "facts.json")
     shutil.rmtree(os.path.join(run, "ai-god"), ignore_errors=True)

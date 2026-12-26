@@ -13,6 +13,9 @@ lifecycle is `ai-workflow` §4. Neither is repeated here.
 Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; then escalate after
 **one** failed attempt — `ai-workflow` → `references/model-policy.md`).
 
+**Load `engineering` first, in the same step as this skill**, and read the pages its stage table lists under Always for
+this stage.
+
 ## Phase 0 — Sources and scope
 
 1. Read the plan if one exists. Check its architecture against the code it claims to extend: open the

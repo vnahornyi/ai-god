@@ -72,7 +72,8 @@ and the start-a-session command. Concrete model names appear only there.
 
 Before acting on any task request, load the `ai-workflow` skill and follow its routing table: it
 names the one stage skill to load, the domain skills its triggers allow, the capability class, and
-the single disposable plan file a planned task may have. Skip it only for a pure question that needs
+the single disposable plan file a planned task may have. **Work on code loads two skills in the same step: the stage
+skill and `engineering`** — also before any file of the task is open. Skip it only for a pure question that needs
 no tool use. Do not create state, segment, handoff, review, escalation or fixes-plan files.
 
 ## Project layer
