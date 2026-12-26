@@ -7,7 +7,7 @@
     "deny": [
       "Bash(git push)",
       "Bash(git push:*)",
-      "Bash(git -C * push:*)",
+      "Bash(git -C * push*)",
       "Bash(git add .)",
       "Bash(git add -A*)",
       "Bash(git add --all*)",
@@ -98,7 +98,35 @@
       "Bash(gh stack modify*)",
       "Bash(gh stack unstack*)",
       "Bash(gh stack delete*)",
-      "Bash(*slice publish*)"
+      "Bash(*slice publish*)",
+      "Bash(git clean*)",
+      "Bash(git -C * clean*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f '@AI_GOD_REPO@/bin/guard' && python3 -I '@AI_GOD_REPO@/bin/guard'",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "ConfigChange": [
+      {
+        "matcher": "user_settings|project_settings|local_settings",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "test -f '@AI_GOD_REPO@/bin/guard' && python3 -I '@AI_GOD_REPO@/bin/guard'",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   },
   "effortLevel": "medium",

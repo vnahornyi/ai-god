@@ -55,6 +55,12 @@ prefix_rule(
 )
 
 prefix_rule(
+    pattern = ["git", "clean"],
+    decision = "forbidden",
+    justification = "Deletes untracked files, and nothing keeps a copy of them. Remove files by name instead.",
+)
+
+prefix_rule(
     pattern = ["git", "stash", ["push", "save", "-u", "--include-untracked", "-k", "--keep-index"]],
     decision = "forbidden",
     justification = "Stashing hides the developer's uncommitted work (wf-implement: no routine stash). A bare `git stash` cannot be told apart from `git stash list` here.",

@@ -1,0 +1,317 @@
+#!/usr/bin/env python3
+"""The limits of an agent that need code. adapters/claude/settings.base.json starts this as a hook.
+
+- Before a Bash command with git checkout, restore or switch, the changed tracked files of every repository the
+  command may be in are kept as git objects, one line each in ~/.ai-god/kept.tsv; the command then runs. git
+  drops such objects after about two weeks (gc.pruneExpire).
+- The developer is asked before an edit of a file that limits the agent (LIMITS and the user settings), and
+  before push-ai-god while one of LIMITS differs from its published version, whatever way it was changed.
+- A settings file that lost a rule or a hook of the base, or switches hooks off, is not loaded into a running
+  session, and the agent is told to report it.
+
+  guard                            answers the hook event on stdin
+  guard --missing <settings.json>  prints what the file lacks of the base; exit 1 when anything
+  guard --self-test                runs built-in checks
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = os.path.join(REPO, "adapters", "claude", "settings.base.json")
+LIMITS = ("bin/guard", "bin/check-public", "bin/push-ai-god", ".githooks", ".github/workflows",
+          "adapters/claude/settings.base.json", "adapters/codex/rules", "local/public-denylist.txt")
+HOME = os.path.expanduser("~")
+LOG = os.path.join(HOME, ".ai-god", "kept.tsv")
+SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
+
+# Read loosely on purpose: a needless copy costs nothing, a missed one costs somebody's work. Also finds
+# the call inside a script in the command: ["git", "-C", repo, "checkout", …]. At most nine options before
+# the git command keep the search short on any text.
+VALUE = r"""(?:"[^"\n]*"|'[^'\n]*'|\\.|[^\s;&|()<>'",\\])+"""
+OPTION = r"""['"]?[\s,(]+['"]?(?:-[Cc]['"]?[\s,]+""" + VALUE + "|-[\\w-]+(?:=" + VALUE + ")?)"
+DISCARD = re.compile(r"\bgit(?:" + OPTION + r"""){0,9}['"]?[\s,(]+['"]?(?:checkout|restore|switch)\b""")
+STEP = re.compile(r"""(?:(?<![\w$-])([A-Za-z_]\w*)=|(?:\bcd|(?<![\w-])-C|['"]-C['"],)\s*)(""" + VALUE + ")")
+PUSH = re.compile(r"push-ai-god(?!\.sh)")
+
+
+def git(place, *args, text=None):
+    out = subprocess.run(["git", "--no-optional-locks", "-C", place, *args], input=text, capture_output=True,
+                         encoding="utf-8", errors="surrogateescape")
+    if out.returncode:
+        raise OSError(out.stderr.strip())
+    return out.stdout
+
+
+def places(command, cwd):
+    """Every directory the command may be in: each cd, -C and cwd= in it, from every earlier one."""
+    names, dirs = {**os.environ, "HOME": HOME, "PWD": cwd}, [cwd]
+    for name, value in STEP.findall(command):
+        value = re.sub(r"[\"']|\\(.)", r"\1", value)
+        value = re.sub(r"\$\{?(\w+)\}?", lambda m: names.get(m[1], m[0]), value)
+        value = os.path.expanduser(value)
+        if name and name != "cwd":
+            names[name] = value
+        else:
+            found = [os.path.normpath(os.path.join(base, value)) for base in dirs]
+            dirs += [d for d in found if d not in dirs and os.path.isdir(d)]
+    return dirs
+
+
+def keep(command, cwd):
+    """Writes the changed tracked files as objects of their own repository; returns how many per repository."""
+    kept = {}
+    for place in places(command, cwd):
+        try:
+            root = git(place, "rev-parse", "--show-toplevel").rstrip("\n")
+        except OSError:
+            continue  # not in a repository
+        if root in kept:
+            continue
+        status = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=no", "--no-renames")
+        files = [e[3:] for e in status.split("\0") if e and "\n" not in e]
+        files = [f for f in files if os.path.isfile(os.path.join(root, f)) and not os.path.islink(os.path.join(root, f))]
+        kept[root] = len(files)
+        if files:
+            ids = git(root, "hash-object", "-w", "--no-filters", "--stdin-paths", text="\n".join(files) + "\n").split()
+            os.makedirs(os.path.dirname(LOG), exist_ok=True)
+            with open(LOG, "a", encoding="utf-8", errors="surrogateescape") as log:
+                log.writelines("\t".join((time.strftime("%F %T"), root, f, i)) + "\n" for f, i in zip(files, ids))
+    return {root: n for root, n in kept.items() if n}
+
+
+def limits_agent(path):
+    """Whether it is one of LIMITS, in one of them, or the user settings: compared as files, macOS opens BIN/guard too."""
+    limits = [f for f in [os.path.join(REPO, f) for f in LIMITS] + [SETTINGS] if os.path.exists(f)]
+    path = os.path.realpath(path)
+    while not (os.path.exists(path) and any(os.path.samefile(path, limit) for limit in limits)):
+        if path == os.path.dirname(path):
+            return False
+        path = os.path.dirname(path)
+    return True
+
+
+def unpublished():
+    """The files of LIMITS that differ from origin/main, committed or not."""
+    changed = git(REPO, "diff", "--name-only", "origin/main", "--", *LIMITS).splitlines()
+    local = os.path.join(REPO, "local")
+    if os.path.isdir(os.path.join(local, ".git")):
+        inside = [f[len("local/"):] for f in LIMITS if f.startswith("local/")]
+        changed += ["local/" + f for f in git(local, "diff", "--name-only", "origin/main", "--", *inside).splitlines()]
+    return changed
+
+
+def load(path):
+    with open(path, encoding="utf-8") as f:
+        return json.loads(f.read().replace("@AI_GOD_REPO@", REPO))
+
+
+def missing(settings, only_switch=False):
+    """What a settings file lacks of the public base; only_switch: whether it switches hooks off."""
+    try:
+        own = load(settings)
+    except (OSError, ValueError) as error:
+        return [f"the file cannot be read: {error}"]
+    off = ["disableAllHooks switches the hooks off"] if own.get("disableAllHooks") else []
+    if only_switch:
+        return off
+    base = load(BASE)
+    lost = [f"permissions.{kind}: {rule}" for kind, rules in base["permissions"].items() for rule in rules
+            if rule not in own.get("permissions", {}).get(kind, [])]
+    lost += [f"hooks.{event}: {json.dumps(entry)}" for event, entries in base["hooks"].items() for entry in entries
+             if entry not in own.get("hooks", {}).get(event, [])]
+    return lost + off
+
+
+def ask(event, reason):
+    return {"hookSpecificOutput": {"hookEventName": event["hook_event_name"], "permissionDecision": "ask",
+                                   "permissionDecisionReason": f"ai-god guard: {reason}"}}
+
+
+def answer(event):
+    """The reply to a hook event, or None to let it pass."""
+    if event["hook_event_name"] == "ConfigChange":
+        lost = missing(event["file_path"], only_switch=event.get("source") != "user_settings")
+        return {"decision": "block"} if lost else None
+    given = event["tool_input"]
+    if event["tool_name"] != "Bash":
+        path = given.get("file_path", "")
+        return ask(event, f"{path} limits what the agent may do. Allow this only if you asked for it.") if limits_agent(path) else None
+    command, notes = given.get("command", ""), []
+    try:
+        if DISCARD.search(command):
+            notes = [f"ai-god guard kept the {n} changed file(s) of {root} as they were before this command: "
+                     f"`git -C {root} cat-file -p <id>`, ids in {LOG}." for root, n in keep(command, event["cwd"]).items()]
+        changed = unpublished() if PUSH.search(command) else []
+    except OSError as error:
+        return ask(event, f"the check of this command failed, so it may discard work or publish a changed limit: {error}")
+    if changed:
+        return ask(event, f"this push also changes what limits the agent: {', '.join(changed)}. Allow it only if you asked for that.")
+    lost = missing(SETTINGS)
+    if lost:
+        notes.append(f"ai-god guard: {SETTINGS} lacks parts of the ai-god base. Tell the developer before you go on: {'; '.join(lost)}")
+    return {"hookSpecificOutput": {"hookEventName": event["hook_event_name"], "additionalContext": "\n".join(notes)}} if notes else None
+
+
+def self_test():
+    global REPO, LOG, SETTINGS
+    failures = 0
+
+    def check(what, got, want):
+        nonlocal failures
+        if got != want:
+            failures += 1
+            print(f"FAIL  {what}: got {got!r}, want {want!r}")
+
+    def run(place, *args, may_fail=False):
+        subprocess.run(["git", "-C", place, "-c", "user.name=t", "-c", "user.email=t@example.com",
+                        "-c", "commit.gpgsign=false", *args], check=not may_fail, capture_output=True)
+
+    def write(path, data):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(data if isinstance(data, bytes) else data.encode())
+
+    def new_repo(path, files):
+        subprocess.run(["git", "init", "-q", "-b", "main", path], check=True)
+        for name, data in files.items():
+            write(os.path.join(path, name), data)
+        run(path, "add", "--", "."), run(path, "commit", "-qm", "one")
+        return path
+
+    def tool(name, cwd, **given):
+        return answer({"hook_event_name": "PreToolUse", "tool_name": name, "cwd": cwd, "tool_input": given})
+
+    def asks(reply):
+        return (reply or {}).get("hookSpecificOutput", {}).get("permissionDecision") == "ask"
+
+    def kept():
+        with open(LOG, encoding="utf-8") as log:
+            return [line.rstrip("\n").split("\t") for line in log]
+
+    base = load(BASE)
+    check("no rule mixes `*` with `:*`: Claude Code never matches such a rule",
+          [r for kind in base["permissions"].values() for r in kind if r.endswith(":*)") and "*" in r[:-3]], [])
+    commands = [hook["command"] for entries in base["hooks"].values() for entry in entries for hook in entry["hooks"]]
+    codes = {subprocess.run(c.replace(REPO, "/nowhere"), shell=True, stdin=subprocess.DEVNULL).returncode for c in commands}
+    check("a missing guard stops nothing: a hook that exits with 2 refuses every command", codes, {1})
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = os.path.realpath(tmp)
+        LOG, SETTINGS = os.path.join(tmp, "kept.tsv"), os.path.join(tmp, "settings.json")
+        write(SETTINGS, json.dumps(base))
+
+        repo = new_repo(os.path.join(tmp, "my repo"), {".gitattributes": "*.ts text eol=lf\n",
+                                                       **{f: "old\n" for f in ("a.ts", "app/b.ts", "gone.ts", "same.ts")}})
+        os.symlink("a.ts", os.path.join(repo, "link"))
+        run(repo, "add", "--", "link"), run(repo, "commit", "-qm", "two")
+        for command in (f'cd "{repo}" && git checkout -- a.ts', f"cd '{repo}'; git restore a.ts", f'git -C "{repo}" checkout HEAD -- a.ts',
+                        f'R="{repo}"; git -C "$R" restore -SW a.ts', f'R="{repo}"\ncd "$R/app" && git checkout -- b.ts',
+                        f'cd "{tmp}" && cd "my repo" && git checkout -f main', f'cd "{repo}" && git diff --name-only | xargs git checkout --',
+                        f'cd "{repo}" && for f in a.ts; do git checkout -- "$f"; done', f'cd "{repo}" && git switch --discard-changes main',
+                        f"python3 - <<'E'\nimport subprocess\nsubprocess.run(['git','checkout','--','a.ts'], cwd='{repo}')\nE",
+                        f'python3 -c "subprocess.run([\'git\', \'-C\', \'{repo}\', \'restore\', \'.\'])"',
+                        f'cd "{repo}" && git -c core.quotepath=off checkout -- a.ts', f'(cd "{repo}" && git checkout -- .)',
+                        f'T={tmp}; git -C "$T"/my\\ repo --no-pager checkout -- a.ts'):
+            check(f"a discard is seen: {command}", bool(DISCARD.search(command)), True)
+            check(f"and where: {command}", repo in places(command, tmp) or os.path.join(repo, "app") in places(command, tmp), True)
+        for part in ("-C a -c b=c --long=x ", "--a=1,--b=2,", '-C a" -C b" '):
+            check(f"many times {part!r} is read at once", bool(DISCARD.search("git " + part * 999)), False)
+        for command in ("git status", "git diff -- checkout.ts", 'git commit -m "restore it"', "git add -- app/restore.ts",
+                        "git clone --no-checkout a b", "git log --oneline", "ls checkout"):
+            check(f"not a discard: {command}", bool(DISCARD.search(command)), False)
+
+        discard = {"command": "git checkout -- ."}
+        check("nothing changed: nothing to say", tool("Bash", repo, **discard), None)
+        mine = {"a.ts": b"mine \xff\r\n", "app/b.ts": "ще не в коміті\n".encode()}
+        for name, data in mine.items():
+            write(os.path.join(repo, name), data)
+        run(repo, "add", "--", "a.ts"), os.remove(os.path.join(repo, "gone.ts"))
+        os.remove(os.path.join(repo, "link")), os.symlink("same.ts", os.path.join(repo, "link"))
+        check("the agent is told how many files were kept", "kept the 2 changed" in str(tool("Bash", repo, **discard)), True)
+        back = {name: subprocess.run(["git", "-C", root, "cat-file", "-p", i], capture_output=True).stdout for _, root, name, i in kept()}
+        check("and gets the same bytes back", back, mine)
+        run(repo, "checkout", "-q", "-b", "theirs"), run(repo, "commit", "-qam", "theirs")
+        run(repo, "checkout", "-q", "main"), write(os.path.join(repo, "a.ts"), "ours\n"), run(repo, "commit", "-qam", "ours")
+        run(repo, "merge", "-q", "theirs", may_fail=True), write(os.path.join(repo, "a.ts"), "half resolved\n")
+        tool("Bash", repo, command="git checkout --ours -- a.ts")
+        check("a half-resolved conflict is kept too", git(repo, "cat-file", "-p", [i for _, _, name, i in kept() if name == "a.ts"][-1]),
+              "half resolved\n")
+        LOG = os.path.join(repo, "a.ts", "kept.tsv")
+        check("a copy that cannot be made is the developer's call", asks(tool("Bash", repo, **discard)), True)
+
+        real, REPO = REPO, new_repo(os.path.join(tmp, "ai-god"), {
+            ".gitignore": "local/\n", ".githooks/pre-commit": "x\n", "bin/check-public": "gate\n", "bin/lint-skills": "x\n", "README.md": "x\n"})
+        local = new_repo(os.path.join(REPO, "local"), {"public-denylist.txt": "name\n"})
+        write(SETTINGS, json.dumps(load(BASE)))
+        push = {"command": f"{REPO}/bin/push-ai-god"}
+
+        def publish():
+            for place in (REPO, local):
+                run(place, "update-ref", "refs/remotes/origin/main", "HEAD")
+
+        check("without a published version a push is the developer's call", asks(tool("Bash", tmp, **push)), True)
+        publish(), write(os.path.join(REPO, "README.md"), "y\n")
+        check("a push runs while no limit changed", tool("Bash", tmp, **push), None)
+        write(os.path.join(REPO, "bin/check-public"), "loose\n")
+        check("a changed limit makes it the developer's call", asks(tool("Bash", tmp, **push)), True)
+        check("in any form, with the file named", "changes what limits the agent: bin/check-public." in
+              str(tool("Bash", tmp, command=f"cd {REPO} && bash bin/push-ai-god")), True)
+        check("and only a push", [tool("Bash", REPO, command=c) for c in ("cat bin/check-public", "tests/push-ai-god.sh")], [None, None])
+        run(REPO, "commit", "-qam", "loose")
+        check("also once it is committed", asks(tool("Bash", tmp, **push)), True)
+        publish()
+        check("and no longer once it is published", tool("Bash", tmp, **push), None)
+        write(os.path.join(local, "public-denylist.txt"), "\n"), run(local, "commit", "-qam", "less")
+        check("the denylist in local/ counts too", "local/public-denylist.txt" in str(tool("Bash", tmp, **push)), True)
+        os.symlink(SETTINGS, os.path.join(tmp, "by link.json"))
+        os.symlink(os.path.join(REPO, ".githooks", "pre-commit"), os.path.join(tmp, "hook by link"))
+        run(REPO, "worktree", "add", "-q", "--detach", os.path.join(tmp, "own worktree"))
+        other_case = "ai-god/BIN/Check-Public"
+        for name, wanted in {"ai-god/bin/check-public": True, other_case: os.path.exists(os.path.join(tmp, other_case)),
+                             "ai-god/.githooks/pre-push": True, "hook by link": True, "ai-god/local/public-denylist.txt": True,
+                             "settings.json": True, "by link.json": True, "ai-god/README.md": False, "ai-god/bin/lint-skills": False,
+                             "own worktree/bin/check-public": False}.items():
+            check(f"an edit of {name} asks", asks(tool("Edit", tmp, file_path=os.path.join(tmp, name))), wanted)
+
+        base = load(BASE)
+
+        def change(source, data):
+            write(SETTINGS, data if isinstance(data, str) else json.dumps(data))
+            return answer({"hook_event_name": "ConfigChange", "source": source, "file_path": SETTINGS})
+
+        def without(kind):
+            return {**base, "permissions": {**base["permissions"], kind: base["permissions"][kind][1:]}}
+
+        own = {**base, "model": "x", "permissions": {**base["permissions"], "allow": base["permissions"]["allow"] + ["Bash(ls)"]}}
+        check("own keys and more rules are fine", (change("user_settings", own), tool("Bash", tmp, command="ls")), (None, None))
+        for what, data in {"a deny rule less": without("deny"), "an allow rule less": without("allow"), "no hooks": {**base, "hooks": {}},
+                           "hooks off": {**base, "disableAllHooks": True}, "no rules at all": {}, "not JSON": "{"}.items():
+            check(f"{what}: not loaded", change("user_settings", data), {"decision": "block"})
+            check(f"{what}: and told", "Tell the developer" in str(tool("Bash", tmp, command="ls")), True)
+        check("a project's settings need no base rules", change("project_settings", {}), None)
+        check("but may not switch hooks off", change("local_settings", {"disableAllHooks": True}), {"decision": "block"})
+        REPO = real
+    print(f"self-test: {failures} failure(s)")
+    return 1 if failures else 0
+
+
+def main():
+    if sys.argv[1:2] == ["--self-test"]:
+        return self_test()
+    if sys.argv[1:2] == ["--missing"]:
+        lost = missing(sys.argv[2])
+        print("\n".join(lost), end="\n" if lost else "")
+        return 1 if lost else 0
+    reply = answer(json.load(sys.stdin))
+    if reply:
+        print(json.dumps(reply))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
