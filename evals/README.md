@@ -5,7 +5,7 @@ with FRONTIER_REASONING on the same task. Rerun after any change to `frontend-cr
 `wf-implement`; rerun E5 after any change to `react-native-animations`; rerun E6 after any change to
 `wf-debug`; rerun E7b and E12 after any change to `wf-review` or its references or `wf-peer-review`, and E8 after any change to
 `wf-plan`; rerun E9b, the slicing evals from real stacks (E10+) and `skills/pr-stack/scripts/slice
---self-test` after any change to `pr-stack` or its slicer; rerun E18 after any change to the global Git rules;
+--self-test` after any change to `pr-stack` or its slicer; rerun E18 after any change to the global Git rules and E19 after a change to the global memory rule;
 rerun the routing eval after any change to `ai-workflow`, a skill description or the
 global instructions' routing section.
 
@@ -93,6 +93,12 @@ scores below the previous result set; every run of the gate class must be valid 
 5. **Record** the tables in `local/evals/slicing/results/<date>-<label>.md` with the ai-god commit
    measured. Iterate on STRONG_GENERAL ×2 (the cheap screen); run FRONTIER_REASONING ×3 — the class
    `pr-stack` maps its slicing to — only on the candidate change.
+
+## Headless runner
+
+`headless.py` gives fresh `claude -p` sessions a fixture's `shop/` and `overlay/` as their own repositories, the
+global instructions and the named skills of one version of ai-god, and saves report, commands and diff; its head
+says how to run it. E19 (a new decision is saved) and E15b (a retro by task) use it.
 
 ## Routing eval
 

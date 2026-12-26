@@ -29,8 +29,14 @@ file, indexed by `MEMORY.md`. When the working directory is inside `~/Developer/
 dir exists, load its `MEMORY.md` unless the active runtime has already loaded it; open the entries relevant
 to the task. The runtime adapter documents whether memory is loaded automatically or must be read
 explicitly. Save a new durable fact in the same format (frontmatter `name` / `description` /
-`metadata.type`, one fact per file, one index line); Git rule 7 says whether it waits for a yes. Memory is
-background from when it was written — verify a named file or flag still exists before relying on it.
+`metadata.type`, one fact per file, one index line that ends with `until <condition>` when the fact is
+temporary); Git rule 7 says whether it waits for a yes.
+
+Memory is background from when it was written: check a named file or flag before relying on it. The code says what
+is, the developer's newest decision says what to do; where it clashes with a rule committed in the project's
+repository, name both and ask. A text of the overlay that turns out wrong is corrected or deleted in the same task. To save a decision, first
+search `projects/<project>` (its rules and skills) and `memory/<project>` for the names it touches, then correct every
+one that it replaces in the same change; edit them without asking first, and Git rule 7 says which wait before a commit.
 
 ## Applicable instructions are acceptance criteria
 
