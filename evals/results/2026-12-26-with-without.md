@@ -51,8 +51,10 @@ and shows it to the grader only when every run of the fixture was saved with it.
 - **The second grading, whose grades stand here, was not fully blind either.** Three marks were left, found by the
   reviews after it. The text between commands (`[says]`) was in the 12 `body` runs of Sonnet 5.6 and in no other run.
   A command that had read the skill was left with a hole, such as `cat ;`, in 25 of the 82 `skill` runs and in no
-  other run. A step up to the parent of the project, such as `cd /run; ls -a project`, stayed in 31 of the 82 `skill`
-  runs and in 1 of the 83 `none` runs. The runner now removes all three; the runs were not graded a third time.
+  other run. A step up to the parent of the project, such as `cd /run; ls -a project`, stayed in 32 of the 82 `skill`
+  runs and in 1 of the 83 `none` runs. A listing of the parent printed the size or the text of the run's system prompt
+  in 11 runs of all arms, or a `project:` heading in 5 `skill` runs. The runner now keeps the step and the listing out
+  of the grader's prompt, but for one `none` run whose command names that file; the runs were not graded a third time.
 - The cleaning is not even: it took 148 headings that a skill prescribes out of the `skill` reports and 1 out of the
   `none` reports. The review found no grade that this changed. The form of a report can still hint at the arm.
 - The grader of the final grades is Opus 5.6 for every round, one session per fixture.

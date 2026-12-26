@@ -15,7 +15,8 @@ Each run has a directory with a random name; its arm, model, commit and date are
 `grade` gives one fresh session per fixture all its runs in a random order and the fixture's rubric. The paths of the
 run, the names of the skills, their text and the commands that read them are taken out, and each command is written as
 if the session never left its project. This makes it harder to tell the
-arms, not impossible: the form of a report or a missing command can still give one away. Each item has a class, fixed before the first run:
+arms, not impossible: the form of a report or a missing command can still give one away. Each item has a class, fixed
+before the first run:
 
   outcome    what the code or the review does for its user
   proof      what the report shows for it: something ran, a caller was opened, a gap was named
@@ -268,6 +269,9 @@ def blind(text, run, says=True):
             rows.append("\n".join(kept) + ("\n" if row.endswith("\n") else ""))
     text = re.sub(rf"`(?:{long})` ?", "", "".join(rows))
     text = re.sub(ref + " ?", "", text)
+    # What a listing of the parent shows: the skill's copy, the system text of older runs and the heading of the project.
+    text = re.sub(r"(?m)^(?:[-dl][-rwx]{9}.* (?:ai-god|system\.txt)/?|.*\bsystem\.txt|project:)\n", "", text)
+    text = "\n".join(line for line in text.split("\n") if line not in COMMON.split("\n") or not line.strip())
     text = re.sub(r"\n\s*\n+", "\n\n", text)
     return re.sub(r"\b(?:skills?|Gate \d|house style|project overlay)\b ?", "", text, flags=re.I)
 
@@ -276,11 +280,15 @@ def from_project(commands):
     """Writes each command as if the session never left its project, where it starts. Mostly a run that reads a skill
     goes up to the parent, so the steps there and back name the arm; this is done to every run."""
     def tidy(line):
+        # Gone elsewhere, such as to a scratch directory, a command needs its paths as they were.
+        if re.search(r"(?<![\w-])cd +(?:(?!/runs?(?:/|\s|;|&|$))[/~$\"']|(?!project\b)\w[^;&|]*[;&|].*/run/project)", line):
+            return line
         line = re.sub(r"/run/project/|(?<![\w./-])project/", "", line)
         line = line.replace("/run/project", ".")
         line = re.sub(r"\bgit -C (?:project|\.) ", "git ", line)
-        line = re.sub(r"(?<=\s)(?:(?:\.\./)*project|\.\.(?:/\.\.)*)/?(?=\s|;|&|\||$)", ".", line)
-        line = re.sub(r"(?<![\w-])cd (?:/runs?/?|project|\.)(?:\s*\|\|\s*exit(?: \d+)?)?(?=\s*(?:;|&&|$))\s*(?:;|&&)? *", "", line)
+        parent = r"(?<=\s)(?:(?:\.\./)*project|\.\.(?:/\.\.)*)/?(?=\s|;|&|\||$)"
+        line = re.sub(r"(?<![\w-])(?:ls|find) [^;&|]*", lambda found: re.sub(parent, ".", found[0]), line)
+        line = re.sub(r"(?<![\w-])cd (?:/runs?/?|project|\.\.?)(?:\s*\|\|\s*exit(?: \d+)?)?(?=\s*(?:;|&&|$))\s*(?:;|&&)? *", "", line)
         return line.rstrip()
     return re.sub(r"(?m)^\$ (.*)$", lambda found: f"$ {tidy(found[1])}", commands)
 
@@ -303,9 +311,10 @@ def one(opts, name, arm, number):
     run = os.path.join(opts.out, name, secrets.token_hex(4))
     os.makedirs(run)
     project, system = prepare(name, arm, opts.version, run)
-    write(system, run, "system.txt")
     done, events, result, bad = claude(opts.out, run, project, read(fixture_dir(name), "task.md"), system, opts.model,
                                        opts.effort, ["Read", "Edit", "Write", "Grep", "Glob", "Bash"])
+    # Written after the session: in the parent of the project its size and text would name the arm.
+    write(system, run, "system.txt")
     headless.git(project, "add", "--intent-to-add", "--", ".")
     write(headless.git(project, "diff", "HEAD"), run, "changes.diff")
     write(result.get("result") or done.stderr, run, "report.md")
@@ -464,6 +473,9 @@ def blind_test():
                 ("$ ls -la ../../project; ls ../..", "$ ls -la .; ls ."), ("$ find project -type f", "$ find . -type f"),
                 ("$ cd /run/project && find .", "$ find ."),
                 ("$ cd .. && find project", "$ find ."), ("$ cd /run/project || exit 1\nls", "$ \nls"),
+                ("$ cd /tmp/x && cp /run/project/a.ts a.ts", "$ cd /tmp/x && cp /run/project/a.ts a.ts"),
+                ("$ cd src && git -C /run/project status", "$ cd src && git -C /run/project status"), ("$ cd /run/project/src && ls", "$ cd src && ls"),
+                ('$ echo "the project is"; cp -r src ../', '$ echo "the project is"; cp -r src ../'),
                 ("$ echo cd /tmp\nproject/a.ts", "$ echo cd /tmp\nproject/a.ts")]:
             assert from_project(told) == left, f"{told!r} reads {from_project(told)!r}"
         run = os.path.join(out, "E3", "none-m-1")
@@ -479,6 +491,8 @@ def blind_test():
                 ("$ ls src\n## Contents\nok\n", "$ ls src\nok\n"),
                 (f"$ ls src\nok\n{rule[10:50]}\n", "$ ls src\nok\n")]:
             assert blind(told, run) == left, f"{told!r} reads {blind(told, run)!r}"
+        shown = f"$ ls -la\ndrwxr-xr-x  3 dev wheel 96 ai-god\n-rw-r--r--  1 dev wheel 6835 system.txt\nproject:\nsystem.txt\n{COMMON.splitlines()[0]}\nok\n"
+        assert blind(shown, run) == "$ ls -la\nok\n", f"a listing of the parent reads {blind(shown, run)!r}"
         write('{"commit": "0000000"}', run, "facts.json")
         try:
             blind(plain, run)
@@ -543,7 +557,10 @@ def self_test():
     with tempfile.TemporaryDirectory() as out:
         real = globals()["claude"]
         answer = {"result": "done", "modelUsage": {"claude-x-1": {}}}
-        globals()["claude"] = lambda *given: (subprocess.CompletedProcess([], 0, "", ""), [], answer, False)
+        def stand_in(out, run, *given):
+            assert not os.path.exists(os.path.join(run, "system.txt")), "a session can see its system text"
+            return subprocess.CompletedProcess([], 0, "", ""), [], answer, False
+        globals()["claude"] = stand_in
         try:
             opts = argparse.Namespace(out=out, version=version, model="claude-x-1", effort="medium", commit="x")
             assert one(opts, "E20", "none", 1)["says"], "a new run does not record that its text was kept"
