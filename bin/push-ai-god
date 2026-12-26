@@ -10,17 +10,18 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# Prints the number of commits main is ahead of origin/main; refuses on anything unsafe.
+# Prints the number of commits main is ahead of origin/main; refuses when origin/main has others. Only commits
+# of main are published: staged files or another branch in the checkout may be another session's work.
 ahead_of_origin() {
   local dir="$1"
-  [ "$(git -C "$dir" rev-parse --abbrev-ref HEAD)" = "main" ] || { echo "$dir: not on main — refusing" >&2; return 1; }
-  git -C "$dir" diff --cached --quiet || { echo "$dir: staged changes not committed — refusing" >&2; return 1; }
+  { [ "$(git -C "$dir" rev-parse HEAD)" = "$(git -C "$dir" rev-parse main)" ] && [ -z "$(git -C "$dir" status --porcelain)" ]; } ||
+    echo "$dir: what is not committed on main stays here" >&2
   git -C "$dir" fetch --quiet origin main
-  if ! git -C "$dir" merge-base --is-ancestor origin/main HEAD; then
+  if ! git -C "$dir" merge-base --is-ancestor origin/main main; then
     echo "$dir: origin/main has commits that are not here — pull and review first, refusing" >&2
     return 1
   fi
-  git -C "$dir" rev-list --count origin/main..HEAD
+  git -C "$dir" rev-list --count origin/main..main
 }
 
 # Reads the push addresses, not the fetch one: origin may have a `pushurl`, or several.
@@ -37,7 +38,7 @@ require_private_origin() {
 push_main() {
   local dir="$1" ahead="$2" format="$3"
   echo "pushing $ahead commit(s) of $dir to origin/main:"
-  git -C "$dir" --no-pager log --format="$format" origin/main..HEAD
+  git -C "$dir" --no-pager log --format="$format" origin/main..main
   git -C "$dir" push origin main
 }
 
@@ -47,7 +48,10 @@ if [ "$ahead" -gt 0 ]; then
     echo "local/public-denylist.txt missing — refusing the public push" >&2
     exit 1
   fi
-  "$REPO/bin/check-public" --range origin/main..HEAD || { echo "leak check failed — refusing the public push" >&2; exit 1; }
+  # Another session may be half way through a change of the gate: only the one that main holds decides.
+  git -C "$REPO" diff --quiet main -- bin/check-public bin/push-ai-god ||
+    { echo "the leak gate in $REPO is not the one of main — refusing the public push" >&2; exit 1; }
+  "$REPO/bin/check-public" --range origin/main..main || { echo "leak check failed — refusing the public push" >&2; exit 1; }
   push_main "$REPO" "$ahead" "%h %s"
 else
   echo "public: nothing to push"
@@ -57,7 +61,7 @@ if [ -d "$REPO/local/.git" ] && git -C "$REPO/local" remote get-url origin >/dev
   ahead="$(ahead_of_origin "$REPO/local")"
   if [ "$ahead" -gt 0 ]; then
     require_private_origin "$REPO/local"
-    "$REPO/bin/check-public" --overlay origin/main..HEAD || echo "local: pushing anyway; report these lines to the developer"
+    "$REPO/bin/check-public" --overlay origin/main..main || echo "local: pushing anyway; report these lines to the developer"
     push_main "$REPO/local" "$ahead" "%h" # no subjects: nothing stops a key in a message of local/
   else
     echo "local: nothing to push"

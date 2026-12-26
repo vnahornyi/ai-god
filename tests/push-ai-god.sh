@@ -54,7 +54,14 @@ expect() { # expect <what> <text that must be there> <text that must not, or "">
 fresh public
 expect "arguments are refused" "takes no arguments" "PUBLISH" "$(push origin)"
 add "$R" a.md clean
-expect "a clean public commit is published" "PUBLISH $R" "" "$(push)"
+expect "a clean public commit is published" "PUBLISH $R" "stays here" "$(push)"
+git -C "$R" checkout -q -b other; echo theirs > "$R/theirs.md"; git -C "$R" add -- theirs.md
+expect "also while the checkout holds another session's work" "PUBLISH $R" "" "$(push)"
+expect "which is named as staying" "not committed on main stays here" "" "$(push)"
+git -C "$R" rm -q --cached theirs.md; git -C "$R" checkout -q main
+echo "exit 0" > "$R/bin/check-public"
+expect "a leak gate that main does not hold does not decide" "not the one of main" "PUBLISH" "$(push)"
+git -C "$R" checkout -q -- bin/check-public
 add "$R" b.md "$KEY"
 expect "a key in a public commit stops the publish" "leak check failed" "PUBLISH" "$(push)"
 
