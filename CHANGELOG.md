@@ -9,6 +9,21 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### A decision corrects the texts it replaces
+
+- What: an agent that saves a decision also corrects every rule, skill and record of the project that it replaces, and
+  corrects or deletes a text that turns out wrong. A temporary record's index line ends with `until <condition>`. On a
+  small model this works about half of the time; check the diff it stages.
+- For: everybody with a local overlay.
+- To do: nothing.
+
+### Advice about a model arrives, and a review shows where its retro stands
+
+- What: the retro counts the last five tasks of a model family, not of one version, and advises promoting a lesson only
+  after two tasks show it. A review report ends with the state of its retro, and an order to fix starts the retro first.
+- For: everybody who reviews with `wf-review` or `wf-peer-review`.
+- To do: in your implementation log, join rows that are one task.
+
 ## 1.0.0
 
 ### Agents work on a branch, you approve the branch
