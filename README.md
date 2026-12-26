@@ -123,10 +123,10 @@ interfaces), or `--agent all`.
 - Existing real files are moved aside to a new directory under `~/.ai-god-backup` (`AI_GOD_BACKUP_DIR`),
   never deleted; its `manifest.tsv` lists them and where each replaced symlink pointed.
 - Clone it wherever you like. `install.sh` makes `~/.ai-god/repo` a link to the checkout, and the instructions and
-  skills name only that. After a move, run `install.sh` again from the new place.
-  The permission rules and hooks that need an absolute path are written by `install.sh` for the checkout
-  it runs from. After a move run it again; what `local/claude/settings.json` still holds of the former
-  path is named in `DRIFT` lines and changed by hand.
+  skills name only that.
+- After a move run `install.sh` again from the new place. It writes the permission rules and hooks that need an
+  absolute path; what `local/claude/settings.json` still holds of the former path is named in `DRIFT` lines and
+  changed by hand.
 - Project skills and memory are linked for projects in one directory, `Developer` in your home directory by
   default: `PROJECTS_ROOT=/path ./install.sh`.
 - Non-default config dirs: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, and `COPILOT_HOME` are respected for

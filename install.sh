@@ -19,8 +19,11 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# Started through the link below, the path is the link itself, which would then point at itself.
-[ -L "$REPO" ] && REPO="$(readlink "$REPO")"
+# Started through a link to the checkout (the one below, or an own one), the checkout is where the link leads.
+while [ -L "$REPO" ]; do
+  target="$(readlink "$REPO")"
+  case "$target" in /*) REPO="$target" ;; *) REPO="$(cd "$(dirname "$REPO")" && cd "$(dirname "$target")" && pwd)/$(basename "$target")" ;; esac
+done
 OVERLAY="$REPO/local"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
@@ -50,6 +53,9 @@ git --version >/dev/null 2>&1 || die "install.sh needs git"
 common="$(git -C "$REPO" rev-parse --git-common-dir)"
 [ "$(git -C "$REPO" rev-parse --git-dir)" = "$common" ] ||
   die "$REPO is a linked worktree, and the links would break when it is removed. Run $(dirname "$common")/install.sh"
+ADDRESS="$HOME/.ai-god/repo"
+! [ "$REPO" -ef "$HOME/.ai-god" ] ||
+  die "$HOME/.ai-god holds what ai-god keeps about this machine. Clone to another directory, $ADDRESS for one"
 
 if [ -z "$AGENT" ]; then
   found=()
@@ -336,8 +342,13 @@ install_hooks() {
   esac
 }
 
-# The one address that instructions, skills and rules use, wherever this checkout is.
-link "$REPO" "$HOME/.ai-god/repo"
+# The one address that instructions, skills and rules use, wherever this checkout is. A clone made there is its own
+# address: linking would set the checkout aside and leave a link to itself.
+if [ ! -L "$ADDRESS" ] && [ "$ADDRESS" -ef "$REPO" ]; then
+  [ "$MODE" = "check" ] && echo "ok      $ADDRESS"
+else
+  link "$REPO" "$ADDRESS"
+fi
 install_hooks
 if [ "$SELECT_CLAUDE" -eq 1 ]; then install_claude; fi
 if [ "$SELECT_CODEX" -eq 1 ]; then install_codex; fi

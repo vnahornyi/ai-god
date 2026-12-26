@@ -3,8 +3,13 @@
 # git-ignored essentials (dependencies, generated files, local config) cloned from the main checkout.
 set -euo pipefail
 
-# The script sits in <ai-god>/skills/worktree/scripts, also when reached through a linked skill directory.
-AI_GOD="${AI_GOD:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}"
+# The script sits in <ai-god>/skills/worktree/scripts, also when it or its skill directory is reached through a link.
+self="${BASH_SOURCE[0]}"
+while [ -L "$self" ]; do
+  target="$(readlink "$self")"
+  case "$target" in /*) self="$target" ;; *) self="$(dirname "$self")/$target" ;; esac
+done
+AI_GOD="${AI_GOD:-$(cd -P "$(dirname "$self")/../../.." && pwd)}"
 
 die() { printf 'wt: %s\n' "$*" >&2; exit 1; }
 

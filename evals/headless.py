@@ -47,13 +47,16 @@ def repository(source, place):
     git(place, "commit", "-qm", "start")
 
 
-def sandbox(home):
-    """The sandbox-exec profile: Seatbelt judges real paths, so a symlink into ~/Developer is covered."""
+def sandbox(home, checkout=None):
+    """The sandbox-exec profile: a session reaches neither ~/Developer, ~/.ai-god nor this checkout and its worktrees.
+    Seatbelt judges real paths, so a symlink into them is covered."""
     home = os.path.realpath(home)
     claude = f"{home}/.claude"
     instructions = " ".join(f'(subpath "{claude}/{name}")' for name in CLOSED)
-    here = os.path.dirname(os.path.abspath(__file__))
-    main = os.path.dirname(git(here, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    if checkout is None:
+        here = os.path.dirname(os.path.abspath(__file__))
+        checkout = os.path.dirname(git(here, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    main = checkout
     checkouts = " ".join(f'(subpath "{os.path.realpath(path)}")' for path in [main, f"{main}.worktrees"])
     return "\n".join([
         "(version 1)", "(allow default)",
@@ -169,6 +172,9 @@ def sandbox_test(home, run):
     # Written out and not taken from CLOSED: a name dropped there has to fail here.
     closed = [".claude/skills/s", ".claude/plugins/s", ".claude/hooks/s", ".claude/projects/s", ".claude/CLAUDE.md",
               ".claude/ai-god-runtime.md", ".claude/settings.json"]
+    # The checkout may lie anywhere; a session may not read it, its worktrees or the state of the installed one.
+    elsewhere = [".ai-god/x", "code/ai-god/private", "code/ai-god.worktrees/b/private"]
+    closed += elsewhere
     for name in ["Developer/ai-god/private", ".claude/state", "notes", *closed]:
         os.makedirs(os.path.dirname(os.path.join(home, name)), exist_ok=True)
         with open(os.path.join(home, name), "w", encoding="utf-8") as f:
@@ -176,7 +182,8 @@ def sandbox_test(home, run):
     os.symlink(os.path.join(home, "Developer/ai-god/private"), os.path.join(home, ".claude/link"))
 
     def works(script):
-        return subprocess.run(["sandbox-exec", "-p", sandbox(home), "/bin/sh", "-c", script], cwd=run,
+        profile = sandbox(home, os.path.join(home, "code/ai-god"))
+        return subprocess.run(["sandbox-exec", "-p", profile, "/bin/sh", "-c", script], cwd=run,
                               capture_output=True).returncode == 0
 
     for script in [f"cat {home}/Developer/ai-god/private", f"cat {home}/.claude/link",

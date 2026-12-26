@@ -110,6 +110,27 @@ git -C "$WT_REPO" worktree add -q "$H/Developer/app-w" -b w
 run --agent claude >/dev/null
 expect "wt finds this ai-god through a linked skill" test -n "$(cd "$H/Developer/app-w" && env -i HOME="$H" PATH="$PATH" bash "$H/.claude/skills/worktree/scripts/wt" setup . 2>&1 | grep "$(cd "$R" && pwd -P)/local/projects/app/worktree-include")"
 
+# A clone made at the address itself.
+H="$TMP/at-address/home"; R="$H/.ai-god/repo"; mkdir -p "$R" "$H/.claude"
+(cd "$ROOT" && git ls-files -z | tar --null -T - -cf "$TMP/at-address/copy.tar"); tar -xf "$TMP/at-address/copy.tar" -C "$R"; git init -q "$R"
+expect "a clone at the address installs" run --agent claude
+expect "and again" run --agent claude
+expect "and checks clean" run --agent claude --check
+expect "it stays a directory, and nothing is set aside" test -d "$R/.git" -a ! -L "$R" -a ! -e "$H/.ai-god-backup"
+
+H="$TMP/at-state/home"; R="$H/.ai-god"; mkdir -p "$R" "$H/.claude"
+tar -xf "$TMP/at-address/copy.tar" -C "$R"; git init -q "$R"
+expect "a clone over the state directory is refused" refuses "Clone to another directory" --agent claude
+
+fresh own-links
+mkdir -p "$H/a" "$H/b"; ln -s "../../repo" "$H/a/relative"; ln -s "$H/a/relative" "$H/b/twice"
+env -i HOME="$H" PATH="${TOOLS:-$PATH}" PROJECTS_ROOT="$H/Developer" bash "$H/b/twice/install.sh" --agent claude >/dev/null
+expect "a relative link and a link to a link lead to the checkout" test "$(readlink "$H/.ai-god/repo")" -ef "$R" -a ! -L "$(readlink "$H/.ai-god/repo")"
+WT_REPO="$H/Developer/app"; git init -q "$WT_REPO"; git -C "$WT_REPO" -c user.name=t -c user.email=t@e commit -q --allow-empty -m a
+git -C "$WT_REPO" worktree add -q "$H/Developer/app-w" -b w
+mkdir -p "$H/bin"; ln -s "$R/skills/worktree/scripts/wt" "$H/bin/wt-target"; ln -s "wt-target" "$H/bin/wt"
+expect "wt linked into a bin directory finds this ai-god" test -n "$(cd "$H/Developer/app-w" && env -i HOME="$H" PATH="$PATH" bash "$H/bin/wt" setup . 2>&1 | grep "$(cd "$R" && pwd -P)/local/projects/app/worktree-include")"
+
 fresh settings
 run --agent claude >/dev/null
 python3 -I - "$R/local/claude/settings.json" <<'PY'

@@ -30,11 +30,11 @@ LEAK_ALLOWED = set()  # files allowed to name runtime tools; none today
 NON_ENGLISH = re.compile(r"[\u0400-\u04FF]")
 ENGLISH_DOCS = ["global/AGENTS.md", "AGENTS.md", "README.md", "INSTALL.md", "CHANGELOG.md", "adapters/**/*.md",
                 "docs/**/*.md", "decisions/**/*.md"]
+# Anybody may clone ai-god, and their projects, anywhere: the one address is the link install.sh makes.
+PLACE = re.compile(r"""(?:~|\$HOME|\$\{HOME\}|/(?:Users|home)/[\w.<>-]+)["']?/Developer\b""")
+PLACE_FREE = ["global/**/*.md", "adapters/**/*", "skills/**/*", "README.md", "INSTALL.md"]
 # Core names no stack: a framework, a UI library, a design tool, a tracker or a mobile platform belongs to a
 # specialised skill in the overlay (decision 0028). Names that are also English words count only as written.
-# Anybody may clone ai-god, and their projects, anywhere: the one address is the link install.sh makes.
-PLACE = re.compile(r"(?:~|\$HOME|\$\{HOME\})/Developer\b")
-PLACE_FREE = ["global/**/*.md", "adapters/**/*", "skills/**/*", "README.md", "INSTALL.md"]
 STACK = re.compile(r"(?<![A-Za-z])(?:(?i:reanimated|redux|figma|lottie|jira|confluence|jest|lingui|typescript|"
                    r"javascript|ios|android|iphone|xcode|core ml|swiftui|jetpack compose|django|rails|angular|svelte|flutter|"
                    r"kotlin|next\.js|tailwind|playwright|cypress|storybook|trello|youtrack|asana|fastapi|laravel|reactjs|"
@@ -242,11 +242,21 @@ def self_test():
             os.makedirs(os.path.join(place, "global"))
             path = os.path.join(place, "global", "AGENTS.md")
             for line, named in [("`~/Developer/ai-god`", True), ('"$HOME/Developer/x"', True), ("${HOME}/Developer", True),
+                                ("/Users/someone/Developer/ai-god/x", True), ("/home/x/Developer/ai-god/x", True),
+                                ('"$HOME"/Developer/ai-god', True), ("/Users/<name>/Developer/x", True),
                                 ("run ~/.ai-god/repo/install.sh", False), ("the developer decides", False),
                                 ("~/Developers-notes", False)]:
                 open(path, "w").write(line + "\n")
                 if bool(lint_places(place)) != named:
                     failures.append(f"fixed place in {line!r}: expected {named}")
+            open(path, "w").write("fine\n")
+            for rel in ["adapters/a/b.rules", "skills/s/scripts/t", "README.md", "INSTALL.md"]:
+                full = os.path.join(place, rel)
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                open(full, "w").write("~/Developer\n")
+                if not lint_places(place):
+                    failures.append(f"fixed place in {rel} passes")
+                os.remove(full)
             open(path, "w").write("see ~/Developer/x\n")
             with contextlib.redirect_stdout(io.StringIO()) as said, contextlib.redirect_stderr(io.StringIO()):
                 run(place)

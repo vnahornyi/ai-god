@@ -15,7 +15,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
   checkout. A project is named by its checkout's directory, wherever it is.
 - For: everybody; before, the checkout had to be at `~/Developer/ai-god`.
 - To do: run `install.sh`. An own `local/claude/settings.json` made by an earlier version lacks the allow rule
-  `Bash(~/.ai-god/repo/bin/push-ai-god)`: add it by hand, or approve that push when asked.
+  `Bash(~/.ai-god/repo/bin/push-ai-god)`: add it by hand. Until then `install.sh --check` fails, the guard says so at
+  every command and a running session does not load a change of your settings.
 
 ## 2.0.0
 
