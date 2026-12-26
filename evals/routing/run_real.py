@@ -21,6 +21,8 @@ import shutil
 import subprocess
 import tempfile
 
+from grade import personal_skills
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.realpath(os.path.join(HERE, "..", "..", "skills"))
 FIXTURE = os.path.join(HERE, "fixture-rn")
@@ -111,8 +113,7 @@ def main():
     cases = prompts()
     if opts.cases:
         cases = {n: cases[n] for n in map(int, opts.cases.split(","))}
-    personal = os.path.join(SKILLS, "..", "local", "skills")
-    mine = set(os.listdir(personal)) if os.path.isdir(personal) else set()
+    mine = personal_skills()
     project = set(os.listdir(SKILLS)) | {"wf-worklog"} | mine
     with concurrent.futures.ThreadPoolExecutor(opts.jobs) as pool:
         results = sorted(pool.map(lambda c: run_one(c[0], c[1], opts), cases.items()))

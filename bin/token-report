@@ -10,10 +10,22 @@ their names are redacted by default so the report can go into evals/results.
 import glob
 import os
 import re
+import subprocess
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OVERLAY = os.path.join(REPO, "local")
+
+
+def main_checkout(repo):
+    """The checkout that holds local/, also when this file runs from a linked worktree of it."""
+    out = subprocess.run(["git", "-C", repo, "rev-parse", "--git-common-dir"], capture_output=True, text=True)
+    if out.returncode:
+        return repo
+    common = os.path.normpath(os.path.join(repo, out.stdout.strip()))
+    return os.path.dirname(common) if os.path.basename(common) == ".git" else repo
+
+
+MAIN = main_checkout(REPO)
 
 # Files each flow reads before it touches any code. Paths relative to REPO; missing files are listed.
 FLOWS = {
@@ -59,13 +71,11 @@ def frontmatter(text):
 
 
 def skills():
-    roots = [os.path.join(REPO, "skills", "*", "SKILL.md"),
-             os.path.join(OVERLAY, "projects", "*", "skills", "*", "SKILL.md")]
-    for pattern in roots:
-        for path in sorted(glob.glob(pattern)):
+    for root, pattern in ((REPO, "skills/*/SKILL.md"), (MAIN, "local/projects/*/skills/*/SKILL.md")):
+        for path in sorted(glob.glob(os.path.join(root, pattern))):
             fm, body = frontmatter(open(path, encoding="utf-8").read())
             desc = re.search(r"^description:\s*(.*)$", fm, re.M)
-            yield os.path.relpath(os.path.dirname(path), REPO), len(desc.group(1)) if desc else 0, body
+            yield os.path.relpath(os.path.dirname(path), root), len(desc.group(1)) if desc else 0, body
 
 
 def label(name, redacted):
@@ -95,7 +105,7 @@ def main():
     for flow, patterns in FLOWS.items():
         total, missing = 0, []
         for pattern in patterns:
-            matches = glob.glob(os.path.join(REPO, pattern))
+            matches = glob.glob(os.path.join(MAIN if pattern.startswith("local/") else REPO, pattern))
             if not matches:
                 missing.append(pattern)
             total += sum(size(m) or 0 for m in matches)

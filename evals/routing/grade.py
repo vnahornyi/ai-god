@@ -21,6 +21,7 @@ cannot be graded.
 """
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,13 +42,19 @@ def names(text):
     return set(SKILL.findall(REFERENCE.sub("", text)))
 
 
+def personal_skills():
+    """Names of the skills in local/, which lies in the main checkout also when this is a linked worktree."""
+    out = subprocess.run(["git", "-C", HERE, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                         capture_output=True, text=True)
+    path = os.path.join(os.path.dirname(out.stdout.strip()), "local", "skills")
+    return set(os.listdir(path)) if os.path.isdir(path) else set()
+
+
 def project_skills():
     root = os.path.join(HERE, "..", "..", "skills")
     # wf-worklog is a personal skill in the private overlay; the key names it.
-    personal = os.path.join(HERE, "..", "..", "local", "skills")
-    mine = set(os.listdir(personal)) if os.path.isdir(personal) else set()
     # run_real.py records overlay skills as "personal".
-    return set(os.listdir(root)) | {"wf-worklog", "personal"} | mine
+    return set(os.listdir(root)) | {"wf-worklog", "personal"} | personal_skills()
 
 
 def foreign_and_unreadable(columns, project):

@@ -31,6 +31,15 @@ ENGLISH_DOCS = ["global/AGENTS.md", "AGENTS.md", "README.md", "INSTALL.md", "ada
 MAX_DESC, MAX_LINES, MAX_CHARS, TOC_OVER = 1024, 500, 20000, 100
 
 
+def main_checkout(repo):
+    """The checkout that holds local/, also when this file runs from a linked worktree of it."""
+    out = subprocess.run(["git", "-C", repo, "rev-parse", "--git-common-dir"], capture_output=True, text=True)
+    if out.returncode:
+        return repo
+    common = os.path.normpath(os.path.join(repo, out.stdout.strip()))
+    return os.path.dirname(common) if os.path.basename(common) == ".git" else repo
+
+
 def parse(text):
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     if not m:
@@ -105,8 +114,9 @@ def run(root):
     for skill in sorted(glob.glob(os.path.join(root, "skills", "*", ""))):
         if os.path.exists(os.path.join(skill, "SKILL.md")):
             errors += lint_skill(skill.rstrip("/"), router, root)
-    for skill in sorted(glob.glob(os.path.join(root, "local", "projects", "*", "skills", "*", ""))
-                        + glob.glob(os.path.join(root, "local", "skills", "*", ""))):
+    overlay = os.path.join(main_checkout(root), "local")
+    for skill in sorted(glob.glob(os.path.join(overlay, "projects", "*", "skills", "*", ""))
+                        + glob.glob(os.path.join(overlay, "skills", "*", ""))):
         if os.path.exists(os.path.join(skill, "SKILL.md")):
             warnings += [w for w in lint_skill(skill.rstrip("/"), None, root)
                          if "tool or model name" not in w and "non-English" not in w]
