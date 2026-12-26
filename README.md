@@ -152,8 +152,8 @@ codex execpolicy check --rules ~/Developer/ai-god/adapters/codex/rules/ai-god.ru
 ## Updating
 
 To the newest version: `git pull --ff-only` in the checkout, `install.sh`, `install.sh --check`;
-[`CHANGELOG.md`](CHANGELOG.md) says what else you have to do. To an earlier one: `git checkout v<version>`, then
-`install.sh`; `git checkout main` brings you back.
+[`CHANGELOG.md`](CHANGELOG.md) says what else you have to do. To an earlier one: `git fetch --tags`,
+`git checkout v<version>`, `install.sh`; `git checkout main` and `install.sh` bring you back.
 
 **An agent changes this repo** on a branch in its own worktree, because the checkout acts in every running
 session. Once the developer approves the branch in chat, it merges the branch, publishes `main` with

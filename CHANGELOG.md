@@ -34,5 +34,6 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 ### Checks on two systems, versions
 
 - What: `tests/all.sh` runs every check at once; CI runs it on Linux and macOS and makes the releases.
-- For: contributors, and everybody who wants to stay on a version: `git checkout v<version>`, then `install.sh`.
+- For: contributors, and everybody who wants to stay on a version: `git fetch --tags`, `git checkout v<version>`,
+  then `install.sh`.
 - To do: nothing.
