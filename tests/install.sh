@@ -9,7 +9,9 @@ failures=0
 
 fresh() { # sets R (a copy of the repo) and H (an empty home)
   R="$TMP/$1/repo"; H="$TMP/$1/home"; mkdir -p "$R" "$H/.claude"
-  (cd "$ROOT" && git ls-files -z | tar --null -T - -cf -) | tar -xf - -C "$R"
+  # Through a file: in a pipe the reading tar can leave first, and the writing one then fails the run.
+  (cd "$ROOT" && git ls-files -z | tar --null -T - -cf "$TMP/$1/copy.tar")
+  tar -xf "$TMP/$1/copy.tar" -C "$R"
   git init -q "$R"
 }
 run() { env -i HOME="$H" PATH="${TOOLS:-$PATH}" PROJECTS_ROOT="$H/Developer" bash "$R/install.sh" "$@"; }
