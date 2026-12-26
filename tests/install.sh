@@ -109,6 +109,12 @@ rmdir "$H/.claude"
 TOOLS="$TMP/few" expect "a machine without a runtime is told so" refuses "no runtime detected"
 rm "$TMP/few/python3"
 TOOLS="$TMP/few" expect "a missing python3 is named" refuses "needs Python 3.9" --agent claude
+printf '#!/bin/sh\nexec "%s" -c "import sys; sys.version_info = (3, 8, 18); exec(sys.argv[1])" "$2"\n' "$(command -v python3)" > "$TMP/few/python3"
+chmod +x "$TMP/few/python3"
+TOOLS="$TMP/few" expect "so is one that is too old" refuses "needs Python 3.9" --agent claude
+rm "$TMP/few/python3" "$TMP/few/git"; ln -s "$(command -v python3)" "$TMP/few/python3"
+printf '#!/bin/sh\nexit 1\n' > "$TMP/few/git"; chmod +x "$TMP/few/git"
+TOOLS="$TMP/few" expect "and a git that does not run, as on a Mac without developer tools" refuses "needs git" --agent claude
 git -C "$R" add -- install.sh
 git -C "$R" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -q -m one
 git -C "$R" worktree add -q --detach "$TMP/linked"

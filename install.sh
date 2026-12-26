@@ -42,6 +42,7 @@ done
 
 die() { echo "$1" >&2; exit 2; }
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null || die "install.sh needs Python 3.9 or later as python3"
+git --version >/dev/null 2>&1 || die "install.sh needs git"
 [ "$(git -C "$REPO" rev-parse --show-toplevel 2>/dev/null)" -ef "$REPO" ] ||
   die "$REPO is not a git clone: an archive gets no updates and has no leak gate. Clone the repository instead"
 common="$(git -C "$REPO" rev-parse --git-common-dir)"
@@ -130,7 +131,8 @@ link() {
   echo "linked  $dst -> $src"
 }
 
-# FORMER is the checkout that the last install linked: another path than REPO when this one was moved.
+# Sets FORMER, the checkout that the last install linked: another path than REPO when this one was moved.
+# prune_stale reads it, so every install_<runtime> calls this first.
 link_instructions() {
   FORMER="$(readlink "$1" 2>/dev/null || true)"
   FORMER="${FORMER%/global/AGENTS.md}"
