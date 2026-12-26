@@ -9,6 +9,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+## 2.0.0
+
 ### Work on code always loads the engineering practice
 
 - What: the global instructions and the router name `engineering` beside the stage skill, each stage skill loads it
