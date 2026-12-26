@@ -10,18 +10,20 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# Prints the number of commits main is ahead of origin/main; refuses when origin/main has others. Only commits
-# of main are published: staged files or another branch in the checkout may be another session's work.
-ahead_of_origin() {
-  local dir="$1"
-  { [ "$(git -C "$dir" rev-parse HEAD)" = "$(git -C "$dir" rev-parse main)" ] && [ -z "$(git -C "$dir" status --porcelain)" ]; } ||
+# Prints the commit of main to publish, or nothing when origin/main has it; refuses when origin/main has others.
+# Everything after this reads that commit, not the name: staged files, another branch in the checkout and what
+# reaches main during the checks may be another session's work.
+to_publish() {
+  local dir="$1" commit
+  commit="$(git -C "$dir" rev-parse refs/heads/main)"
+  { [ "$(git -C "$dir" rev-parse HEAD)" = "$commit" ] && [ -z "$(git -C "$dir" status --porcelain)" ]; } ||
     echo "$dir: what is not committed on main stays here" >&2
   git -C "$dir" fetch --quiet origin main
-  if ! git -C "$dir" merge-base --is-ancestor origin/main main; then
+  if ! git -C "$dir" merge-base --is-ancestor origin/main "$commit"; then
     echo "$dir: origin/main has commits that are not here — pull and review first, refusing" >&2
     return 1
   fi
-  git -C "$dir" rev-list --count origin/main..main
+  [ "$(git -C "$dir" rev-parse origin/main)" = "$commit" ] || echo "$commit"
 }
 
 # Reads the push addresses, not the fetch one: origin may have a `pushurl`, or several.
@@ -35,34 +37,34 @@ require_private_origin() {
   done <<< "$(git -C "$dir" remote get-url --push --all origin)"
 }
 
-push_main() {
-  local dir="$1" ahead="$2" format="$3"
-  echo "pushing $ahead commit(s) of $dir to origin/main:"
-  git -C "$dir" --no-pager log --format="$format" origin/main..main
-  git -C "$dir" push origin main
+publish() {
+  local dir="$1" commit="$2" format="$3"
+  echo "pushing $(git -C "$dir" rev-list --count "origin/main..$commit") commit(s) of $dir to origin/main:"
+  git -C "$dir" --no-pager log --format="$format" "origin/main..$commit"
+  git -C "$dir" push origin "$commit:refs/heads/main"
 }
 
-ahead="$(ahead_of_origin "$REPO")"
-if [ "$ahead" -gt 0 ]; then
+commit="$(to_publish "$REPO")"
+if [ -n "$commit" ]; then
   if [ -d "$REPO/local/.git" ] && [ ! -f "$REPO/local/public-denylist.txt" ]; then
     echo "local/public-denylist.txt missing — refusing the public push" >&2
     exit 1
   fi
   # Another session may be half way through a change of the gate: only the one that main holds decides.
-  git -C "$REPO" diff --quiet main -- bin/check-public bin/push-ai-god ||
+  git -C "$REPO" diff --quiet "$commit" -- bin/check-public bin/push-ai-god ||
     { echo "the leak gate in $REPO is not the one of main — refusing the public push" >&2; exit 1; }
-  "$REPO/bin/check-public" --range origin/main..main || { echo "leak check failed — refusing the public push" >&2; exit 1; }
-  push_main "$REPO" "$ahead" "%h %s"
+  "$REPO/bin/check-public" --range "origin/main..$commit" || { echo "leak check failed — refusing the public push" >&2; exit 1; }
+  publish "$REPO" "$commit" "%h %s"
 else
   echo "public: nothing to push"
 fi
 
 if [ -d "$REPO/local/.git" ] && git -C "$REPO/local" remote get-url origin >/dev/null 2>&1; then
-  ahead="$(ahead_of_origin "$REPO/local")"
-  if [ "$ahead" -gt 0 ]; then
+  commit="$(to_publish "$REPO/local")"
+  if [ -n "$commit" ]; then
     require_private_origin "$REPO/local"
-    "$REPO/bin/check-public" --overlay origin/main..main || echo "local: pushing anyway; report these lines to the developer"
-    push_main "$REPO/local" "$ahead" "%h" # no subjects: nothing stops a key in a message of local/
+    "$REPO/bin/check-public" --overlay "origin/main..$commit" || echo "local: pushing anyway; report these lines to the developer"
+    publish "$REPO/local" "$commit" "%h" # no subjects: nothing stops a key in a message of local/
   else
     echo "local: nothing to push"
   fi

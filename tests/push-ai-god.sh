@@ -12,8 +12,11 @@ failures=0
 mkdir -p "$TMP/bin"
 cat > "$TMP/bin/git" <<SH
 #!/usr/bin/env bash
+if [ "\$# \$1 \$3 \$4" = "5 -C push origin" ] && [[ "\$5" =~ ^[0-9a-f]{40}:refs/heads/main\$ ]]; then
+  echo "PUBLISH \$2 \${5%%:*}"
+  exit 0
+fi
 case " \$* " in
-  " -C \$2 push origin main ") echo "PUBLISH \$2"; exit 0 ;;
   *" push "*) echo "not the one allowed push: \$*"; exit 1 ;;
   *" fetch "*) exit 0 ;;
 esac
@@ -62,8 +65,26 @@ git -C "$R" rm -q --cached theirs.md; git -C "$R" checkout -q main
 echo "exit 0" > "$R/bin/check-public"
 expect "a leak gate that main does not hold does not decide" "not the one of main" "PUBLISH" "$(push)"
 git -C "$R" checkout -q -- bin/check-public
+echo "# half way" >> "$R/bin/push-ai-god"
+expect "nor does a push script that main does not hold" "not the one of main" "PUBLISH" "$(push)"
+git -C "$R" checkout -q -- bin/push-ai-god
 add "$R" b.md "$KEY"
 expect "a key in a public commit stops the publish" "leak check failed" "PUBLISH" "$(push)"
+git -C "$R" checkout -q -b older main~1
+expect "also while the checkout is on a branch without that commit" "leak check failed" "PUBLISH" "$(push)"
+
+fresh diverged
+add "$R" a.md clean
+git -C "$R" update-ref refs/remotes/origin/main "$(git -C "$R" commit-tree -p origin/main -m theirs "origin/main^{tree}")"
+expect "commits of origin/main that are not here stop the publish" "refusing" "PUBLISH" "$(push)"
+
+fresh race
+printf '#!/usr/bin/env bash\ngit -C "%s" commit -q --allow-empty -m "another session"\n' "$R" > "$R/bin/check-public"
+git -C "$R" commit -q -m "a gate that passes while another session commits" -- bin/check-public
+git -C "$R" update-ref refs/remotes/origin/main HEAD
+add "$R" a.md clean
+approved="$(git -C "$R" rev-parse main)"
+expect "a commit that reaches main during the leak check is not published" "PUBLISH $R $approved" "another session" "$(push)"
 
 fresh overlay
 add "$R/local" note.md "private note"
