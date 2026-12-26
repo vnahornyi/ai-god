@@ -153,7 +153,7 @@ def self_test():
         assert got(".claude", "skills", "own", "SKILL.md") == "own", "an overlay skill is missing"
         assert got("local", "skills", "INDEX.md") == "index", "the index is missing"
         text = got("CLAUDE.md")
-        assert "~/.claude" not in text and "~/Developer" not in text, "a path of the installed ai-god is left"
+        assert not any(old in text for old in ["~/.claude", *headless.ROOTS]), "a path of the installed ai-god is left"
     opts = argparse.Namespace(model="m", effort=None, fixture=False, version="/v")
     line = session("p", opts)
     assert line[:2] == ["sandbox-exec", "-p"] and line[-2:] == ["--setting-sources", "project"], "no sandbox"

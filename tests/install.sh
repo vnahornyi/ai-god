@@ -90,8 +90,23 @@ expect "and the check finds no drift" run --agent claude --check
 fresh moved
 run --agent all >/dev/null
 mv "$R" "$R-new"; R="$R-new"; rm -r "$R/skills/worktree"; run --agent all > "$TMP/output"
-expect "after a move every link leads to the new place" test -z "$(find "$H" -type l -exec readlink {} + | grep -v "^$R/")"
+expect "after a move every link leads to the new place" test -z "$(find "$H" -type l -exec readlink {} + | grep -v -e "^$R/" -e "^$R\$")"
 expect "and the settings with the former path are named" grep -q "^DRIFT .*settings.json lacks hooks.PreToolUse: .*$R/bin/guard" "$TMP/output"
+
+fresh address
+ADDRESS="$H/.ai-god/repo"
+run --agent claude >/dev/null
+expect "the one address leads to the checkout" test "$ADDRESS" -ef "$R"
+expect "and the instructions are read through it" test -f "$ADDRESS/global/AGENTS.md"
+env -i HOME="$H" PATH="${TOOLS:-$PATH}" PROJECTS_ROOT="$H/Developer" bash "$ADDRESS/install.sh" --agent claude >/dev/null
+expect "an install started through it does not point it at itself" test -f "$ADDRESS/install.sh"
+expect "and finds no drift" run --agent claude --check
+rm "$ADDRESS"
+expect "a missing address is drift" test "$(run --agent claude --check 2>&1 | grep -c "^DRIFT .*\.ai-god/repo")" -eq 1
+WT_REPO="$H/Developer/app"; git init -q "$WT_REPO"; git -C "$WT_REPO" -c user.name=t -c user.email=t@e commit -q --allow-empty -m a
+git -C "$WT_REPO" worktree add -q "$H/Developer/app-w" -b w
+run --agent claude >/dev/null
+expect "wt finds this ai-god through a linked skill" test -n "$(cd "$H/Developer/app-w" && env -i HOME="$H" PATH="$PATH" bash "$H/.claude/skills/worktree/scripts/wt" setup . 2>&1 | grep "$(cd "$R" && pwd -P)/local/projects/app/worktree-include")"
 
 fresh settings
 run --agent claude >/dev/null

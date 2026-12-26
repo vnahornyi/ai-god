@@ -54,7 +54,7 @@ ask: *would a careful reader of exactly this text write the code under review?* 
 
 Append to `memory/<project>/implementation-log.md` in the local overlay (global instructions →
 Local overlay; create it from the template below when
-missing; `<project>` is the directory name under `~/Developer`). One row per task, in English: a later review, PR or
+missing; `<project>` is the directory name of the repository's main checkout). One row per task, in English: a later review, PR or
 slice of the task updates its row.
 
 ```markdown

@@ -11,9 +11,9 @@ worktree; refs and config are shared, `HEAD` and the index are per worktree).
 
 ## Layout
 
-- Main checkout: `~/Developer/<repo>` — the developer's tree. An agent never edits it while a
+- Main checkout: `<repo>`, wherever it was cloned — the developer's tree. An agent never edits it while a
   worktree run is underway.
-- Developer and planned worktrees: `~/Developer/<repo>.worktrees/<branch>` — siblings, so the main
+- Developer and planned worktrees: `<repo>.worktrees/<branch>` beside it — siblings, so the main
   checkout's editor, file watchers, bundler and test runner never see their files.
 - Worktrees a runtime creates on its own (an isolated subagent, a runtime's worktree option) stay where
   the runtime puts them; `wt setup` makes them ready the same way.

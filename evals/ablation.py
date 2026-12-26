@@ -567,7 +567,7 @@ def self_test():
             project, texts[arm] = prepare("E20", arm, version, run, outside)
             assert not glob.glob(run + "/**/rubric.md", recursive=True), "a session can read its rubric"
             assert os.path.exists(os.path.join(project, "src")), "the project is missing"
-            assert "~/Developer/ai-god" not in texts[arm], "a path of the installed ai-god is left"
+            assert not any(root in texts[arm] for root in headless.ROOTS), "a path of the installed ai-god is left"
         assert texts["none"] == COMMON and texts["skill"].startswith(COMMON) and texts["body"].startswith(COMMON), "arms differ"
         assert os.path.isdir(os.path.join(out, "skill/ai-god/skills/frontend-craft/references")), "references are missing"
         assert os.listdir(os.path.join(out, "body/ai-god/skills")) == ["frontend-craft"], "body reads another skill"

@@ -30,7 +30,7 @@ architectural decisions. Do not use `ultra` for workflow stages: its automatic d
 Both run modes (`wf-plan`) use the STRONG_GENERAL row until a cheaper implementer is measured with
 `evals/`. A `background` run follows `wf-implement` → `references/background.md`: create its worktree with the `worktree` skill
 (`wt new <branch> --from <base> --no-open`, base asked from the developer, approval needed under the sandbox) and start a new Codex session in
-`~/Developer/<repo>.worktrees/<branch>` with the plan's absolute path.
+`<repo>.worktrees/<branch>` beside the main checkout with the plan's absolute path.
 
 ## Capability discovery
 

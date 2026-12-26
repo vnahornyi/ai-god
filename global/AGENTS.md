@@ -4,17 +4,18 @@ This file contains shared instructions for every supported coding runtime. The r
 documents how each runtime loads it. A rule here names a capability ("spawn a subagent", "load the
 skill"), never one runtime's tool API.
 
-## This setup is versioned in `~/Developer/ai-god`
+## This setup is versioned in `~/.ai-god/repo`
 
 These global instructions, every skill and the runtime adapters are symlinks into the public repo
-`git@github.com:vnahornyi/ai-god.git` (checked out at `~/Developer/ai-god`). The checkout acts in every
+`git@github.com:vnahornyi/ai-god.git` (`~/.ai-god/repo` is the link that `install.sh` makes to the checkout,
+wherever it is). The checkout acts in every
 running session, so a change to any of them is made on a branch in your own worktree of that repo (Git rule
 7). A new skill goes to `skills/<name>/`, then run `install.sh`. Never replace a symlink with a real file.
 Skills stay agent-neutral — see the repo's `README.md` → "Writing agent-neutral skills" before adding one.
 
 ## Local overlay
 
-`~/Developer/ai-god/local/` is a private git repo, git-ignored by the public one. It holds project
+`~/.ai-god/repo/local/` is a private git repo, git-ignored by the public one. It holds project
 memory (`memory/<project>/`), the project layer (`projects/<project>/`), company standards
 (`company/`), the full Claude settings and the leak denylist. A new project memory dir or project
 layer goes there, then run `install.sh`. Nothing from the overlay is copied into the public tree:
@@ -24,8 +25,8 @@ company material reads `company/<file>` when it exists and its own default other
 
 ## Project memory
 
-Per-project memory lives in the local overlay, `~/Developer/ai-god/local/memory/<project>/`: one fact per
-file, indexed by `MEMORY.md`. When the working directory is inside `~/Developer/<project>` and that memory
+Per-project memory lives in the local overlay, `~/.ai-god/repo/local/memory/<project>/`: one fact per
+file, indexed by `MEMORY.md`. `<project>` is the directory name of the repository's main checkout, wherever it is. When that memory
 dir exists, load its `MEMORY.md` unless the active runtime has already loaded it; open the entries relevant
 to the task. The runtime adapter documents whether memory is loaded automatically or must be read
 explicitly. Save a new durable fact in the same format (frontmatter `name` / `description` /
@@ -46,7 +47,7 @@ When relying on an exception, verify the exception's stated condition against th
 
 ## Browser use
 
-Open links, local servers included, where `~/Developer/ai-god/local/profile.md` says. When it says nothing and the
+Open links, local servers included, where `~/.ai-god/repo/local/profile.md` says. When it says nothing and the
 choice matters (a sign-in, the developer's own session), ask.
 
 ## Runtime adapter
@@ -62,7 +63,7 @@ task:
 | GitHub Copilot CLI | `~/.copilot/ai-god-runtime.md` (or `$COPILOT_HOME/ai-god-runtime.md`) |
 | GitHub Copilot in VS Code | `~/.copilot/ai-god-runtime.md` |
 
-These are links into `~/Developer/ai-god/adapters/<runtime>/runtime.md`; a new runtime gets one from
+These are links into `~/.ai-god/repo/adapters/<runtime>/runtime.md`; a new runtime gets one from
 `adapters/_template/runtime.md`. The developer uses one runtime at a time and switches deliberately
 — never recommend switching runtimes. Each adapter holds the model mapping for the capability
 classes, capability discovery, subagent calls, the cold reviewer, the browser, the context signal
@@ -78,9 +79,9 @@ no tool use. Do not create state, segment, handoff, review, escalation or fixes-
 
 ## Project layer
 
-Project-specific rules and skills live in the local overlay, `~/Developer/ai-god/local/projects/<project>/`,
-where `<project>` is the directory name under `~/Developer`. When the working directory is inside
-`~/Developer/<project>` and that `rules.md` exists, read it before acting — it holds
+Project-specific rules and skills live in the local overlay, `~/.ai-god/repo/local/projects/<project>/`,
+where `<project>` is named as in Project memory. When
+that `rules.md` exists, read it before acting — it holds
 always-on rules for that project. Its skills are linked into the project by `install.sh`.
 
 ## Language
@@ -88,7 +89,7 @@ always-on rules for that project. Its skills are linked into the project by `ins
 English is the working language: every file, plan, memory entry, commit message, PR text, subagent
 prompt and subagent report, and your own reasoning. The developer may write in any language; only
 what reaches them in the session window is translated. Two private settings in
-`~/Developer/ai-god/local/profile.md`, read once at session start:
+`~/.ai-god/repo/local/profile.md`, read once at session start:
 
 - `session_language` — the language of your replies in the session. Missing file or key → reply in
   the language the developer writes in.
@@ -140,13 +141,13 @@ permission layer, the mechanical parts (push, `git add .`/`-A`, amend, `--no-ver
    belong to the orchestrating session under rules 2–3.
 6. **Unstage, don't discard, on rejection:** `git restore --staged -- <files>`. The working tree
    stays intact.
-7. **Exception — the ai-god repo (`~/Developer/ai-god`) and its local overlay (`~/Developer/ai-god/local`)
+7. **Exception — the ai-god repo (`~/.ai-god/repo`) and its local overlay (`~/.ai-god/repo/local`)
    only.** There you merge and push yourself, after the developer's yes in chat.
    - **ai-god** is changed in your own worktree, on a branch cut from `main`; the checkout stays on `main`.
-     A yes to the branch covers, in the same turn and in this order, `git -C ~/Developer/ai-god merge
-     --ff-only <branch>`, `~/Developer/ai-god/bin/push-ai-god` and `~/Developer/ai-god/install.sh`.
-     First run `git -C ~/Developer/ai-god branch --show-current`. When it does not print `main`, somebody works
-     there and `merge` would move their branch: run `git -C ~/Developer/ai-god fetch . <branch>:main` in its
+     A yes to the branch covers, in the same turn and in this order, `git -C ~/.ai-god/repo merge
+     --ff-only <branch>`, `~/.ai-god/repo/bin/push-ai-god` and `~/.ai-god/repo/install.sh`.
+     First run `git -C ~/.ai-god/repo branch --show-current`. When it does not print `main`, somebody works
+     there and `merge` would move their branch: run `git -C ~/.ai-god/repo fetch . <branch>:main` in its
      place, do not run `install.sh`, and say in the report that it is still to do on `main`. When git refuses,
      report it and stop.
    - **The overlay** keeps the staging stop of rule 2; a yes to the staged set covers `git commit` and the

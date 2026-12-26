@@ -1,7 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(~/Developer/ai-god/bin/push-ai-god)",
+      "Bash(~/.ai-god/repo/bin/push-ai-god)",
       "Bash(@AI_GOD_REPO@/bin/push-ai-god)"
     ],
     "deny": [

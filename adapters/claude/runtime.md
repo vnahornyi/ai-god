@@ -79,7 +79,7 @@ Do not create workflow files.
 That session commits in its worktree; the app notifies when it finishes. Project skills git-ignored
 in the main checkout still load there: Claude Code reads them through from the main checkout.
 
-Developer convenience: `alias wt=~/Developer/ai-god/skills/worktree/scripts/wt` in the shell profile
+Developer convenience: `alias wt=~/.ai-god/repo/skills/worktree/scripts/wt` in the shell profile
 (the developer's change to make).
 
 ## Capability discovery
@@ -210,7 +210,7 @@ When `command -v claude` finds the CLI, the terminal form is
 
 - Skills: `~/.claude/skills/<name>` → `ai-god/skills/<name>` (per-skill links). claude.ai skill sync is off (`syncClaudeAiSkills: false` in the overlay's
   settings): only this repo's skills, the plugins' and the app's built-in ones are listed. Invoked with the `Skill` tool by name. Project
-  skills: `~/Developer/<project>/.claude/skills/<name>` → `ai-god/local/projects/<project>/skills/<name>`.
+  skills: `<project>/.claude/skills/<name>` → `ai-god/local/projects/<project>/skills/<name>`.
 - Global instructions: `~/.claude/CLAUDE.md` → `ai-god/global/AGENTS.md` (the root `AGENTS.md` holds
   only this repo's maintenance rules, so a session inside ai-god loads the global file once). Project `CLAUDE.md` and
   `AGENTS.md` files are read from the repo.

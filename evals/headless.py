@@ -23,7 +23,9 @@ import subprocess
 import sys
 import tempfile
 
-OVERLAY = "~/Developer/ai-god/local"
+# Where an installed ai-god is named; the second is what versions up to 2.0.0 said.
+ROOTS = ["~/.ai-god/repo", "~/Developer/ai-god"]
+OVERLAY = f"{ROOTS[0]}/local"
 TOOLS = ["Read", "Edit", "Write", "Grep", "Glob", "Bash(git *)", "Bash(ls *)", "Bash(cat *)", "Bash(grep *)",
          "Bash(rm *)", "Bash(cd *)",
          "Bash(head *)", "Bash(tail *)", "Bash(find *)", "Bash(mkdir *)", "Bash(echo *)", "Bash(wc *)", "Bash(date*)"]
@@ -50,16 +52,20 @@ def sandbox(home):
     home = os.path.realpath(home)
     claude = f"{home}/.claude"
     instructions = " ".join(f'(subpath "{claude}/{name}")' for name in CLOSED)
+    here = os.path.dirname(os.path.abspath(__file__))
+    main = os.path.dirname(git(here, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+    checkouts = " ".join(f'(subpath "{os.path.realpath(path)}")' for path in [main, f"{main}.worktrees"])
     return "\n".join([
         "(version 1)", "(allow default)",
         f'(deny file-write* (subpath "{home}"))',
         f'(allow file-write* (subpath "{claude}") (subpath "{home}/Library") (regex #"^{home}/\\.claude\\.json"))',
-        f'(deny file-read* file-write* (subpath "{home}/Developer") {instructions})',
+        f'(deny file-read* file-write* (subpath "{home}/Developer") (subpath "{home}/.ai-god") {checkouts} {instructions})',
     ])
 
 
 def installed_to_copy(text, copy, overlay):
-    for old, new in [(OVERLAY, overlay), ("~/Developer/ai-god", copy), ("~/.claude/skills", f"{copy}/skills")]:
+    pairs = [(f"{root}/local", overlay) for root in ROOTS] + [(root, copy) for root in ROOTS]
+    for old, new in [*pairs, ("~/.claude/skills", f"{copy}/skills")]:
         text = text.replace(old, new)
     for runtime, home in [("claude", ".claude"), ("codex", ".codex"), ("copilot", ".copilot")]:
         text = text.replace(f"~/{home}/ai-god-runtime.md", f"{copy}/adapters/{runtime}/runtime.md")

@@ -83,7 +83,7 @@ PLANNING ─▶ IMPLEMENTING ─▶ INDEPENDENT REVIEW ─▶ APPROVED FIXES (if
 | `decisions/` | Why settled choices were made, and rejected ideas with the condition that reopens them | not linked | not linked | not linked |
 | `docs/` | `writing-for-agents.md` (the writing standard) and `glossary.md` (workflow terms) | not linked | not linked | not linked |
 | `local/projects/<project>/rules.md` | Always-on project rules | read via `AGENTS.md` → Project layer | same | same |
-| `local/projects/<project>/skills/<name>/` | Project skills | `~/Developer/<project>/.claude/skills/<name>` (only if git-ignored there) | `~/.codex/skills/<name>` | `~/.copilot/skills/<name>` |
+| `local/projects/<project>/skills/<name>/` | Project skills | `<project>/.claude/skills/<name>` (only if git-ignored there) | `~/.codex/skills/<name>` | `~/.copilot/skills/<name>` |
 | `local/projects/<project>/checkout` | Path of the project checkout; `bin/check-public` reads its identifiers | — | — | — |
 | `local/projects/<project>/worktree-include` | Git-ignored paths `wt setup` clones into a new worktree (`skills/worktree`) | read by the script | same | same |
 | `local/memory/<project>/` | Project memory, `MEMORY.md` index | `~/.claude/projects/<slug>/memory` (auto-loaded) | not linked — `AGENTS.md` tells the runtime to read it | not linked — `AGENTS.md` tells the runtime to read it |
@@ -104,15 +104,15 @@ mirrored here.
 Needs `bash`, `git` and Python 3.9 or later.
 
 ```bash
-git clone git@github.com:vnahornyi/ai-god.git ~/Developer/ai-god
+git clone git@github.com:vnahornyi/ai-god.git ai-god
 ```
 
 ```bash
-~/Developer/ai-god/install.sh --dry-run
+ai-god/install.sh --dry-run
 ```
 
 ```bash
-~/Developer/ai-god/install.sh
+ai-god/install.sh
 ```
 
 With no `--agent`, it installs for each detected runtime: Claude Code, Codex, the Copilot CLI on
@@ -122,11 +122,13 @@ interfaces), or `--agent all`.
 
 - Existing real files are moved aside to a new directory under `~/.ai-god-backup` (`AI_GOD_BACKUP_DIR`),
   never deleted; its `manifest.tsv` lists them and where each replaced symlink pointed.
-- Keep the checkout at `~/Developer/ai-god`: the global instructions and skills name that path.
+- Clone it wherever you like. `install.sh` makes `~/.ai-god/repo` a link to the checkout, and the instructions and
+  skills name only that. After a move, run `install.sh` again from the new place.
   The permission rules and hooks that need an absolute path are written by `install.sh` for the checkout
   it runs from. After a move run it again; what `local/claude/settings.json` still holds of the former
   path is named in `DRIFT` lines and changed by hand.
-- Projects outside `~/Developer`: `PROJECTS_ROOT=/path ./install.sh`.
+- Project skills and memory are linked for projects in one directory, `Developer` in your home directory by
+  default: `PROJECTS_ROOT=/path ./install.sh`.
 - Non-default config dirs: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, and `COPILOT_HOME` are respected for
   the CLI. The VS Code Copilot Agent Host uses `~/.copilot`.
 - Restart the runtime after installing — it reads instructions and skills at session start.
@@ -136,7 +138,7 @@ interfaces), or `--agent all`.
 ## Verify
 
 ```bash
-~/Developer/ai-god/install.sh --check
+~/.ai-god/repo/install.sh --check
 ```
 
 Prints `ok` / `DRIFT` / `STALE` per link and exits 1 on any drift. Run it after pulling a change that
@@ -146,7 +148,7 @@ adds, renames or removes a skill, rules file or memory dir — then `install.sh`
 The Codex push ban can be checked on its own:
 
 ```bash
-codex execpolicy check --rules ~/Developer/ai-god/adapters/codex/rules/ai-god.rules git push origin main
+codex execpolicy check --rules ~/.ai-god/repo/adapters/codex/rules/ai-god.rules git push origin main
 ```
 
 ## Updating
@@ -176,7 +178,7 @@ weeks. Untracked files, and what `rm`, `git worktree remove --force` or a script
 - New project memory → `local/memory/<project>/MEMORY.md`, then `install.sh`.
 - Project rules or skills → `local/projects/<project>/rules.md`, `local/projects/<project>/skills/<name>/`,
   plus `local/projects/<project>/checkout` with the checkout path, then `install.sh`. `<project>` is
-  the directory name under `~/Developer`. Add the project's names and ticket prefix to
+  the directory name of the project's checkout. Add the project's names and ticket prefix to
   `local/public-denylist.txt`.
 - `~/.claude/settings.json` is `local/claude/settings.json`: the desktop app and plugin installs write
   into it, so a diff there is expected in the overlay repo. Public policy changes go to
@@ -189,11 +191,11 @@ weeks. Untracked files, and what `rm`, `git worktree remove --force` or a script
 2. Link the new runtime and verify:
 
    ```bash
-   ~/Developer/ai-god/install.sh --agent copilot
+   ~/.ai-god/repo/install.sh --agent copilot
    ```
 
    ```bash
-   ~/Developer/ai-god/install.sh --check
+   ~/.ai-god/repo/install.sh --check
    ```
 
 3. First session in the new runtime: compare its adapter's "Model mapping" with the models it
@@ -240,7 +242,7 @@ markdown body, relative links into `references/` and `scripts/`.
 Check a skill change mechanically (the pre-commit hook runs it too):
 
 ```bash
-~/Developer/ai-god/bin/lint-skills
+~/.ai-god/repo/bin/lint-skills
 ```
 
 It enforces the frontmatter, size and link rules from the root `AGENTS.md` → "Changing a skill", the

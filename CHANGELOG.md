@@ -9,6 +9,14 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### ai-god can be cloned anywhere
+
+- What: instructions, skills and permission rules name `~/.ai-god/repo`, a link that `install.sh` makes to the
+  checkout. A project is named by its checkout's directory, wherever it is.
+- For: everybody; before, the checkout had to be at `~/Developer/ai-god`.
+- To do: run `install.sh`. An own `local/claude/settings.json` made by an earlier version lacks the allow rule
+  `Bash(~/.ai-god/repo/bin/push-ai-god)`: add it by hand, or approve that push when asked.
+
 ## 2.0.0
 
 ### Work on code always loads the engineering practice

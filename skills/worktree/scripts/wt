@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# wt — git worktrees next to the repository (~/Developer/<repo>.worktrees/<branch>), with the
+# wt — git worktrees next to the repository (<repo>.worktrees/<branch>), with the
 # git-ignored essentials (dependencies, generated files, local config) cloned from the main checkout.
 set -euo pipefail
 
-AI_GOD="${AI_GOD:-$HOME/Developer/ai-god}"
+# The script sits in <ai-god>/skills/worktree/scripts, also when reached through a linked skill directory.
+AI_GOD="${AI_GOD:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}"
 
 die() { printf 'wt: %s\n' "$*" >&2; exit 1; }
 

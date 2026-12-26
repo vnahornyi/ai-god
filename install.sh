@@ -19,6 +19,8 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Started through the link below, the path is the link itself, which would then point at itself.
+[ -L "$REPO" ] && REPO="$(readlink "$REPO")"
 OVERLAY="$REPO/local"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 CODEX_DIR="${CODEX_HOME:-$HOME/.codex}"
@@ -334,6 +336,8 @@ install_hooks() {
   esac
 }
 
+# The one address that instructions, skills and rules use, wherever this checkout is.
+link "$REPO" "$HOME/.ai-god/repo"
 install_hooks
 if [ "$SELECT_CLAUDE" -eq 1 ]; then install_claude; fi
 if [ "$SELECT_CODEX" -eq 1 ]; then install_codex; fi

@@ -32,6 +32,9 @@ ENGLISH_DOCS = ["global/AGENTS.md", "AGENTS.md", "README.md", "INSTALL.md", "CHA
                 "docs/**/*.md", "decisions/**/*.md"]
 # Core names no stack: a framework, a UI library, a design tool, a tracker or a mobile platform belongs to a
 # specialised skill in the overlay (decision 0028). Names that are also English words count only as written.
+# Anybody may clone ai-god, and their projects, anywhere: the one address is the link install.sh makes.
+PLACE = re.compile(r"(?:~|\$HOME|\$\{HOME\})/Developer\b")
+PLACE_FREE = ["global/**/*.md", "adapters/**/*", "skills/**/*", "README.md", "INSTALL.md"]
 STACK = re.compile(r"(?<![A-Za-z])(?:(?i:reanimated|redux|figma|lottie|jira|confluence|jest|lingui|typescript|"
                    r"javascript|ios|android|iphone|xcode|core ml|swiftui|jetpack compose|django|rails|angular|svelte|flutter|"
                    r"kotlin|next\.js|tailwind|playwright|cypress|storybook|trello|youtrack|asana|fastapi|laravel|reactjs|"
@@ -130,6 +133,18 @@ def index_warnings(overlay):
             + [f"local/skills/INDEX.md: no row for `{n}`; it loads by its description alone" for n in sorted(present - named)])
 
 
+def lint_places(root):
+    errors = []
+    for pattern in PLACE_FREE:
+        for path in sorted(glob.glob(os.path.join(root, pattern), recursive=True)):
+            if not os.path.isfile(path):
+                continue
+            with open(path, encoding="utf-8", errors="replace") as f:
+                errors += [f"{os.path.relpath(path, root)}:{number}: names a fixed place, '{PLACE.search(line).group(0)}'"
+                           for number, line in enumerate(f, 1) if PLACE.search(line)]
+    return errors
+
+
 def lint_english(root):
     errors = []
     for pattern in ENGLISH_DOCS:
@@ -155,6 +170,7 @@ def run(root):
                          if not any(m in w for m in ("tool or model name", "non-English", "names a stack"))]
     errors += lint_stack(os.path.join(root, "global", "AGENTS.md"), root)
     errors += lint_english(root)
+    errors += lint_places(root)
     warnings += index_warnings(overlay)
     if router is not None:
         for name in sorted(set(re.findall(r"`(wf-[a-z0-9-]+)`", router))):
@@ -222,6 +238,20 @@ def self_test():
             found = " ".join(index_warnings(place))
             if not ("`gone`" in found and "`unlisted`" in found and "`kept`" not in found):
                 failures.append(f"index warnings: {found}")
+        with tempfile.TemporaryDirectory() as place:
+            os.makedirs(os.path.join(place, "global"))
+            path = os.path.join(place, "global", "AGENTS.md")
+            for line, named in [("`~/Developer/ai-god`", True), ('"$HOME/Developer/x"', True), ("${HOME}/Developer", True),
+                                ("run ~/.ai-god/repo/install.sh", False), ("the developer decides", False),
+                                ("~/Developers-notes", False)]:
+                open(path, "w").write(line + "\n")
+                if bool(lint_places(place)) != named:
+                    failures.append(f"fixed place in {line!r}: expected {named}")
+            open(path, "w").write("see ~/Developer/x\n")
+            with contextlib.redirect_stdout(io.StringIO()) as said, contextlib.redirect_stderr(io.StringIO()):
+                run(place)
+            if "names a fixed place" not in said.getvalue():
+                failures.append("run() does not look for fixed places")
         stacked = os.path.join(tmp, "skills", "good", "references", "r.md")
         open(stacked, "w").write("# R\nUse Figma.\n")
         if not any("names a stack" in e for e in lint_skill(os.path.join(tmp, "skills", "good"), router, tmp)):

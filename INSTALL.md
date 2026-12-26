@@ -20,13 +20,14 @@ from a linked worktree: pass its sentence on, do not work around it.
 ## 1. Locate the repo
 
 ```bash
-test -d ~/Developer/ai-god/.git && git -C ~/Developer/ai-god status -sb
+test -d ~/.ai-god/repo/.git && git -C ~/.ai-god/repo status -sb
 ```
 
-Missing → ask the developer before cloning:
-`git clone git@github.com:vnahornyi/ai-god.git ~/Developer/ai-god`.
+Missing → ask the developer whether a clone exists and where. None → ask where to put it before cloning:
+`git clone git@github.com:vnahornyi/ai-god.git <directory>`. Until `install.sh` has made the link, read `~/.ai-god/repo`
+below as that directory.
 
-The private overlay is a separate repo cloned into `~/Developer/ai-god/local` — only the owner has
+The private overlay is a separate repo cloned into `~/.ai-god/repo/local` — only the owner has
 it; ask the developer for its URL. Without it the install links the public core only (memory and
 project layers are skipped, and a personal `local/claude/settings.json` is created from the base).
 
@@ -42,7 +43,7 @@ it at the end. The VS Code target is GitHub Copilot's Agent Host, not VS Code's 
 ## 3. Preview
 
 ```bash
-~/Developer/ai-god/install.sh --dry-run
+~/.ai-god/repo/install.sh --dry-run
 ```
 
 Show the developer the output. Call out every `move` line explicitly — those are real files that
@@ -53,16 +54,16 @@ otherwise proceed.
 ## 4. Install
 
 ```bash
-~/Developer/ai-god/install.sh
+~/.ai-god/repo/install.sh
 ```
 
 Add `--agent …` if chosen in step 2. Add `PROJECTS_ROOT=…` if the developer's projects are not in
-`~/Developer`.
+the `Developer` directory of their home.
 
 ## 5. Verify
 
 ```bash
-~/Developer/ai-god/install.sh --check
+~/.ai-god/repo/install.sh --check
 ```
 
 Must end with `all links in place`. Then spot-check what actually loads:
@@ -77,7 +78,7 @@ Must end with `all links in place`. Then spot-check what actually loads:
 Every `SKILL.md` must still parse — frontmatter with `name` and a `description` ≤ 1024 chars:
 
 ```bash
-for f in ~/Developer/ai-god/skills/*/SKILL.md ~/Developer/ai-god/local/projects/*/skills/*/SKILL.md; do awk '/^description:/{sub(/^description: /,""); print length($0), FILENAME; exit}' "$f"; done
+for f in ~/.ai-god/repo/skills/*/SKILL.md ~/.ai-god/repo/local/projects/*/skills/*/SKILL.md; do awk '/^description:/{sub(/^description: /,""); print length($0), FILENAME; exit}' "$f"; done
 ```
 
 Then read the runtime adapter for the runtime you are (`~/.claude/ai-god-runtime.md`,
