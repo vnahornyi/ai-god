@@ -63,7 +63,7 @@ For UI work, review documented design requirements and the implemented behavior 
 **Style provenance is checked in code, not against pixels.** Who writes styles comes from the task or
 `local/profile.md`. When they are the developer's, any style value the agent added — spacing, size, colour, font,
 radius, shadow, animation, inline style, a new style file — is a `HIGH` finding of kind `contract`. Otherwise every
-style value in the diff traces to a design node, an exactly equal token, an existing convention of the project or the
+style value in the diff traces to the task, the plan, a document, the design (a node or an exactly equal token) or the
 developer's approval; a value without a source is a `HIGH` finding.
 
 ## Classify before you load

@@ -50,6 +50,10 @@ def personal_skills():
     return set(os.listdir(path)) if os.path.isdir(path) else set()
 
 
+# Named by the key only to be forbidden: they stay third-party.
+THIRD_PARTY = {"skill-creator", "figma-design-to-code", "design-in-figma", "code-review"}
+
+
 def key_skills():
     """Skills the key requires or forbids. Some left the public tree with decision 0028: the grader still knows them,
     and the runner records them by name, so a checkout without local/ grades the same."""
@@ -57,7 +61,7 @@ def key_skills():
     for line in open(os.path.join(HERE, "cases.md"), encoding="utf-8"):
         if re.match(r"^\| \d+ \|", line):
             found |= names(" ".join(cells(line)[3:]))
-    return found - {"wf-worklog"}
+    return found - {"wf-worklog"} - THIRD_PARTY
 
 
 def project_skills():
@@ -155,6 +159,8 @@ def self_test():
         ("| 22 | none | none | deep-research |", True),
         ("| 22 | wf-plan | none | none |", False),
         ("| 36 | wf-implement | figma-inspect, frontend-craft | none |", True),
+        ("| 1 | wf-plan | figma-inspect, frontend-craft | figma-design-to-code |", False),
+        ("| 3 | wf-implement | frontend-craft | design-in-figma |", False),
         ("| 36 | wf-implement | figma-inspect-extra, frontend-craft | none |", False),
     ]
     # A specialised skill in the overlay stays visible through the runner, so a must-not on it can fail.

@@ -131,7 +131,7 @@ Agent tool:
   prompt: "You are the independent reviewer. Load the wf-review skill and follow it. Scope: <working
            tree | base..head | PR URL>. Task: <request and acceptance criteria, neutral>. Sources:
            <Jira key, docs ids> — retrieve them yourself. Project: <name>; styles were
-           <developer-owned | assigned to the agent>. Do not edit files, stage, commit, push or spawn
+           <developer-owned | assigned to the agent, per the task or local/profile.md>. Do not edit files, stage, commit, push or spawn
            agents. Return findings and what you could not verify."
 ```
 

@@ -19,7 +19,7 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 - For: everybody who used one of those skills, or the Jira calls.
 - To do: before you update, copy what you use: `git -C ~/Developer/ai-god archive v1.1.0 skills/<name> | tar -x -C
   ~/Developer/ai-god/local`, add its row to the index, describe your tracker in `local/company/tracker.md`, say in `local/profile.md` who writes
-  styles and which browser opens a link, then run `install.sh`. `local/` must exist (`install.sh` makes it). The React
+  styles and which browser opens a link, then run `install.sh`. Make the directory first: `mkdir -p ~/Developer/ai-god/local`. The React
   Native debugging loops are no longer public: `git show v1.1.0:skills/wf-debug/references/loops-rn.md`.
 
 ### An engineering practice for any language, with SOLID checked

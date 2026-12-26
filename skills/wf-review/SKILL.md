@@ -33,7 +33,7 @@ subagent (runtime adapter → Cold reviewer) whose prompt holds only:
 - ticket and documentation identifiers — the reviewer retrieves them itself;
 - the exact scope: working tree, `<base>..<head>`, or the PR number/URL;
 - the project (so its rules and skills under the local overlay's `projects/<project>/` apply) and whether styles
-  were developer-owned or assigned to the agent.
+  were developer-owned or assigned to the agent (the task or `local/profile.md` says).
 
 Never pass implementation reasoning, confidence or candidate findings. Without a cold context, say
 so and offer a new session or a clearly labelled non-independent check.

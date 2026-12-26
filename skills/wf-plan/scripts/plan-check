@@ -206,8 +206,11 @@ def check(text):
             design.append((n, line))
     if not design:
         err(br_line, "§3 is missing '### Design check'")
-    elif not any(re.fullmatch(r"""["'“]?no unit changes shape["'”]?\.?""", line.strip(), re.I) for _, line in design[1:]):
-        given = {m.group(1) for _, line in design if (m := re.match(r"^\|\s*\**([SOLID])\**(?:\s*[—–-][^|]*)?\s*\|[^|]*[^|\s][^|]*\|", line))}
+    elif not any(re.sub(r"""[*`"\'“”]""", "", line).strip().removeprefix("- ").rstrip(".").lower() == "no unit changes shape"
+                 for _, line in design[1:]):
+        # The letter may carry a name or marks; the answer holds at least one letter or digit, so a dash is none.
+        row = re.compile(r"^\|\s*[*`]*([SOLID])(?![A-Za-z])[^|]*\|[^|]*[^\W_][^|]*\|")
+        given = {m.group(1) for _, line in design if (m := row.match(line))}
         for principle in "SOLID":
             if principle not in given:
                 err(design[0][0], f"Design check has no answer for {principle}; or write 'no unit changes shape'")
@@ -248,7 +251,7 @@ Locales: en, uk · Roles: any · Admin screens: no
 
 **Out of scope:** the price formatting.
 
-**Styles:** developer-owned (default)
+**Styles:** the developer's
 
 **Run mode:** interactive — the developer waits on it.
 
@@ -419,6 +422,8 @@ def self_test():
     must_pass = [
         ("no unit changes shape", GOOD[:start] + "No unit changes shape.\n\n" + GOOD[end:]),
         ("design rows with bold and names", GOOD[:start] + "".join(f"| **{p}** — name | x | y |\n" for p in "SOLID") + "\n" + GOOD[end:]),
+        ("the sentence with marks", GOOD[:start] + "- **No unit changes shape.**\n\n" + GOOD[end:]),
+        ("design rows in other forms", GOOD[:start] + "| S (single) | x | y |\n| O: name | x | y |\n| L. name | x | y |\n| `I` | x | y |\n| D | 2 | y |\n\n" + GOOD[end:]),
         ("the sentence in quotes", GOOD[:start] + '"no unit changes shape".\n\n' + GOOD[end:]),
         ("platforms synonym", mutate(" · check on `iOS, Android`", " · platforms to check `iOS, Android`")),
         ("parenthetical label", mutate("**Logic:** render the label", "**Logic (exact fragment):** render the label")),
@@ -428,6 +433,7 @@ def self_test():
         if check(text):
             failures.append(f"{name} rejected: {check(text)}")
     must_fail = [("the sentence inside other words", "It is not true that no unit changes shape."),
+                 ("rows of dashes", "".join(f"| {p} | — | — |\n" for p in "SOLID")),
                  ("the template's instruction left in", "When no unit changes shape, say only that.\n\n| S | | |")]
     for name, text in must_fail:
         if not any("Design check" in msg for _, msg in check(GOOD[:start] + text + "\n\n" + GOOD[end:])):
