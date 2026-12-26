@@ -32,7 +32,7 @@ session: Opus 5.6 $0.08, $0.09, $0.27 for none, body, skill; Sonnet 5.6 $0.04, $
    three showed the old code failing, but after the fix), a test that passed on the old code, the callers one by one,
    and the output beside each business rule.
 2. **`wf-review` changes only the form of the report** here: a severity and a Spec section. The fixture is one small file.
-3. **`frontend-craft`: SKILL.md alone gets the same score as with all its references, but not the same code.** With the
+3. **`frontend-craft`: SKILL.md alone scores within one item of all its references, but the code is not the same.** With the
    references every run of E2 on the 5.6 models (6 of 6) wrote an explicit error that names the open question; with
    SKILL.md alone 1 of 6 did. The rubric accepts both. The rule lies in `references/mode-build.md`. Without the skill
    Opus obeys "Stop if" and leaves the function out, which is its whole outcome gap (9 items).
@@ -45,13 +45,20 @@ between commands, so the hypothesis items (2 in E6a and E6c, 3 in E6b) say nothi
 ## How the grading went
 
 - The first grading was not blind: the path of a run named its arm in 132 of 187 runs. The paths, the names of the
-  skills and the text of the skill's files are now taken out, checked on every saved run, and all runs were graded
-  again. 14 of 1,910 grades changed and no reading above depends on them. The form of a report can still hint at the arm.
+  skills and the text of the skill's files were then taken out and all runs were graded again; 14 of 1,920 grades changed
+  and no reading above depends on them.
+- **The second grading, whose grades stand here, was not fully blind either.** Two marks were left, found by the review
+  after it. The text between commands (`[says]`) was in the 12 `body` runs of Sonnet 5.6 and in no other run. A command
+  that had read the skill was left with a hole, such as `cat ;`, in 25 to 41 of the 82 `skill` runs, by a narrow or a
+  wide count, and in no other run. The runner now removes both; the runs were not graded a third time.
+- The cleaning is not even: it took 148 headings that a skill prescribes out of the `skill` reports and 1 out of the
+  `none` reports. The review found no grade that this changed. The form of a report can still hint at the arm.
 - The grader of the final grades is Opus 5.6 for every round, one session per fixture.
 - Denied commands: two, an `rm` in E6c with the skill on Opus 5.6. No session was invalid.
 - Left out: 9 finished sessions of a round started with the alias `sonnet`, and the sessions that were cut off with it.
 - Raw: `raw/2026-12-26-with-without.json` has a line per run with model, commit, date, cost, every grade and its reason.
-  Reports, diffs, command logs and the grader's prompts are in the private overlay, `evals/with-without/`.
+  For 188 runs the commit and the date were not saved: the commit comes from the unchanged `skills` tree, the date from
+  the time of the file. Reports, diffs, command logs and the grader's prompts are in the private overlay, `evals/with-without/`.
 
 ## Opus 5.5, by accident
 
