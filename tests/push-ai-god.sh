@@ -44,8 +44,8 @@ repo() { # repo <dir> <github name> <address>: a repository whose main is level 
 }
 fresh() { # sets R: a public repo with these scripts and an overlay in local/
   R="$TMP/$1"; mkdir -p "$R"
-  (cd "$ROOT" && git ls-files -z bin | tar --null -T - -cf "$TMP/$1/bin.tar")
-  tar -xf "$TMP/$1/bin.tar" -C "$R"
+  (cd "$ROOT" && git ls-files -z bin | tar --null -T - -cf "$TMP/$1.tar")
+  tar -xf "$TMP/$1.tar" -C "$R"
   repo "$R" public https://github.com/example/public.git
   repo "$R/local" overlay git@github.com:example/overlay.git
 }
