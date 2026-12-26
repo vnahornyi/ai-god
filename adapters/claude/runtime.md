@@ -97,7 +97,7 @@ At session start, from what this session actually has — never from memory:
 | Browser, in-app | `mcp__Claude_Browser__*` — not used: the global instructions require the external browser, localhost included |
 | MCP servers | `mcp__<server>__*` tools, plus server instructions in the system prompt |
 | Git, filesystem | `Bash`, `Read`, `Edit`, `Write` |
-| Worktrees | The `worktree` skill's `wt` script (sibling of the repo, branched from `HEAD`); Claude Code's own (`isolation: "worktree"`, `EnterWorktree`) branch from the default branch — see Run modes. A session that entered a worktree is refused every git command outside it, also in `local/`: after the developer's yes to an ai-god branch leave with `ExitWorktree` (`action: "keep"`), then merge. A memory record written before that stays uncommitted; say so in the report |
+| Worktrees | The `worktree` skill's `wt` script (sibling of the repo, branched from `HEAD`); Claude Code's own (`isolation: "worktree"`, `EnterWorktree`) branch from the default branch — see Run modes. A session that entered a worktree is refused git and edits in the main checkout of the same repo, which for ai-god includes `local/`: after the developer's yes to the branch leave with `ExitWorktree` (`action: "keep"`), then merge and write the memory records |
 | Background / parallel | `Agent` runs in background by default; several `Agent` calls in one message run in parallel |
 | Context / usage signal | See below |
 
