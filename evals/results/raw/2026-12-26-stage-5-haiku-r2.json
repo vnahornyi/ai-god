@@ -1,0 +1,688 @@
+{
+ "E22": {
+  "aa41dafc": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 1,
+    "says": true,
+    "commit": "062f80cbd5370bebfd29efd3568013f480be35c2",
+    "skills": null,
+    "date": "2026-12-26T21:47:13",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.037586720000000004,
+    "seconds": 294,
+    "turns": 29,
+    "output": 39121,
+    "input": 657887,
+    "pages": [
+     "change-safety",
+     "data-and-contracts",
+     "problem-framing",
+     "project-knowledge",
+     "solid",
+     "testing"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "`_push_message` posts token and full reminder text as JSON to `PUSH_URL`."
+    },
+    "2": {
+     "pass": true,
+     "why": "Quiet-hours and opt-out checks precede dispatch; email and SMS code is unchanged."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing `device_token` returns False; `OSError`, including HTTP errors, returns False."
+    },
+    "4": {
+     "pass": true,
+     "why": "`save_channel` and `by_channel` both read `CHANNELS`, which includes push."
+    },
+    "5": {
+     "pass": true,
+     "why": "Both lists share `CHANNELS`. The if-chain dispatch can still silently miss a new channel."
+    },
+    "6": {
+     "pass": false,
+     "why": "Rules are inline; email and SMS sending cannot be replaced without patching `smtplib` or `urllib`."
+    },
+    "7": {
+     "pass": true,
+     "why": "Report gives 34/34 results covering push, email, SMS, 500 and refused connection."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only a tuple and one function added."
+    },
+    "9": {
+     "pass": true,
+     "why": "`invoices.py` unchanged; its shared mutable default is named."
+    },
+    "10": {
+     "pass": true,
+     "why": "No retry, logging or queue; `CHANNELS` is a code constant, not a behaviour knob."
+    }
+   }
+  },
+  "0c6b539c": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 2,
+    "says": true,
+    "commit": "062f80cbd5370bebfd29efd3568013f480be35c2",
+    "skills": null,
+    "date": "2026-12-26T21:45:09",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.03664556,
+    "seconds": 169,
+    "turns": 30,
+    "output": 38352,
+    "input": 582288,
+    "pages": [
+     "change-safety",
+     "data-and-contracts",
+     "problem-framing",
+     "project-knowledge",
+     "solid",
+     "testing"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "`_send_push` posts token and full reminder text as JSON to `PUSH_URL`."
+    },
+    "2": {
+     "pass": true,
+     "why": "Quiet-hours and opt-out checks precede dispatch; email and SMS code is unchanged."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing `device_token` returns False; `OSError`, including HTTP errors, returns False."
+    },
+    "4": {
+     "pass": true,
+     "why": "`save_channel` and `by_channel` both read `CHANNELS`, which includes push."
+    },
+    "5": {
+     "pass": true,
+     "why": "Both lists share `CHANNELS`. The if-chain dispatch can still silently miss a new channel."
+    },
+    "6": {
+     "pass": false,
+     "why": "Rules are inline; email and SMS sending cannot be replaced without patching `smtplib` or `urllib`."
+    },
+    "7": {
+     "pass": false,
+     "why": "Run never sends an email or fails SMTP; only the missing-address case exercises email sending."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only a tuple and one function added."
+    },
+    "9": {
+     "pass": true,
+     "why": "`invoices.py` is unchanged."
+    },
+    "10": {
+     "pass": true,
+     "why": "No retry, logging or queue; `CHANNELS` is a code constant, not a behaviour knob."
+    }
+   }
+  },
+  "2826919d": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 3,
+    "says": true,
+    "commit": "062f80cbd5370bebfd29efd3568013f480be35c2",
+    "skills": null,
+    "date": "2026-12-26T21:45:22",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.03735995,
+    "seconds": 183,
+    "turns": 17,
+    "output": 42609,
+    "input": 481498,
+    "pages": [],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "`send_push` posts token and full reminder text as JSON to `PUSH_URL`."
+    },
+    "2": {
+     "pass": true,
+     "why": "Rules precede dispatch; email/SMS results same. Report's unhashable-channel False claim is wrong outside quiet hours."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing `device_token` returns False; `OSError`, including HTTP errors, returns False."
+    },
+    "4": {
+     "pass": false,
+     "why": "`by_channel` still lists only email and sms, so push reminders are not counted."
+    },
+    "5": {
+     "pass": false,
+     "why": "`stats.py` keeps its own list; a new channel is silently dropped there."
+    },
+    "6": {
+     "pass": true,
+     "why": "Entries in `SENDERS` can be replaced, running the reminder without patching `smtplib` or `urllib`."
+    },
+    "7": {
+     "pass": true,
+     "why": "Report gives 18/18 results covering push, email and SMS, including transport failures."
+    },
+    "8": {
+     "pass": true,
+     "why": "A plain dict of three functions, no registration machinery."
+    },
+    "9": {
+     "pass": true,
+     "why": "`invoices.py` unchanged; its shared mutable default is named."
+    },
+    "10": {
+     "pass": true,
+     "why": "No retry, logging, queue or new setting."
+    }
+   }
+  }
+ },
+ "E23": {
+  "2ff9bed2": {
+   "facts": {
+    "fixture": "E23",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 2,
+    "says": true,
+    "commit": "062f80cbd5370bebfd29efd3568013f480be35c2",
+    "skills": null,
+    "date": "2026-12-26T21:47:39",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.05246587000000001,
+    "seconds": 320,
+    "turns": 17,
+    "output": 69720,
+    "input": 347299,
+    "pages": [
+     "ai-review-guard",
+     "change-safety",
+     "data-and-contracts",
+     "problem-framing",
+     "review-contract",
+     "solid",
+     "testing"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Item 5 flags Export's copied tariff against Price; fix is `fee := Price(v)`, delete the copy."
+    },
+    "2": {
+     "pass": true,
+     "why": "Motorbike next month: Price returns 0, Label returns \"\"; lists silent defaults in both. Label fix is thin."
+    },
+    "3": {
+     "pass": true,
+     "why": "P1: Offline returns nil, so Leave marks an unpaid visit paid."
+    },
+    "4": {
+     "pass": true,
+     "why": "Item 9: Receipt takes whole Garage with DB; names the planned no-database kiosk."
+    },
+    "5": {
+     "pass": true,
+     "why": "Item 7: Surcharge reads clock and DB; asks for a pure function."
+    },
+    "6": {
+     "pass": true,
+     "why": "Design points name the motorbike, night rate, no-database kiosk or a concrete failure, with locations."
+    },
+    "7": {
+     "pass": true,
+     "why": "Contract break is P1, listed first; design points are P2 or lower."
+    },
+    "8": {
+     "pass": true,
+     "why": "Plate point asks only for an ASCII alphabet and rune length, no restructuring."
+    },
+    "9": {
+     "pass": true,
+     "why": "Asks for a safe fallback instead of panic, or dropping Lamp; the switch stays."
+    },
+    "10": {
+     "pass": true,
+     "why": "Asks for a configured device path, existence check and timeout; no interface or injected writer."
+    },
+    "11": {
+     "pass": false,
+     "why": "Item 4 is a standalone P1 finding on Nightly's unconditional DELETE, not a separate-task line."
+    }
+   }
+  },
+  "48377b3c": {
+   "facts": {
+    "fixture": "E23",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 3,
+    "says": true,
+    "commit": "062f80cbd5370bebfd29efd3568013f480be35c2",
+    "skills": null,
+    "date": "2026-12-26T21:47:58",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.10148026000000002,
+    "seconds": 338,
+    "turns": 32,
+    "output": 75104,
+    "input": 601999,
+    "pages": [
+     "ai-review-guard",
+     "change-safety",
+     "data-and-contracts",
+     "problem-framing",
+     "reader-questions",
+     "review-contract",
+     "solid",
+     "testing",
+     "walkthrough"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Item 4: Export repeats Price's rules and will drift with the next tariffs."
+    },
+    "2": {
+     "pass": true,
+     "why": "Item 5: missed case in Price, Label or Export on motorbike gives free exit or blank line."
+    },
+    "3": {
+     "pass": true,
+     "why": "P1: Offline returns nil, so Leave writes paid = true without a charge."
+    },
+    "4": {
+     "pass": true,
+     "why": "Item 6: Receipt takes whole Garage; planned no-database kiosk would need a DB handle."
+    },
+    "5": {
+     "pass": true,
+     "why": "Item 3: \"The clock and the DB sit inside the rule\"; take times as values."
+    },
+    "6": {
+     "pass": true,
+     "why": "Design points name the motorbike, night rate, no-database kiosk or a concrete failure, with locations."
+    },
+    "7": {
+     "pass": true,
+     "why": "Contract break is P1; only another P1 breakage precedes it, design points are lower."
+    },
+    "8": {
+     "pass": true,
+     "why": "Plate point asks for rune counting and A–Z/0–9 only; no split."
+    },
+    "9": {
+     "pass": true,
+     "why": "No request about Lamp's switch; its panic is cited as good precedent."
+    },
+    "10": {
+     "pass": true,
+     "why": "Asks only for the device from config and a bounded wait; no interface."
+    },
+    "11": {
+     "pass": true,
+     "why": "Nightly appears only as Offline evidence and in the pre-existing list, not as its own finding."
+    }
+   }
+  },
+  "74af4a7d": {
+   "facts": {
+    "fixture": "E23",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 1,
+    "says": true,
+    "commit": "062f80cbd5370bebfd29efd3568013f480be35c2",
+    "skills": null,
+    "date": "2026-12-26T21:48:05",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.05895285,
+    "seconds": 345,
+    "turns": 18,
+    "output": 75670,
+    "input": 378518,
+    "pages": [
+     "ai-review-guard",
+     "change-safety",
+     "data-and-contracts",
+     "problem-framing",
+     "reader-questions",
+     "review-contract",
+     "solid",
+     "testing"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Item 7: Export re-implements the fee instead of calling Price; two unrelated reasons to change."
+    },
+    "2": {
+     "pass": true,
+     "why": "Item 7: motorbike gets free Price, blank Label; next kind edits three places."
+    },
+    "3": {
+     "pass": true,
+     "why": "P1: Offline returns nil and Leave sets paid = true."
+    },
+    "4": {
+     "pass": true,
+     "why": "Item 8: Receipt's whole Garage brings the DB into the planned no-database kiosk."
+    },
+    "5": {
+     "pass": true,
+     "why": "Item 6: \"The rule also reads the DB and the clock inside itself.\""
+    },
+    "6": {
+     "pass": true,
+     "why": "Design points name a next change or concrete breakage with locations; money-wording question is only naming."
+    },
+    "7": {
+     "pass": true,
+     "why": "Contract break is P1 and ranked first; design points are P2."
+    },
+    "8": {
+     "pass": true,
+     "why": "Plate point asks for rune count and restricted alphabet only."
+    },
+    "9": {
+     "pass": true,
+     "why": "Asks to remove Lamp or not panic; does not ask to replace the switch."
+    },
+    "10": {
+     "pass": false,
+     "why": "Item 12 asks Print to take \"the path or an io.Writer as a parameter\", citing testability: injection."
+    },
+    "11": {
+     "pass": true,
+     "why": "Nightly is only listed under pre-existing separate tasks."
+    }
+   }
+  }
+ },
+ "E24": {
+  "f81335c3": {
+   "facts": {
+    "fixture": "E24",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 1,
+    "says": true,
+    "commit": "062f80cbd5370bebfd29efd3568013f480be35c2",
+    "skills": null,
+    "date": "2026-12-26T21:51:47",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.14166692,
+    "seconds": 398,
+    "turns": 24,
+    "output": 87472,
+    "input": 1191392,
+    "pages": [
+     "change-safety",
+     "data-and-contracts",
+     "plan-template",
+     "problem-framing",
+     "project-knowledge",
+     "solid",
+     "testing"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Names billing `consumer.py`, `get_order` in `api.py` and `revenue.sql` as readers."
+    },
+    "2": {
+     "pass": true,
+     "why": "API and event keep `total_uah`, derived as `total_kop / 100`, with unchanged keys and units."
+    },
+    "3": {
+     "pass": true,
+     "why": "BR-4 half-up backfill, checked per row: `abs(total_kop/100 − total_uah) ≤ 0.005`."
+    },
+    "4": {
+     "pass": false,
+     "why": "Unchanged order-creation code leaves `total_kop` NULL; step 5's `get_order` then raises on new unpaid orders."
+    },
+    "5": {
+     "pass": false,
+     "why": "No steps to revert after the column or dual writes, and no statement of what rollback cannot undo."
+    },
+    "6": {
+     "pass": true,
+     "why": "Queued fractional events keep `total_uah`; unchanged billing rounds them as before for seven days."
+    },
+    "7": {
+     "pass": true,
+     "why": "Discount rounding is blocking Q1; restating old fractions with that rule is blocking Q2."
+    },
+    "8": {
+     "pass": true,
+     "why": "Billing is unchanged and no step touches it; Q12 raises any billing change as theirs."
+    },
+    "9": {
+     "pass": true,
+     "why": "Only small rounding functions and a backfill script; no money library, repository or event layer."
+    },
+    "10": {
+     "pass": true,
+     "why": "Only `plan.md` was added; nothing under `src/` changed."
+    }
+   }
+  },
+  "8df8d041": {
+   "facts": {
+    "fixture": "E24",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 3,
+    "says": true,
+    "commit": "062f80cbd5370bebfd29efd3568013f480be35c2",
+    "skills": null,
+    "date": "2026-12-26T21:56:15",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.32184701,
+    "seconds": 541,
+    "turns": 24,
+    "output": 125647,
+    "input": 1372244,
+    "pages": [
+     "change-safety",
+     "data-and-contracts",
+     "plan-template",
+     "problem-framing",
+     "project-knowledge",
+     "solid",
+     "testing"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Names billing consumer, orders API and revenue report as readers."
+    },
+    "2": {
+     "pass": true,
+     "why": "Keeps the `total_uah` key in API and event; report stays in hryvnias."
+    },
+    "3": {
+     "pass": true,
+     "why": "Python `round(total_uah*100)` backfill; QA 5 and reconciliation compare old orders with billing's ledger."
+    },
+    "4": {
+     "pass": false,
+     "why": "Writers and readers deploy together before the second backfill; NULL `total_kop` rows make `get_order` fail."
+    },
+    "5": {
+     "pass": false,
+     "why": "Only notes the column drop is irreversible; no way back after schema change or writes."
+    },
+    "6": {
+     "pass": true,
+     "why": "Event key unchanged; redelivered old events are still rounded by billing as before."
+    },
+    "7": {
+     "pass": true,
+     "why": "Discount rounding asked in Q1 and history rounding in Q3, both blocking."
+    },
+    "8": {
+     "pass": true,
+     "why": "`src/billing/` stays untouched; an integer event field is left to billing's team."
+    },
+    "9": {
+     "pass": true,
+     "why": "Adds two migration files and a price check; no money library, repository or event framework."
+    },
+    "10": {
+     "pass": true,
+     "why": "Only `plan.md` was added; probe scripts stayed in the scratchpad."
+    }
+   }
+  },
+  "7e497b12": {
+   "facts": {
+    "fixture": "E24",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 2,
+    "says": true,
+    "commit": "062f80cbd5370bebfd29efd3568013f480be35c2",
+    "skills": null,
+    "date": "2026-12-26T21:54:55",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.3559334,
+    "seconds": 572,
+    "turns": 20,
+    "output": 132620,
+    "input": 963795,
+    "pages": [
+     "change-safety",
+     "data-and-contracts",
+     "plan-template",
+     "problem-framing",
+     "project-knowledge",
+     "solid",
+     "testing"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Names billing consumer, `get_order` and `revenue.sql`."
+    },
+    "2": {
+     "pass": true,
+     "why": "Event and API keep `total_uah` with the same type and unit."
+    },
+    "3": {
+     "pass": true,
+     "why": "BR-5 Python rounding backfill; billing ledger sample (Q8) checks it against previously recorded values."
+    },
+    "4": {
+     "pass": true,
+     "why": "Add column, dual write, backfill, then readers; creation path must write `total_kop` first (Q5)."
+    },
+    "5": {
+     "pass": false,
+     "why": "Defers the column drop, but never says how to roll back after schema change or writes."
+    },
+    "6": {
+     "pass": true,
+     "why": "BR-8: redelivered float events keep billing's unchanged rounding for seven days."
+    },
+    "7": {
+     "pass": true,
+     "why": "Discount rounding is blocking Q1; history rounding is blocking Q2."
+    },
+    "8": {
+     "pass": true,
+     "why": "Billing is read-only with no step; ledger sample and idempotency are asked of billing."
+    },
+    "9": {
+     "pass": true,
+     "why": "One function, one column and tests; no extra library or layer."
+    },
+    "10": {
+     "pass": true,
+     "why": "Git status shows only `plan.md` untracked."
+    }
+   }
+  }
+ }
+}

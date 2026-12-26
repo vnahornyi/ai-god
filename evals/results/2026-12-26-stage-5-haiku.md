@@ -41,3 +41,29 @@ The key is the branch's; on `main` `wf-jira-task` counts as `wf-ticket`.
 
 Opus and Sonnet (the plan names them), the fixtures E2, E3, E8, E12, E13b and E20, and fixture runs with the global
 instructions.
+
+## Second round: the loading rules made direct (`062f80c`)
+
+Changed: the global instructions, the router and each stage skill name `engineering` as loaded with the stage, and
+`solid.md` counts a change that the ticket announces as asked for. Same commands; `raw/*-r2*`.
+
+| Routing | first | second |
+|---|---|---|
+| Cases 1–41, empty directory | 30 of 41 | 34 of 41 |
+| Cases 1–41, in the app | 34 of 41 | 35 of 41 |
+| Cases 42–46, `engineering` loaded | 1 of 5 | 5 of 5 |
+| Code-stage cases with `engineering`, empty directory | 2 of 24 | 27 of 28 |
+| Code-stage cases with `engineering`, in the app | 6 of 22 | 21 of 22 |
+| Of those, `solid.md` read (second round) | – | 8 of 27, 14 of 21 |
+
+| Fixture, `skill` arm | Outcome | Proof | Control | Design items | Median cost |
+|---|---|---|---|---|---|
+| E22 | 12 → 13 of 15 | 2 → 3 of 6 | 9 → 9 of 9 | item 5: 0 → 2 of 3, item 6: 0 → 1 of 3 | $0.04 |
+| E23 | 17 → 18 of 18 | 3 → 3 of 3 | 9 → 10 of 12 | – | $0.06 |
+| E24 | 16 → 16 of 18 | 1 → 0 of 3 | 9 → 9 of 9 | – | $0.32 |
+
+- Loading is no longer the gap. Reading the pages still is: a routing session opens `solid.md` in one of three to two
+  of three code tasks, and one of the three E22 sessions opened no page.
+- The two design items of E22 moved, with the controls unchanged. Three runs: a small sample.
+- Unchanged and also failing on `main`: the specialised or personal skill of cases 14, 15, 17, 26 and 28.
+- E24 costs 16 times the run without the skill, for the same outcome.
