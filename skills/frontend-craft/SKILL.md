@@ -111,7 +111,7 @@ Load these when the work touches them — don't read all of them by reflex.
 
 | File | Read when |
 |---|---|
-| `references/problem-framing.md` | **Read at Gate 0**, and in Plan mode before deciding the shape. What "solved" means, least-resistance vs architecturally right, version skew, trust boundaries, type-over-guard, batch failure, cardinality, reversibility |
+| `engineering` skill | What "solved" means, consumers, data and contracts, tests: the pages that hold in every language |
 | `references/data-flow.md` | Stores, providers, caches, payloads, derived state, selectors, fallbacks, save races |
 | `references/composition.md` | **Read for any non-trivial component.** Compound components, functional style, selectors, file/naming conventions |
 | `references/architecture.md` | Structuring components/hooks/state, deciding whether to abstract, any SOLID/DRY/pattern question |
@@ -121,7 +121,5 @@ Load these when the work touches them — don't read all of them by reflex.
 | `references/states-and-platform.md` | Any UI work: loading/empty/error/offline, lifecycle/identity-reset, a11y, iOS vs Android, RTL, i18n |
 | `references/worst-case-data.md` | A component that renders data — names, counts, prices, dates, images, lists: map every rendered value to its limit, feed plausible worst cases, report what breaks |
 | `react-native-animations` skill | Motion, gestures or haptics in scope — building them, or reviewing a diff that adds or changes them |
-| `references/regression.md` | Planning, and before every Gate 2 — blast-radius method and the QA checklist generator |
 | `references/stacked-branches.md` | **Before any work on a branch in a stack** — verify the chain, find expired promises, judge defects against the tip |
-| `references/testing.md` | Writing or reviewing tests (Jest + Testing Library) |
 | `references/house-style.md` | **Before writing or reviewing component code.** When each rule applies and when it does not, for ternaries, conditional rendering, function signatures and comments, each with "does not apply when" |

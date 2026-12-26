@@ -46,7 +46,7 @@ Figma, a cross-tree audit) runs before this answer. Record it in §1 of the plan
 3. **Contract first.** Is the needed endpoint, field or type already in the contract and typed
    client? If not, the task carries backend coordination — a dependency and a risk. When the task
    touches an API, schema, storage, migration, worker, integration or cache, read
-   `references/backend-contract.md` and answer its list before writing §4.
+   `engineering` → `references/data-and-contracts.md` and answer its list before writing §4.
 4. **Conventions.** Read the nearest `AGENTS.md` / `CLAUDE.md` of every directory to be touched, the
    project's rules (`AGENTS.md` → Project layer), its skills and its `review-lessons` and `decisions` memory. Cite the rules the plan depends on.
 5. **Shapes to copy.** For every kind of file the plan adds (screen, hook, provider method, test),
@@ -78,7 +78,7 @@ Figma, a cross-tree audit) runs before this answer. Record it in §1 of the plan
 Before designing, answer in §3: what "solved" means and who still has the problem after this ships;
 the path of least resistance and the limit that makes it partial; the architecturally right path
 and its cost; which is chosen and why ("both, sequenced" is a normal answer). Run the lenses in
-`frontend-craft` → `references/problem-framing.md` when the task touches a shipped client build, a
+`engineering` → `references/problem-framing.md` when the task touches a shipped client build, a
 rule owned by another system, persisted data, a batch/telemetry pipeline or a runtime guard. A fix
 that lives outside this repo or team is a dependency and a risk.
 

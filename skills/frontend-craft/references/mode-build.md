@@ -18,7 +18,7 @@ Before deciding *where* the code goes, decide *what has to become true*. Answer 
 
 This is not a re-run of Gate 1's "chosen shape + alternative", which compares implementations. Gate 0 asks whether the implementation being compared solves the reported problem **for everyone who has it** — the question that produces clean, tested, well-described changes that fix a smaller problem than the one reported. The one-line version, applied to every task: *after this merges, who still has the problem?* If the answer is "some people, for a while", that is the shape of the task, not a footnote.
 
-**Read `references/problem-framing.md`** for the three answers and the lenses that catch this class — population and time window (clients you cannot update), whose invariant it is, symptom vs class, type over runtime guard, batch failure semantics, unbounded growth, and how reversibility sets how much rigour to buy. Read it whenever the change touches a client that ships in a build, a contract owned by another system, a batch or telemetry pipeline, persisted data, or a runtime guard you are about to add.
+**Read `engineering` → `references/problem-framing.md`** for the three answers and the lenses that catch this class — population and time window (clients you cannot update), whose invariant it is, symptom vs class, type over runtime guard, batch failure semantics, unbounded growth, and how reversibility sets how much rigour to buy. Read it whenever the change touches a client that ships in a build, a contract owned by another system, a batch or telemetry pipeline, persisted data, or a runtime guard you are about to add.
 
 For a genuinely local change with one call site, Gate 0 is three lines inside the Gate 1 block, not a separate pass.
 
@@ -74,7 +74,7 @@ For each consumer, state in one line whether it is affected. If more than ~5 con
 - Apply principles by smell and threshold, never by name. `references/architecture.md`.
 - Reaching for a GoF pattern, or a diff/plan names one (factory, adapter, facade, strategy, observer, decorator, proxy, command, state machine…)? Load the `design-patterns` skill — pick by symptom, use the TS/React form, and apply its "When not to" before adding the layer.
 - Performance decisions come with a number, not a vibe. `references/performance.md`.
-- Tests: `references/testing.md` (Jest + Testing Library).
+- Tests: `engineering` → `references/testing.md`.
 
 ### Gate 2 — pre-flight before saying "done"
 

@@ -72,7 +72,7 @@ List the changed files and name the surfaces they touch — UI, hooks/state, dat
 
 Two surfaces are never skipped, because the diff makes them look secondary:
 
-- **Tests and mocks in the diff are code under review.** Read every changed test file and shared mock with `frontend-craft` → `references/testing.md` → Mocking and Test smells: fake timers, spies and global state restored in `afterEach`, never inline at the end of a test body (a failing `expect` skips the restore and leaks into later tests); a shared `__mocks__` file that keeps state across suites. A changed shared mock is a shared-code change: name the suites that load it.
+- **Tests and mocks in the diff are code under review.** Read every changed test file and shared mock with `engineering` → `references/testing.md` → Mocking and Test smells: fake timers, spies and global state restored in `afterEach`, never inline at the end of a test body (a failing `expect` skips the restore and leaks into later tests); a shared `__mocks__` file that keeps state across suites. A changed shared mock is a shared-code change: name the suites that load it.
 - **Every bug the change claims to fix has a test that pins it.** Take each defect named in the ticket or the PR description and find the test that fails on the pre-fix code. A fix in a pure helper with no test of the failing input is a `MEDIUM` finding of kind `mechanical` — or, where the project requires approval before adding tests, a proposed test in the report.
 
 ## Severity

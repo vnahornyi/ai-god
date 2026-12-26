@@ -63,7 +63,7 @@ runs the Steps.
    - the PR description's claims against the diff;
    - the project's rules and skills (barrels, data-access layering, i18n pipelines…);
    - style provenance (contract → "Style provenance");
-   - "after this merges, who still has the problem?" (`frontend-craft` → `references/problem-framing.md`);
+   - "after this merges, who still has the problem?" (`engineering` → `references/problem-framing.md`);
    - for React/RN, the review checks in `frontend-craft` (Review mode);
    - for a change with a Slice map or a stack of PRs, the per-slice checks in `pr-stack` → `references/review.md`.
 5. **Reader questions** — run `references/reader-questions.md` over the whole diff, as a pass of its

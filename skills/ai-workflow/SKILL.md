@@ -37,6 +37,7 @@ Load a domain skill only when the active stage skill or the actual files in scop
 
 | Trigger | Skill |
 |---|---|
+| Code in scope of a plan, an implementation, a fix, a review or debugging | `engineering` (the page the stage needs) |
 | React / React Native code in scope | `frontend-craft` (only the mode the stage needs) |
 | Reanimated, gestures, haptics, layout/scroll motion — building it, or a diff under review that adds or changes it | `react-native-animations` (review: its `references/motion-review.md`) |
 | An illustration or celebration animated from Figma keyframes, or a Lottie file to build, fix or shrink | `figma-to-lottie` |

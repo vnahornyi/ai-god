@@ -219,7 +219,7 @@ export const QuotesListComposer: React.FC = () => {
 </Tabs.Panel>
 ```
 
-The fixture provider is the payoff people underrate: it makes the composer testable with zero network mocking — render it inside a fixture provider and assert on output. See `testing.md`.
+The fixture provider is the payoff people underrate: it makes the composer testable with zero network mocking — render it inside a fixture provider and assert on output. See `engineering` → `references/testing.md`.
 
 ## Rung 4: lifted state behind a contract
 
