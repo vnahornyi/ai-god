@@ -14,7 +14,7 @@ works without it; `bin/check-public` keeps the overlay's material out of public 
 ```
                          SHARED — what, when, why
    global/AGENTS.md (invariants: git, facts, memory, overrides)
-   skills/ai-workflow   (router: stage → skill, domain triggers, capability classes, plan lifecycle)
+   skills/ai-workflow   (router: stage → skill, specialised skills through the index, capability classes, plan lifecycle)
    skills/wf-*          (stages: plan, implement, debug, review, peer-review, retro, ticket)
    skills/*             (engineering, worktree, pr-stack: any language; specialised skills: local/skills)
    local/ (private overlay, git-ignored): memory/<project>, projects/<project> (rules.md + project

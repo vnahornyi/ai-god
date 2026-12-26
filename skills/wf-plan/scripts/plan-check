@@ -206,8 +206,8 @@ def check(text):
             design.append((n, line))
     if not design:
         err(br_line, "§3 is missing '### Design check'")
-    elif not any("no unit changes shape" in line.lower() for _, line in design[1:]):
-        given = {m.group(1) for _, line in design if (m := re.match(r"^\|\s*([SOLID])\s*\|[^|]*[^|\s][^|]*\|", line))}
+    elif not any(re.fullmatch(r"""["'“]?no unit changes shape["'”]?\.?""", line.strip(), re.I) for _, line in design[1:]):
+        given = {m.group(1) for _, line in design if (m := re.match(r"^\|\s*\**([SOLID])\**(?:\s*[—–-][^|]*)?\s*\|[^|]*[^|\s][^|]*\|", line))}
         for principle in "SOLID":
             if principle not in given:
                 err(design[0][0], f"Design check has no answer for {principle}; or write 'no unit changes shape'")
@@ -418,6 +418,8 @@ def self_test():
     start, end = GOOD.index("| Principle |"), GOOD.index("## 4a. Slice map")
     must_pass = [
         ("no unit changes shape", GOOD[:start] + "No unit changes shape.\n\n" + GOOD[end:]),
+        ("design rows with bold and names", GOOD[:start] + "".join(f"| **{p}** — name | x | y |\n" for p in "SOLID") + "\n" + GOOD[end:]),
+        ("the sentence in quotes", GOOD[:start] + '"no unit changes shape".\n\n' + GOOD[end:]),
         ("platforms synonym", mutate(" · check on `iOS, Android`", " · platforms to check `iOS, Android`")),
         ("parenthetical label", mutate("**Logic:** render the label", "**Logic (exact fragment):** render the label")),
         ("pointer to UNVERIFIED list", mutate("— formats the price.", "— formats the price; see the UNVERIFIED list below.")),
@@ -425,9 +427,14 @@ def self_test():
     for name, text in must_pass:
         if check(text):
             failures.append(f"{name} rejected: {check(text)}")
+    must_fail = [("the sentence inside other words", "It is not true that no unit changes shape."),
+                 ("the template's instruction left in", "When no unit changes shape, say only that.\n\n| S | | |")]
+    for name, text in must_fail:
+        if not any("Design check" in msg for _, msg in check(GOOD[:start] + text + "\n\n" + GOOD[end:])):
+            failures.append(f"{name} accepted")
     for failure in failures:
         print("FAIL", failure)
-    total = len(CASES) + 1 + len(must_pass)
+    total = len(CASES) + 1 + len(must_pass) + len(must_fail)
     print(f"plan-check self-test: {total - len(failures)}/{total} passed")
     return 1 if failures else 0
 

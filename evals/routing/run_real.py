@@ -21,7 +21,7 @@ import shutil
 import subprocess
 import tempfile
 
-from grade import personal_skills
+from grade import key_skills, personal_skills
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.realpath(os.path.join(HERE, "..", "..", "skills"))
@@ -92,6 +92,11 @@ def run_one(number, prompt, opts):
     return number, found, via, error
 
 
+def hidden(overlay):
+    """Overlay names that stay private: those the key does not name."""
+    return overlay - key_skills()
+
+
 def row(number, found, project, mine):
     # Overlay skill names are private: the public record says only that a personal skill loaded.
     names = ["personal" if s in mine else s.split(":")[-1] if s.split(":")[-1] in project else s for s in found]
@@ -113,8 +118,8 @@ def main():
     cases = prompts()
     if opts.cases:
         cases = {n: cases[n] for n in map(int, opts.cases.split(","))}
-    mine = personal_skills()
-    project = set(os.listdir(SKILLS)) | {"wf-worklog"} | mine
+    mine = hidden(personal_skills())
+    project = set(os.listdir(SKILLS)) | {"wf-worklog"} | key_skills() | personal_skills()
     with concurrent.futures.ThreadPoolExecutor(opts.jobs) as pool:
         results = sorted(pool.map(lambda c: run_one(c[0], c[1], opts), cases.items()))
     with open(opts.out, "w", encoding="utf-8") as table, open(opts.out + ".jsonl", "w", encoding="utf-8") as raw:

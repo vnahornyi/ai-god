@@ -10,6 +10,7 @@ Core names a framework, a UI library, a design tool, a tracker or a mobile platf
 
 **Consequences.** Removing public skills is a major version. The former texts stay at the tag `v1.1.0`. Fixtures that
 measure a specialised skill stay public and take it with `ablation.py run --skills <dir>`. 0003 is now a preference of
-the developer, not a rule of ai-god. `pr-stack` still names a stack in places; its owner cleans it.
+the developer, not a rule of ai-god. Names that were public until now stay in
+`evals/` and `bin/token-report`, which measure those skills.
 
 **Source.** The developer, 2026-12-26.

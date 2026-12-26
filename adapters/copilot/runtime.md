@@ -68,8 +68,7 @@ must apply.
 Neither surface is a connector to the developer's signed-in external browser. If the active session
 does not show a browser tool backed by that browser, use the relevant skill's fallback: ask the
 developer to provide the needed page contents or values. CLI computer use is documented separately
-and may require explicit enablement and OS permissions. Every URL, `localhost` included, belongs in the developer's external browser,
-never an in-editor preview.
+and may require explicit enablement and OS permissions. Which browser a link opens in: global instructions → Browser use.
 
 Review engine: none mapped — `wf-review` and `wf-peer-review` do the bug hunt themselves.
 Project skills: `install.sh` links the local overlay's `projects/<project>/skills/*` next to the global skills; their

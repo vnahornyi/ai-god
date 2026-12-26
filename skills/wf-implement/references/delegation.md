@@ -14,7 +14,7 @@ Plan context: <path and the relevant step(s), if any>
 Files you may change: <exact paths>
 Shape to copy: <path:lines>
 Applicable project rules: <verified concise list>
-Styles: developer-owned — write no style values | assigned — every value from <source>
+Styles: the developer's — write no style values | yours — every value from <source>
 Stop if: <the step's stop conditions>
 Done when: <observable behaviour>
 Verification: <authorized check, or "none authorized">

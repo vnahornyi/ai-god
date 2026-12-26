@@ -60,11 +60,11 @@ If the supplied task brief and authoritative docs do not establish what the chan
 
 For UI work, review documented design requirements and the implemented behavior in code: required states, interactions, content, navigation, and business rules. Do not reopen or re-measure the same design file, compare screenshots, or perform pixel-parity QA in independent AI review. A tester, designer, or developer owns visual comparison against the design. If the supplied task brief does not state a design-owned behavior needed to judge correctness, report that gap instead of guessing; do not turn visual inspection into an AI-review step.
 
-**Style provenance is checked in code, not against pixels.** When styles are developer-owned for the
-task (the default), any style value the agent added — spacing, size, colour, font, radius, shadow,
-animation, inline style, a new style file — is a `HIGH` finding of kind `contract`. When visual work
-was assigned to the agent, every style value in the diff must trace to a design node, an exactly
-equal token, or the developer's approval; a value without a source is a `HIGH` finding.
+**Style provenance is checked in code, not against pixels.** Who writes styles comes from the task or
+`local/profile.md`. When they are the developer's, any style value the agent added — spacing, size, colour, font,
+radius, shadow, animation, inline style, a new style file — is a `HIGH` finding of kind `contract`. Otherwise every
+style value in the diff traces to a design node, an exactly equal token, an existing convention of the project or the
+developer's approval; a value without a source is a `HIGH` finding.
 
 ## Classify before you load
 
@@ -72,7 +72,7 @@ List the changed files and name the surfaces they touch — UI, hooks/state, dat
 
 Two surfaces are never skipped, because the diff makes them look secondary:
 
-- **Tests and mocks in the diff are code under review.** Read every changed test file and shared mock with `engineering` → `references/testing.md` → Replacing things and Smells: fake timers, spies and global state restored in `afterEach`, never inline at the end of a test body (a failing `expect` skips the restore and leaks into later tests); a shared `__mocks__` file that keeps state across suites. A changed shared mock is a shared-code change: name the suites that load it.
+- **Tests and mocks in the diff are code under review.** Read every changed test file and shared mock with `engineering` → `references/testing.md` → Replacing things and Smells: fake timers, spies and global state restored in the runner's cleanup step, never inline at the end of a test body (a failing assertion skips the restore and leaks into later tests); a shared mock file that keeps state across suites. A changed shared mock is a shared-code change: name the suites that load it.
 - **Every bug the change claims to fix has a test that pins it.** Take each defect named in the ticket or the PR description and find the test that fails on the pre-fix code. A fix in a pure helper with no test of the failing input is a `MEDIUM` finding of kind `mechanical` — or, where the project requires approval before adding tests, a proposed test in the report.
 
 ## Severity

@@ -41,7 +41,8 @@ request that is never cancelled — is not a scenario.
 
 **4. A concrete failure with its rate.** Input → what the user sees → how often. "On every request" has to survive the
 cache in front of it; "runs twice" has to survive the lock. A claim without a reproducible path is a question to the
-author, never a blocking label.
+author, never a blocking label. A design point passes with a change scenario instead (`engineering` →
+`references/solid.md`).
 
 **5. Blast radius counted, not asserted.** "Used in several places" requires `rg` over the callers:
 name them. Two callers in the same module is not "several places".

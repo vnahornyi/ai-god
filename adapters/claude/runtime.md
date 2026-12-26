@@ -95,7 +95,7 @@ At session start, from what this session actually has — never from memory:
 | Subagents | `Agent` tool present; its `model` enum lists the aliases available |
 | Deferred tools (browser, MCP) | Listed by name in system reminders; load schemas in one batch with `ToolSearch` before calling |
 | Browser, signed-in | `mcp__claude-in-chrome__*` (real Chrome, logged-in sessions) |
-| Browser, in-app | `mcp__Claude_Browser__*` — not used: the global instructions require the external browser, localhost included |
+| Browser, in-app | `mcp__Claude_Browser__*`; which browser a link opens in: global instructions → Browser use |
 | MCP servers | `mcp__<server>__*` tools, plus server instructions in the system prompt |
 | Git, filesystem | `Bash`, `Read`, `Edit`, `Write` |
 | Worktrees | The `worktree` skill's `wt` script (sibling of the repo, branched from `HEAD`); Claude Code's own (`isolation: "worktree"`, `EnterWorktree`) branch from the default branch — see Run modes. A session that entered a worktree is refused git and edits in the main checkout of the same repo, which for ai-god includes `local/`: after the developer's yes to the branch leave with `ExitWorktree` (`action: "keep"`), then merge and write the memory records |
@@ -141,10 +141,9 @@ honestly; never call an implementer's own self-check independent.
 
 ## Browser
 
-Always Claude in Chrome — the developer's real, signed-in browser — for every URL, including a local
-dev server on `localhost`. Load `tabs_context_mcp`, `navigate`, `javascript_tool`, `computer`,
+Which browser: global instructions → Browser use. The signed-in one is Claude in Chrome: load `tabs_context_mcp`, `navigate`, `javascript_tool`, `computer`,
 `get_page_text` in one `ToolSearch` batch; start with `tabs_context_mcp {createIfEmpty: true}`, work
-in a new tab and close it when done. The in-app browser is not used.
+in a new tab and close it when done.
 
 Quirks the shared recipes rely on: `javascript_tool` supports top-level `await` in this version, but
 output truncates at a few thousand characters; strings that mention browser storage primitives are

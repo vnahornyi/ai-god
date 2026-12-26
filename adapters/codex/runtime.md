@@ -98,7 +98,7 @@ Browser and computer-use capability is session-dependent. At session start, insp
 for a signed-in tab, navigation, page text or JavaScript evaluation, and screenshots. If none can use
 the developer's logged-in session, the Jira and Figma recipes do not apply — ask the developer to paste
 the data (a personal skill's fallback) or to provide the design (the skill that reads designs stops).
-Use the external, signed-in browser for every URL, `localhost` included.
+Which browser a link opens in: global instructions → Browser use.
 
 ## Review engine
 

@@ -50,11 +50,21 @@ def personal_skills():
     return set(os.listdir(path)) if os.path.isdir(path) else set()
 
 
+def key_skills():
+    """Skills the key requires or forbids. Some left the public tree with decision 0028: the grader still knows them,
+    and the runner records them by name, so a checkout without local/ grades the same."""
+    found = set()
+    for line in open(os.path.join(HERE, "cases.md"), encoding="utf-8"):
+        if re.match(r"^\| \d+ \|", line):
+            found |= names(" ".join(cells(line)[3:]))
+    return found - {"wf-worklog"}
+
+
 def project_skills():
     root = os.path.join(HERE, "..", "..", "skills")
     # wf-worklog is a personal skill in the private overlay; the key names it.
     # run_real.py records overlay skills as "personal".
-    return set(os.listdir(root)) | {"wf-worklog", "personal"} | personal_skills()
+    return set(os.listdir(root)) | {"wf-worklog", "personal"} | key_skills() | personal_skills()
 
 
 def foreign_and_unreadable(columns, project):
@@ -147,7 +157,15 @@ def self_test():
         ("| 36 | wf-implement | figma-inspect, frontend-craft | none |", True),
         ("| 36 | wf-implement | figma-inspect-extra, frontend-craft | none |", False),
     ]
-    failures = 0
+    # A specialised skill in the overlay stays visible through the runner, so a must-not on it can fail.
+    import run_real
+    overlay = {"frontend-craft", "figma-inspect", "wf-worklog", "private-one"}
+    project = project_skills() | overlay
+    for number, loaded, should_pass in [(42, ["ai-workflow", "wf-plan", "engineering"], True),
+                                        (42, ["ai-workflow", "wf-plan", "engineering", "frontend-craft"], False),
+                                        (1, ["ai-workflow", "wf-plan", "figma-inspect", "frontend-craft"], True)]:
+        cases.append((run_real.row(number, loaded, project, run_real.hidden(overlay)), should_pass))
+    failures = int(run_real.hidden(overlay) != {"wf-worklog", "private-one"})
     for row, should_pass in cases:
         n = int(cells(row)[0])
         why = grade([row], key)[n]

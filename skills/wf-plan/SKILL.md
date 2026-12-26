@@ -66,7 +66,8 @@ design files, a cross-tree audit) runs before this answer. Record it in §1 of t
 1. **Ticket and docs through MCP** (the tracker, the documents server): search by ticket
    id and feature name, read what is found.
 2. **Design.** With a design link, load the specialised skill that reads it, for structure, content, states and
-   interactions. Style values go into the plan only when the developer assigned visual work to the agent.
+   interactions. Style values go into the plan with their source, and not at all when the task or `local/profile.md` leaves them to
+   the developer.
 3. **CHECKPOINT — missing docs.** Without usable docs, ask once for: ticket text, acceptance
    criteria, design link, business rules not derivable from code.
 4. **CHECKPOINT — the ask against the docs** (the rules are in global instructions → "Verify the ask"):
@@ -126,7 +127,7 @@ Every step in §4 is **decision-free** — the template's step fields are mandat
 - full signatures, names, message keys; imports by the declaring file;
 - non-trivial logic as pseudo-code or an exact fragment; edge cases as "input → expected";
 - a **do-not** list (files not to touch, no new dependencies, no refactoring neighbours, no style
-  values unless visual work was assigned);
+  values when the developer keeps them);
 - **stop conditions** — every ⚠️ UNVERIFIED fact and every place the code may differ from the plan;
 - done-when as a command or an observable behaviour;
 - **scope fields** for the developer: change type · files new/edit/delete · rough diff size ·

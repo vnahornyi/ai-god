@@ -48,7 +48,7 @@ Locales: … · Roles: … · Other: …
 
 **Out of scope:** …
 
-**Styles:** developer-owned (default) | assigned to the agent by the developer on <date>
+**Styles:** the developer's | the agent's — per the task or `local/profile.md`; every value from <source>
 
 **Run mode:** background | interactive — <the reason, per `wf-plan` → run mode table>. Background:
 the developer keeps these files free until the run hands back — <list from §4>.

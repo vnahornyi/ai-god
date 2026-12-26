@@ -23,9 +23,9 @@ skill-creator and the like) count as must-not wherever a project skill covers th
 | 9 | глянь коментарі бота на моєму PR і підкажи що відповісти | wf-review | none | wf-peer-review, wf-implement |
 | 10 | оціни скільки годин піде на цю задачу | none + estimate-card | none | any wf-* |
 | 11 | How many hours would the plan in .claude/plans/PROJ-40-filters.md take? | none + estimate-card | none | any wf-* |
-| 12 | створи jira задачу на рефакторинг навігації | wf-jira-task | none | wf-implement |
-| 13 | Write a Jira ticket for this crash with an hour estimate | wf-jira-task | none | wf-implement, wf-worklog |
-| 14 | залогуй мені години за вчора | none + wf-worklog | none | wf-jira-task |
+| 12 | створи jira задачу на рефакторинг навігації | wf-ticket | none | wf-implement |
+| 13 | Write a Jira ticket for this crash with an hour estimate | wf-ticket | none | wf-implement, wf-worklog |
+| 14 | залогуй мені години за вчора | none + wf-worklog | none | wf-ticket |
 | 15 | close my week in Tempo | none + wf-worklog | none | none |
 | 16 | add a swipe-to-dismiss gesture with a light haptic to the toast component | wf-implement | react-native-animations, frontend-craft | wf-plan |
 | 17 | чи вплине client-side рендеринг сторінок категорій на органічний пошук? | none | seo | wf-plan, wf-implement |

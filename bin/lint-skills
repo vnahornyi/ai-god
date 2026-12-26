@@ -11,7 +11,9 @@ over 100 lines open with `## Contents`; the `ai-workflow` router names the skill
 or model names in skill text (README → "Writing agent-neutral skills"); no name of a stack in Core. Prints `file:line: message`;
 exits 1 on any public error.
 """
+import contextlib
 import glob
+import io
 import os
 import re
 import subprocess
@@ -31,10 +33,10 @@ ENGLISH_DOCS = ["global/AGENTS.md", "AGENTS.md", "README.md", "INSTALL.md", "CHA
 # Core names no stack: a framework, a UI library, a design tool, a tracker or a mobile platform belongs to a
 # specialised skill in the overlay (decision 0028). Names that are also English words count only as written.
 STACK = re.compile(r"(?<![A-Za-z])(?:(?i:reanimated|redux|figma|lottie|jira|confluence|jest|lingui|typescript|"
-                   r"javascript|ios|android|xcode|core ml|swiftui|jetpack compose|django|rails|angular|svelte)"
-                   r"|React|react-native|Expo|Tempo|Vue)(?![A-Za-z])")
-# Its files are owned by another session, which has the list; drop this entry when it is cleaned.
-STACK_EXEMPT = ("skills/pr-stack/",)
+                   r"javascript|ios|android|iphone|xcode|core ml|swiftui|jetpack compose|django|rails|angular|svelte|flutter|"
+                   r"kotlin|next\.js|tailwind|playwright|cypress|storybook|trello|youtrack|asana|fastapi|laravel|reactjs|"
+                   r"jsdoc)"
+                   r"|React|react-native|Expo|Tempo|Vue|Detox|useEffect|__mocks__|afterEach)(?![A-Za-z])")
 MAX_DESC, MAX_LINES, MAX_CHARS, TOC_OVER = 1024, 500, 20000, 100
 
 
@@ -101,7 +103,7 @@ def lint_skill(skill_dir, router_text, root):
                 errors.append(f"{mrel}:{number}: runtime tool or model name '{LEAK.search(line).group(0)}'")
             if NON_ENGLISH.search(line):
                 errors.append(f"{mrel}:{number}: non-English text")
-            if STACK.search(line) and not mrel.startswith(STACK_EXEMPT):
+            if STACK.search(line):
                 errors.append(f"{mrel}:{number}: names a stack, '{STACK.search(line).group(0)}'")
     return errors
 
@@ -224,6 +226,22 @@ def self_test():
         open(stacked, "w").write("# R\nUse Figma.\n")
         if not any("names a stack" in e for e in lint_skill(os.path.join(tmp, "skills", "good"), router, tmp)):
             failures.append("a stack name in a skill passes")
+        # The wiring of run(): global text, a personal skill that names a stack, the index.
+        with tempfile.TemporaryDirectory() as place:
+            def put(text, *path):
+                full = os.path.join(place, *path)
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                open(full, "w").write(text)
+            put("Use Flutter.\n", "global", "AGENTS.md")
+            put("---\nname: mine\ndescription: d\n---\nUse Figma.\n", "local", "skills", "mine", "SKILL.md")
+            put("| T | Skill |x|\n| b | `gone` |x|\n", "local", "skills", "INDEX.md")
+            said = io.StringIO()
+            with contextlib.redirect_stdout(said), contextlib.redirect_stderr(io.StringIO()):
+                code = run(place)
+            out = said.getvalue()
+            if not (code == 1 and "global/AGENTS.md:1: names a stack" in out and "`gone`" in out
+                    and "local/skills/mine" not in out.replace("no row for `mine`", "")):
+                failures.append(f"run() wiring: {code} {out}")
     for f in failures:
         print("FAIL", f)
     print(f"self-test: {len(failures)} failure(s)")
