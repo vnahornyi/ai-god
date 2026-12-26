@@ -18,8 +18,8 @@ expect() { # expect <what> <command...>
   if "$@" >/dev/null 2>&1; then echo "ok    $what"; else echo "FAIL  $what"; failures=$((failures + 1)); fi
 }
 holds() { grep -rq "$1" "$H"; }
-state() { find "$H"; git -C "$R" config --get core.hooksPath || true; }
-refuses() { # refuses <text> <install arguments...>: exit 2 with that text, and nothing is changed
+state() { find "$H" ! -path "$H/Library*"; git -C "$R" config --get core.hooksPath || true; }
+refuses() { # refuses <text> <install arguments...>: exit 2 with that text, and nothing is changed but Library, a cache of macOS
   local text="$1" before out code=0; shift
   before="$(state)"; out="$(run "$@" 2>&1)" || code=$?
   [ "$code" -eq 2 ] && [[ "$out" == *"$text"* ]] && [ "$before" = "$(state)" ]

@@ -26,7 +26,7 @@ LEAK = re.compile(r"SendMessage|subagent_type|run_in_background|ToolSearch|mcp__
 LEAK_ALLOWED = set()  # files allowed to name runtime tools; none today
 # global/AGENTS.md → Language: the public tree is English. Test inputs under evals/ are exempt.
 NON_ENGLISH = re.compile(r"[\u0400-\u04FF]")
-ENGLISH_DOCS = ["global/AGENTS.md", "AGENTS.md", "README.md", "INSTALL.md", "adapters/**/*.md",
+ENGLISH_DOCS = ["global/AGENTS.md", "AGENTS.md", "README.md", "INSTALL.md", "CHANGELOG.md", "adapters/**/*.md",
                 "docs/**/*.md", "decisions/**/*.md"]
 MAX_DESC, MAX_LINES, MAX_CHARS, TOC_OVER = 1024, 500, 20000, 100
 

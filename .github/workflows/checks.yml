@@ -1,5 +1,6 @@
-# Mechanical checks on every push and PR. The leak scan here runs only the generic rules: the
-# private denylist lives in the local overlay, which bin/push-ai-god checks before pushing.
+# Every check on Linux and macOS for each push and PR; then a release, when CHANGELOG.md on main has a new
+# version. The leak scan here runs only the generic rules: the private denylist lives in the local overlay,
+# which bin/push-ai-god checks before pushing.
 name: checks
 
 on:
@@ -12,30 +13,33 @@ permissions:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tests/all.sh
 
-      - name: Skills lint
+  release:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Release the topmost version of CHANGELOG.md, once
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          bin/lint-skills
-          bin/lint-skills --self-test
-
-      - name: Public-tree scan (generic rules)
-        run: |
-          bin/check-public
-          bin/check-public --self-test
-
-      - name: Routing grader
-        run: python3 evals/routing/grade.py --self-test
-
-      - name: Syntax
-        run: |
-          for f in install.sh bin/push-ai-god .githooks/* tests/*.sh; do bash -n "$f"; done
-          git ls-files '*.json' | xargs -I{} python3 -m json.tool {} /dev/null
-          python3 -m py_compile bin/lint-skills bin/check-public bin/token-report evals/routing/grade.py evals/routing/run_real.py
-
-      - name: Install and push scenarios
-        run: |
-          tests/install.sh
-          tests/push-ai-god.sh
+          version="$(sed -nE 's/^## ([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' CHANGELOG.md | head -n 1)"
+          [ -n "$version" ] || exit 0
+          gh release view "v$version" >/dev/null 2>&1 && exit 0
+          awk -v heading="## $version" '$0 == heading { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" --notes-file notes.md
