@@ -49,3 +49,4 @@ them. Before proposing one of those again, read its file.
 | ["Call the Skill tool" phrasing](out-of-scope/call-the-skill-tool-phrasing.md) | a routing miss traces to wording |
 | [A separate installed copy for the agents](out-of-scope/installed-copy.md) | sessions break each other through the checkout, or somebody has to stay on a version |
 | [A state-transitions table in plans and reviews](out-of-scope/state-transitions-table.md) | a fixture from a missed defect fails on the current text and passes with it |
+| [A status on every memory record and a script that checks names](out-of-scope/memory-check.md) | a stale name misleads a session although the correction rule is in force |

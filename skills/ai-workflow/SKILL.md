@@ -78,8 +78,8 @@ Escalation, de-escalation, review→fix routing and fallbacks: `references/model
   verification and the developer's approval of the complete diff, run `wf-review`; the risk of the
   change sets its depth. The developer decides the findings; then `wf-retro` runs, before the fixes, and
   reads the plan's Business rules. Findings and fixes stay in the conversation; retro
-  writes only project memory: `implementation-log`, `review-lessons` and `decisions` (`wf-retro` →
-  Decisions).
+  writes only project memory: `implementation-log`, `review-lessons` and `decisions`, and the overlay texts that a
+  decision replaces (`wf-retro` → Decisions).
 - Never stage or commit a plan.
 
 ## 5. Every change is traceable

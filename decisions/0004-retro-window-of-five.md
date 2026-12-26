@@ -1,5 +1,7 @@
 # 0004 — Retro advice uses a window of five tasks per implementer
 
+Superseded in part by [0026](0026-retro-window-by-model-family.md): the window is the last five tasks of a model family.
+
 **Context.** One review finding says little about a model or a skill; a mapping change made on one
 bad task wastes money or quality. Advice needs a window large enough to separate a pattern from
 noise and small enough to react within weeks.

@@ -91,7 +91,7 @@ A point becomes a lesson when all three hold:
 - no project rule file or lint rule already says it. When one does, the lesson is that the rule was
   missed: name the rule, do not restate it.
 
-One row per rule. The same rule again → add the PR to `Seen` and sharpen the wording; never a second
+One row per rule. The same rule again → add the task and PR to `Seen` and sharpen the wording; never a second
 row. A lesson that a later decision contradicts is corrected or removed.
 
 ```markdown
@@ -124,7 +124,8 @@ a decision.
 |---|---|---|---|---|---|
 ```
 
-A decision that replaces an old one updates that row. The memory never stands in for the code: a reason
+A decision that replaces an old one updates that row, and the rules, skills and records of the overlay that it replaces
+change with it (global instructions → Project memory). The memory never stands in for the code: a reason
 the next reader of a line needs is also a comment at that line.
 
 ## Step 4 — Advise
@@ -132,7 +133,7 @@ the next reader of a line needs is also a comment at that line.
 Per task, always: one line per cause that occurred, with the concrete next action.
 
 Across the **window** — the last five tasks in this log whose main implementer is of the same model family (its name
-without the version), whatever the version and effort; five is the developer's rule from 2026-10-14:
+without the version), whatever the version and effort, by the date in their row, which an update does not change; five is the developer's rule from 2026-10-14:
 
 | Condition in the window | Advice |
 |---|---|
@@ -176,5 +177,5 @@ Decisions: <recorded, one line each — or "none">
 Advice: <one line per action, with the file or mapping named>
 ```
 
-After a peer review the first two lines are left out. Then the staged memory changes. Never edit a skill, an adapter, the plan or code from here, and never
-switch the model — the developer decides, and skill changes go through the normal flow with evals.
+After a peer review the first two lines are left out. Then the staged memory changes. Never edit a skill of ai-god, an adapter, the plan or code from here (a project's
+rules and skills in the overlay change only as a decision replaces them), and never switch the model — the developer decides, and skill changes go through the normal flow with evals.

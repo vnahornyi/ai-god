@@ -72,8 +72,8 @@ runs the Steps.
    the review engine and step 4. Then run every survivor through `references/ai-review-guard.md`;
    a finding the guard cuts is not reported. This step is mandatory — the developer acts on this
    report, so a guessed premise here becomes a wrong instruction on their PR.
-7. **Report** one list, P0 → P3, each with `file:line`, failure scenario, source of the expectation,
-   the narrow fix, and `severity`/`kind` for fix routing; then the Reader questions. End with exactly one outcome — findings /
+7. **Report** one numbered list, P0 → P3, each with `file:line`, failure scenario, source of the expectation,
+   the narrow fix, and `severity`/`kind` for fix routing; then the Reader questions, numbered too. End with exactly one outcome — findings /
    no findings / blocked — plus what was not verified.
 
 ## Spec axis (inside the second cold context)
@@ -94,10 +94,11 @@ keeps one and says so.
 
 Findings and Reader questions go to the developer in the conversation. Fix nothing until they decide; accepted findings are
 fixed directly (no fixes plan), exactly as the review decided them (`ai-workflow` → model policy →
-Review → fix routing). The report
-ends with `Retro: waits for your decision on` and the numbers of the findings. An order to fix, stage or commit is that
-decision, and so are fixes the developer made: the orchestrating session runs `wf-retro` first, also when there were no
-findings, and then does what was asked. The report of the fixes says `Retro: done`.
+Review → fix routing). The orchestrating
+session ends the report it relays with `Retro: waits for your decision on` and the numbers of the findings and questions.
+An order to fix, stage or commit is that decision, and so are fixes the developer made: it runs `wf-retro` first, then
+does what was asked, and the report of the fixes says `Retro: done`. With no finding and no question there is nothing to
+decide: it runs `wf-retro` at once and writes `Retro: done`.
 
 ### Fixes and re-review
 
