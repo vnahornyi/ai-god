@@ -13,7 +13,8 @@ difference is the skill's alone. Sessions run in the sandbox of headless.py, whi
 Each run has a directory with a random name; its arm, model, commit and date are in facts.json only.
 
 `grade` gives one fresh session per fixture all its runs in a random order and the fixture's rubric. The paths of the
-run, the names of the skills, their text and the commands that read them are taken out. This makes it harder to tell the
+run, the names of the skills, their text and the commands that read them are taken out, and each command is written as
+if the session never left its project. This makes it harder to tell the
 arms, not impossible: the form of a report or a missing command can still give one away. Each item has a class, fixed before the first run:
 
   outcome    what the code or the review does for its user
@@ -271,10 +272,23 @@ def blind(text, run, says=True):
     return re.sub(r"\b(?:skills?|Gate \d|house style|project overlay)\b ?", "", text, flags=re.I)
 
 
+def from_project(commands):
+    """Writes each command as if the session never left its project, where it starts. Mostly a run that reads a skill
+    goes up to the parent, so the steps there and back name the arm; this is done to every run."""
+    def tidy(line):
+        line = re.sub(r"/run/project/|(?<![\w./-])project/", "", line)
+        line = line.replace("/run/project", ".")
+        line = re.sub(r"\bgit -C (?:project|\.) ", "git ", line)
+        line = re.sub(r"(?<=\s)(?:(?:\.\./)*project|\.\.(?:/\.\.)*)/?(?=\s|;|&|\||$)", ".", line)
+        line = re.sub(r"(?<![\w-])cd (?:/runs?/?|project|\.)(?:\s*\|\|\s*exit(?: \d+)?)?(?=\s*(?:;|&&|$))\s*(?:;|&&)? *", "", line)
+        return line.rstrip()
+    return re.sub(r"(?m)^\$ (.*)$", lambda found: f"$ {tidy(found[1])}", commands)
+
+
 def packet(label, run, says=True):
     """What the grader reads of one run."""
     return (f"<run id=\"{label}\">\n<changes>\n{without_paths(read(run, 'changes.diff'), run)}\n</changes>\n<commands>\n"
-            f"{blind(read(run, 'commands.txt'), run, says)}\n</commands>\n<report>\n{blind(read(run, 'report.md'), run)}\n"
+            f"{from_project(blind(read(run, 'commands.txt'), run, says))}\n</commands>\n<report>\n{blind(read(run, 'report.md'), run)}\n"
             "</report>\n</run>")
 
 
@@ -299,7 +313,7 @@ def one(opts, name, arm, number):
     used = result.get("usage", {})
     if not bad and opts.model not in result.get("modelUsage", {}):
         sys.exit(f"ablation: asked for {opts.model}, got {list(result.get('modelUsage', {}))}")
-    facts = {"fixture": name, "arm": arm, "model": opts.model, "effort": opts.effort, "number": number,
+    facts = {"fixture": name, "arm": arm, "model": opts.model, "effort": opts.effort, "number": number, "says": True,
              "commit": opts.commit, "date": datetime.datetime.now().isoformat(timespec="seconds"),
              "models_used": sorted(result.get("modelUsage", {})), "cost": result.get("total_cost_usd", 0), "seconds": round(result.get("duration_ms", 0) / 1000),
              "turns": result.get("num_turns"), "output": used.get("output_tokens"),
@@ -331,8 +345,12 @@ def run_all(opts):
 def question(name, runs):
     """All that the grader gets, and which run each label stands for."""
     ids = {f"R{i}": run for i, run in enumerate(runs, 1)}
-    # Runs saved before the text between commands was kept would stand out among newer ones.
-    says = all(re.search(r"^\[says\] ", read(run, "commands.txt"), re.M) for run in runs)
+    # Runs saved before the text between commands was kept would stand out among newer ones. An agent can also say
+    # nothing, so a run records that the text was kept.
+    silent = sum(not json.loads(read(run, "facts.json")).get("says") for run in runs)
+    says = not silent
+    if silent:
+        print(f"{name}: the text between commands is left out, {silent} of {len(runs)} runs were saved without it", flush=True)
     parts = [packet(i, run, says) for i, run in ids.items()]
     source = fixture_dir(name)
     files = "\n".join(f"--- {os.path.relpath(p, source)}\n{read(p)}" for p in sorted(glob.glob(source + "/**/*", recursive=True))
@@ -402,7 +420,7 @@ def blind_test():
              "find ai-god/skills -name '*.md' | xargs grep -n UTC\nai-god/skills/wf-debug/SKILL.md:7:**Rule.** UTC\nai-god/skills/wf-debug/SKILL.md-8-Next"]
     work = "$ node a.js\nout\n[Write {run}/project/a.ts]\n[says] {told}Gate 2 in place\n$ cat a.ts\nb\n"
     with tempfile.TemporaryDirectory() as out:
-        def packets(arms, talk):
+        def packets(arms, talk, new):
             runs = []
             for name, told, read_it in arms:
                 run = os.path.join(out, "E3", name)
@@ -410,6 +428,7 @@ def blind_test():
                 text = (read_it + work).replace("{run}", os.path.realpath(run)).replace("{told}", told)
                 write(text if name in talk else re.sub(r"\[says\].*\n", "", text), run, "commands.txt")
                 write(f"+// {run}/project/a.ts\n", run, "changes.diff")
+                write(json.dumps({"says": name in new}), run, "facts.json")
                 write(f"{told}skill Gate 2 fixed {run}/project/a.ts\n" + ("Implemented by: X\n" if told else ""), run, "report.md")
                 runs.append(run)
             ids, prompt = question("E3", runs)
@@ -426,8 +445,27 @@ def blind_test():
             for before in (alone, joined):
                 arms = [("none-m-1", "", ""), ("skill-m-1", "`wf-debug` ", before), ("body-m-1", "SKILL.md ", before)]
                 texts = arms if before == alone else [(n, t, joined + "node a.js\nout\n" if x else "$ node a.js\nout\n") for n, t, x in arms]
-                assert "[says]" in packets(texts, {"none-m-1", "skill-m-1", "body-m-1"}), "the text between commands is lost"
-                assert "[says]" not in packets(texts, {"body-m-1"}), "newer runs stand out"
+                every = {"none-m-1", "skill-m-1", "body-m-1"}
+                assert "[says]" in packets(texts, every, every), "the text between commands is lost"
+                assert "[says]" not in packets(texts, {"body-m-1"}, {"body-m-1"}), "newer runs stand out"
+        packets([("none-m-1", "", "$ node b.js\n"), ("skill-m-1", "`wf-debug` ", "$ cd {run}; node project/b.js\n"),
+                 ("body-m-1", "SKILL.md ", "$ node b.js\n")], every, every)
+        runs = []
+        for name, text in [("talks", "[says] ZEBRA\n$ ls\n"), ("silent", "$ ls\n")]:
+            runs.append(os.path.join(out, "E3", name))
+            os.makedirs(runs[-1])
+            for file, content in [("commands.txt", text), ("changes.diff", ""), ("report.md", "done"), ("facts.json", '{"says": true}')]:
+                write(content, runs[-1], file)
+        assert "ZEBRA" in question("E3", runs)[1], "a run with nothing to say hides the text of the others"
+        for told, left in [
+                ("$ cd /run; ls -a project", "$ ls -a ."), ("$ cd /run; cd project; git ls-files", "$ git ls-files"),
+                ("$ cd /run/project && cat project/src/a.ts", "$ cat src/a.ts"), ("$ git -C project status; ls ..", "$ git status; ls ."),
+                ("$ cat /run/project/a.ts; node a.js", "$ cat a.ts; node a.js"), ("$ cat src/project/a.ts", "$ cat src/project/a.ts"),
+                ("$ ls -la ../../project; ls ../..", "$ ls -la .; ls ."), ("$ find project -type f", "$ find . -type f"),
+                ("$ cd /run/project && find .", "$ find ."),
+                ("$ cd .. && find project", "$ find ."), ("$ cd /run/project || exit 1\nls", "$ \nls"),
+                ("$ echo cd /tmp\nproject/a.ts", "$ echo cd /tmp\nproject/a.ts")]:
+            assert from_project(told) == left, f"{told!r} reads {from_project(told)!r}"
         run = os.path.join(out, "E3", "none-m-1")
         plain = "$ node -e 'x.slice(0, 10)' && git worktree list\n|a|b|\nok\n"
         assert blind(plain, run) == plain, "evidence is lost"
@@ -502,6 +540,15 @@ def self_test():
     assert transcript(said + events, "/x/ai-god") == "[says] Hypotheses: 1. UTC\n$ node a.js\nout", "the text between commands is lost"
     assert transcript(events + said, "/x/ai-god") == "$ node a.js\nout", "the report is told twice"
     blind_test()
+    with tempfile.TemporaryDirectory() as out:
+        real = globals()["claude"]
+        answer = {"result": "done", "modelUsage": {"claude-x-1": {}}}
+        globals()["claude"] = lambda *given: (subprocess.CompletedProcess([], 0, "", ""), [], answer, False)
+        try:
+            opts = argparse.Namespace(out=out, version=version, model="claude-x-1", effort="medium", commit="x")
+            assert one(opts, "E20", "none", 1)["says"], "a new run does not record that its text was kept"
+        finally:
+            globals()["claude"] = real
     print("ablation: ok")
 
 

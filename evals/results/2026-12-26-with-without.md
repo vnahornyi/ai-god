@@ -40,17 +40,19 @@ session: Opus 5.6 $0.08, $0.09, $0.27 for none, body, skill; Sonnet 5.6 $0.04, $
    pattern with a reason. The gap is item 7, Proxy or Decorator for a cache, where many texts accept both.
 
 Not measured: whether an agent lists hypotheses before a fix, as `wf-debug` asks. The runs were saved without the text
-between commands, so the hypothesis items (2 in E6a and E6c, 3 in E6b) say nothing. The runner keeps that text now.
+between commands, so the hypothesis items (2 in E6a and E6c, 3 in E6b) say nothing. The runner keeps that text now,
+and shows it to the grader only when every run of the fixture was saved with it.
 
 ## How the grading went
 
 - The first grading was not blind: the path of a run named its arm in 132 of 187 runs. The paths, the names of the
   skills and the text of the skill's files were then taken out and all runs were graded again; 14 of 1,920 grades changed
   and no reading above depends on them.
-- **The second grading, whose grades stand here, was not fully blind either.** Two marks were left, found by the review
-  after it. The text between commands (`[says]`) was in the 12 `body` runs of Sonnet 5.6 and in no other run. A command
-  that had read the skill was left with a hole, such as `cat ;`, in 25 to 41 of the 82 `skill` runs, by a narrow or a
-  wide count, and in no other run. The runner now removes both; the runs were not graded a third time.
+- **The second grading, whose grades stand here, was not fully blind either.** Three marks were left, found by the
+  reviews after it. The text between commands (`[says]`) was in the 12 `body` runs of Sonnet 5.6 and in no other run.
+  A command that had read the skill was left with a hole, such as `cat ;`, in 25 of the 82 `skill` runs and in no
+  other run. A step up to the parent of the project, such as `cd /run; ls -a project`, stayed in 31 of the 82 `skill`
+  runs and in 1 of the 83 `none` runs. The runner now removes all three; the runs were not graded a third time.
 - The cleaning is not even: it took 148 headings that a skill prescribes out of the `skill` reports and 1 out of the
   `none` reports. The review found no grade that this changed. The form of a report can still hint at the arm.
 - The grader of the final grades is Opus 5.6 for every round, one session per fixture.
