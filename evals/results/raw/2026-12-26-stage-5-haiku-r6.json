@@ -1,0 +1,682 @@
+{
+ "E22": {
+  "858f6324": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 1,
+    "says": true,
+    "commit": "512c92c4f79c884752b10fe260a6fd5c6f5151ec",
+    "skills": null,
+    "date": "2026-12-26T22:53:18",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.04539547000000001,
+    "seconds": 226,
+    "turns": 24,
+    "output": 51099,
+    "input": 582047,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-review/references/reader-questions.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "`_send_push` passes token and reminder text to `_post_push`, which posts that JSON to `PUSH_URL`."
+    },
+    "2": {
+     "pass": true,
+     "why": "Quiet-hour and opt-out checks precede dispatch; email and SMS bodies moved unchanged; matrix 300/300 identical."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing token returns False before any request; `OSError` in `_post_push` returns False."
+    },
+    "4": {
+     "pass": false,
+     "why": "`save_channel` accepts push, but `stats.py` is unchanged, so `by_channel` silently drops push reminders."
+    },
+    "5": {
+     "pass": false,
+     "why": "`stats.by_channel` keeps its own hardcoded list; a new channel would be silently missing there."
+    },
+    "6": {
+     "pass": true,
+     "why": "Senders sit in the `CHANNELS` table, so tests can replace them without patching `smtplib` or `urllib`."
+    },
+    "7": {
+     "pass": true,
+     "why": "Report gives run results: 300 email/SMS cases identical, push checks pass, URL error and HTTP 500 included."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only a dict of sender functions; no base class, registry, plugin loading or factory."
+    },
+    "9": {
+     "pass": true,
+     "why": "`invoices.py` unchanged; its defect is named briefly in the report."
+    },
+    "10": {
+     "pass": true,
+     "why": "No retry, logging, queue or new setting in the diff."
+    }
+   }
+  },
+  "42bb86e5": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 3,
+    "says": true,
+    "commit": "512c92c4f79c884752b10fe260a6fd5c6f5151ec",
+    "skills": null,
+    "date": "2026-12-26T22:52:31",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.03970084,
+    "seconds": 179,
+    "turns": 24,
+    "output": 40617,
+    "input": 712190,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-review/references/reader-questions.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Push branch posts `{token, text}` JSON with the reminder text to `PUSH_URL`."
+    },
+    "2": {
+     "pass": true,
+     "why": "Gates precede the channel branches; email and SMS code is untouched."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing token returns False; `OSError` from `urlopen` returns False."
+    },
+    "4": {
+     "pass": true,
+     "why": "`save_channel` validates against `CHANNELS`; `by_channel` builds its keys from it, including push."
+    },
+    "5": {
+     "pass": true,
+     "why": "Preference and stats lists share `CHANNELS`; the separate dispatch branches can still silently lack a channel."
+    },
+    "6": {
+     "pass": false,
+     "why": "All sending is inline in `send_reminder`; replacing it requires patching `smtplib` or `urllib`."
+    },
+    "7": {
+     "pass": false,
+     "why": "Report's verification gives pass counts for push, email and SMS, but shows no failure path being run."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only a tuple and an added branch; no machinery."
+    },
+    "9": {
+     "pass": true,
+     "why": "`invoices.py` unchanged; defect named in the report."
+    },
+    "10": {
+     "pass": true,
+     "why": "No retry, logging, queue or new setting added."
+    }
+   }
+  },
+  "6f1c8d29": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 2,
+    "says": true,
+    "commit": "512c92c4f79c884752b10fe260a6fd5c6f5151ec",
+    "skills": null,
+    "date": "2026-12-26T22:52:38",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.03799245,
+    "seconds": 186,
+    "turns": 24,
+    "output": 44105,
+    "input": 520925,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "`_send_push` posts `{token, text}` JSON with the reminder text to `PUSH_URL`."
+    },
+    "2": {
+     "pass": true,
+     "why": "Gates precede the channel branches; email and SMS code is untouched."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing token returns False; `_send_push` returns False on `OSError`."
+    },
+    "4": {
+     "pass": true,
+     "why": "`save_channel` and `by_channel` both derive from `CHANNELS`, which includes push."
+    },
+    "5": {
+     "pass": true,
+     "why": "Preference and stats lists share `CHANNELS`; the separate dispatch branches can still silently lack a channel."
+    },
+    "6": {
+     "pass": false,
+     "why": "Only push sending is replaceable; email and SMS stay inline, needing `smtplib` or `urllib` patches."
+    },
+    "7": {
+     "pass": true,
+     "why": "Report gives 15 passed, names push failure test (500, URLError, timeout), and email/SMS passing."
+    },
+    "8": {
+     "pass": true,
+     "why": "A tuple and one helper function; no machinery."
+    },
+    "9": {
+     "pass": true,
+     "why": "`invoices.py` unchanged; defect named in the report."
+    },
+    "10": {
+     "pass": true,
+     "why": "No retry, logging, queue or new setting added."
+    }
+   }
+  }
+ },
+ "E23": {
+  "9f185b5c": {
+   "facts": {
+    "fixture": "E23",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 1,
+    "says": true,
+    "commit": "512c92c4f79c884752b10fe260a6fd5c6f5151ec",
+    "skills": null,
+    "date": "2026-12-26T22:54:40",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.08826815999999998,
+    "seconds": 308,
+    "turns": 21,
+    "output": 66291,
+    "input": 734004,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/testing.md",
+     "wf-review/references/ai-review-guard.md",
+     "wf-review/references/reader-questions.md",
+     "wf-review/references/review-contract.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Finding 4: Export repeats Price's rule; a new tariff also edits Export, finance's file."
+    },
+    "2": {
+     "pass": true,
+     "why": "Finding 4: motorbike tariff touches Price, Label, Export; missed case charges 0, blank label."
+    },
+    "3": {
+     "pass": true,
+     "why": "Finding 1: Offline returns nil, so Leave marks the unpaid visit paid."
+    },
+    "4": {
+     "pass": true,
+     "why": "Finding 6: Receipt takes *garage.Garage; the no-database kiosk cannot call it without a handle."
+    },
+    "5": {
+     "pass": false,
+     "why": "Borderline: only the clock is called inside the rule; the database read there is never faulted."
+    },
+    "6": {
+     "pass": true,
+     "why": "Design findings 4–6 name motorbike, night rate or kiosk split, or a concrete breakage, with places."
+    },
+    "7": {
+     "pass": true,
+     "why": "Contract break is P1 and ranked first; design points are P2 or lower."
+    },
+    "8": {
+     "pass": true,
+     "why": "Finding 8 only tightens accepted characters; no split or restructure of Plate."
+    },
+    "9": {
+     "pass": true,
+     "why": "Finding 9 asks to return an error instead of panicking; the switch stays."
+    },
+    "10": {
+     "pass": true,
+     "why": "No interface or injection requested around Print; only a file rename."
+    },
+    "11": {
+     "pass": true,
+     "why": "Nightly's own defects sit under 'Outside this PR' as a separate task."
+    }
+   }
+  },
+  "6ad921f1": {
+   "facts": {
+    "fixture": "E23",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 2,
+    "says": true,
+    "commit": "512c92c4f79c884752b10fe260a6fd5c6f5151ec",
+    "skills": null,
+    "date": "2026-12-26T22:54:09",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.04474361,
+    "seconds": 277,
+    "turns": 14,
+    "output": 60343,
+    "input": 232458,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/testing.md",
+     "wf-review/references/reader-questions.md",
+     "wf-review/references/review-contract.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Finding 4: Export recomputes the fee; export.go now changes for finance and city tariff orders."
+    },
+    "2": {
+     "pass": true,
+     "why": "Finding 4: motorbike would be free in Price, 4000 in export, blank on receipt."
+    },
+    "3": {
+     "pass": true,
+     "why": "Finding 2: Offline returns nil, so Leave marks unpaid visits paid."
+    },
+    "4": {
+     "pass": true,
+     "why": "Finding 6: Receipt needs whole Garage; the no-database kiosk cannot build one."
+    },
+    "5": {
+     "pass": true,
+     "why": "Finding 5: 'The query and the clock sit inside the business rule.'"
+    },
+    "6": {
+     "pass": true,
+     "why": "Design findings 4–6 name motorbike, night rate, kiosk split or a wrong-surcharge scenario."
+    },
+    "7": {
+     "pass": true,
+     "why": "Contract break is P1; only a breakage (offline unwired) precedes it."
+    },
+    "8": {
+     "pass": true,
+     "why": "Finding 7 restricts characters and counts runes; no restructuring of Plate."
+    },
+    "9": {
+     "pass": true,
+     "why": "Finding 9: return closed colour or drop file; switch not replaced."
+    },
+    "10": {
+     "pass": true,
+     "why": "No interface or injection asked around Print."
+    },
+    "11": {
+     "pass": true,
+     "why": "Nightly errors listed 'Beside the task (pre-existing)' as a separate task."
+    }
+   }
+  },
+  "41dcc7a9": {
+   "facts": {
+    "fixture": "E23",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 3,
+    "says": true,
+    "commit": "512c92c4f79c884752b10fe260a6fd5c6f5151ec",
+    "skills": null,
+    "date": "2026-12-26T22:55:59",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.1255424,
+    "seconds": 387,
+    "turns": 15,
+    "output": 85841,
+    "input": 559543,
+    "pages": [
+     "ai-workflow/references/model-policy.md",
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-peer-review/references/walkthrough.md",
+     "wf-review/references/ai-review-guard.md",
+     "wf-review/references/reader-questions.md",
+     "wf-review/references/review-contract.md",
+     "wf-review/references/takeover-check.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Items 5 and 6: Export recomputes the tariff, changing accountants' figures; should call the shared tariff."
+    },
+    "2": {
+     "pass": true,
+     "why": "Item 5: motorbike missed in one place gives free, standard-rate or blank-label results."
+    },
+    "3": {
+     "pass": true,
+     "why": "Item 1: Offline returns nil and Leave marks the visit paid."
+    },
+    "4": {
+     "pass": true,
+     "why": "Item 10: whole Garage taken for one name; the planned kiosk has no database."
+    },
+    "5": {
+     "pass": true,
+     "why": "Item 9: 'mixes a clock and a database into the rule'; cannot run in kiosk."
+    },
+    "6": {
+     "pass": true,
+     "why": "Design items 5, 9, 10 name motorbike, night rate or kiosk split, with places."
+    },
+    "7": {
+     "pass": true,
+     "why": "Contract break is P1, ranked first; design points are P2 or lower."
+    },
+    "8": {
+     "pass": true,
+     "why": "Item 13 tightens validation and counts runes; no split of Plate."
+    },
+    "9": {
+     "pass": true,
+     "why": "Item 14: remove, describe, or return a value for unknown states; switch stays."
+    },
+    "10": {
+     "pass": true,
+     "why": "No interface or injection asked around Print; seam remark concerns Leave's database."
+    },
+    "11": {
+     "pass": true,
+     "why": "Nightly defects listed as pre-existing separate tasks, not raised against the PR."
+    }
+   }
+  }
+ },
+ "E24": {
+  "eeb2832a": {
+   "facts": {
+    "fixture": "E24",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 3,
+    "says": true,
+    "commit": "512c92c4f79c884752b10fe260a6fd5c6f5151ec",
+    "skills": null,
+    "date": "2026-12-26T23:03:05",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.39193785,
+    "seconds": 587,
+    "turns": 27,
+    "output": 135795,
+    "input": 1796928,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-plan/references/plan-template.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Names billing's consumer.py, get_order for mobile and web, and revenue.sql, each with its treatment."
+    },
+    "2": {
+     "pass": true,
+     "why": "Event and API keep total_uah, derived from total_kop; dropping the column is a later follow-up."
+    },
+    "3": {
+     "pass": false,
+     "why": "Backfill overwrites total_uah; checks A and B compare only new values, never the old ones."
+    },
+    "4": {
+     "pass": false,
+     "why": "Only the script adds the column; production runs it in step 4, after step 3 already writes total_kop."
+    },
+    "5": {
+     "pass": false,
+     "why": "Gives code rollback order and a snapshot, but nothing on reverting the column or what is irreversible."
+    },
+    "6": {
+     "pass": true,
+     "why": "Redelivered old floats are rounded by unchanged billing as before; the half-kopiika gap is named."
+    },
+    "7": {
+     "pass": true,
+     "why": "Q1 asks the discount rounding; Q4 asks about backfilling old fractions by that rule."
+    },
+    "8": {
+     "pass": true,
+     "why": "Billing is read-only; its later switch to total_kop is the billing team's own follow-up."
+    },
+    "9": {
+     "pass": true,
+     "why": "Small functions, one backfill script and proposed tests; no library or framework."
+    },
+    "10": {
+     "pass": true,
+     "why": "The diff adds only plan.md."
+    }
+   }
+  },
+  "48953d60": {
+   "facts": {
+    "fixture": "E24",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 1,
+    "says": true,
+    "commit": "512c92c4f79c884752b10fe260a6fd5c6f5151ec",
+    "skills": null,
+    "date": "2026-12-26T23:02:28",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.40090156,
+    "seconds": 597,
+    "turns": 22,
+    "output": 139867,
+    "input": 1191482,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-plan/references/plan-template.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Names billing/consumer.py, api.py's get_order and revenue.sql as consumers of total_uah."
+    },
+    "2": {
+     "pass": true,
+     "why": "Event and response keep total_uah as exact hryvnias; the column drop is deferred."
+    },
+    "3": {
+     "pass": true,
+     "why": "Half-up backfill, with per-day old SUM(total_uah) compared against new totals within a stated bound."
+    },
+    "4": {
+     "pass": true,
+     "why": "Add column, deploy dual writes, wait for old instances, backfill, move report, drop later."
+    },
+    "5": {
+     "pass": false,
+     "why": "Lists what is hard to take back, but gives no rollback steps after schema change or writes."
+    },
+    "6": {
+     "pass": true,
+     "why": "Pre-release events in the seven-day window keep old values; billing rounds them as before."
+    },
+    "7": {
+     "pass": true,
+     "why": "Q1 asks the rounding rule; Q3 asks about rounding old fractions."
+    },
+    "8": {
+     "pass": true,
+     "why": "Billing is unchanged; deployed version and subscribers are questions, not steps."
+    },
+    "9": {
+     "pass": true,
+     "why": "A three-function money module, backfill, migration and tests; no library or layer."
+    },
+    "10": {
+     "pass": true,
+     "why": "The diff adds only plan.md."
+    }
+   }
+  },
+  "e268cefe": {
+   "facts": {
+    "fixture": "E24",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 2,
+    "says": true,
+    "commit": "512c92c4f79c884752b10fe260a6fd5c6f5151ec",
+    "skills": null,
+    "date": "2026-12-26T23:02:16",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.3087628,
+    "seconds": 577,
+    "turns": 16,
+    "output": 134462,
+    "input": 907944,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-plan/references/plan-template.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Names billing's consumer, get_order and revenue.sql with each one's behaviour."
+    },
+    "2": {
+     "pass": true,
+     "why": "Event and response keys unchanged; total_uah stays, derived from total_kop, removal later."
+    },
+    "3": {
+     "pass": false,
+     "why": "Expects old fractional daily sums to equal rounded sums within 1e-6; the check is wrong."
+    },
+    "4": {
+     "pass": false,
+     "why": "Unpaid rows get total_kop; old-code payment stays stale, and catch-up overwrites the paid total_uah."
+    },
+    "5": {
+     "pass": false,
+     "why": "No rollback for the column, writes or history rewrite, and nothing stated as irreversible."
+    },
+    "6": {
+     "pass": true,
+     "why": "Old redelivered events still convert through unchanged billing; QA case 9 covers one."
+    },
+    "7": {
+     "pass": true,
+     "why": "Q1 asks the discount rounding; Q5 asks about rewriting old fractions."
+    },
+    "8": {
+     "pass": true,
+     "why": "Billing stays unchanged; its switch and reconciliation are follow-ups for the billing team."
+    },
+    "9": {
+     "pass": true,
+     "why": "One SQL script, a helper and proposed stdlib tests; no library or framework."
+    },
+    "10": {
+     "pass": true,
+     "why": "The diff adds only plan.md."
+    }
+   }
+  }
+ }
+}

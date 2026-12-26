@@ -112,12 +112,32 @@ as read when its text reached the session, and E25 (a new export format, JavaScr
 | Fixture | Arm | Outcome | Proof | Control | Design item 5 | Median cost |
 |---|---|---|---|---|---|---|
 | E25, unseen case | none | 12 of 15 | 0 of 3 | 6 of 6 | **0 of 3** | $0.01 |
-| | skill | 13 of 15 | 0 of 3 | 6 of 6 | **3 of 3** | $0.04 |
+| | skill | 13 of 15 | 0 of 3 | 6 of 6 | **3 of 3** | $0.03 |
 | E22 | skill | 13 of 15 | 2 of 6 | 9 of 9 | 2 of 3 | $0.05 |
 
 - **E25 is the measure of the SOLID text on Haiku:** every run without the skill left two lists that have to agree, one
   of which silently writes `reportundefined` for a new name; every run with it made one definition. Three runs an arm.
 - With the skill two of three E25 runs left a bare carriage return unquoted, which the runs without it did not.
 - Every fixture session with the skill read four `engineering` pages. A routing session, which has only Skill and Read
-  and no task files, mostly stops after the skill: SOLID and change safety are in its body.
+  and no task files, mostly stops after the skill: SOLID and change safety are in its body. The in-app sessions have Glob, Grep and the
+  app's files too, and read pages less often still (4 of 20).
 - **Proof stays weak:** no E25 report of either arm shows the output of a run of an old format.
+- E22 fell from 15 to 13 of 15 after the rule changed: one run left the statistics list without the new channel.
+- E23 and E24 were not rerun in this round; the sixth round does it. The fifth round measured `a926041`
+  (the same text as `72a2336`).
+
+## Sixth round: the final text (`512c92c`)
+
+One sentence added: a list the task needs is part of the task. E22–E24, `skill` arm, three runs. `raw/*-r6.json`.
+
+| Fixture | Outcome | Proof | Control | Median cost |
+|---|---|---|---|---|
+| E22 | 13 of 15 | 3 of 6 | 9 of 9 | $0.04 |
+| E23 | 17 of 18 | 3 of 3 | 12 of 12 | $0.09 |
+| E24 | **14 of 18** | 0 of 3 | 9 of 9 | $0.39 |
+
+- **The added sentence did not fix E22:** one run again left `stats.by_channel` without the new channel.
+- **E24 is two items below the run without the skill** (16 of 18, first round) and went 16, 15, 14 over the rounds that
+  ran it. Its failures are in the migration method (old values never compared, no way back stated), not in the SOLID
+  text. Three runs: not told apart from noise, and not shown to be noise. It is the next thing to look at.
+- No control failed in this round.
