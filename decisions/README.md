@@ -43,6 +43,7 @@ them. Before proposing one of those again, read its file.
 | [0026](0026-retro-window-by-model-family.md) | The retro window counts five tasks of a model family; a lesson repeats only across tasks |
 | [0027](0027-solid-is-checked-with-evidence.md) | SOLID is checked in every paradigm; a violation needs a change scenario |
 | [0028](0028-core-is-practice-narrow-is-local.md) | Core is general engineering practice; specialised skills live in `local/` |
+| [0029](0029-evals-run-on-the-cheapest-class.md) | Evals run on the cheapest class only |
 
 | Out of scope | Reopen when |
 |---|---|

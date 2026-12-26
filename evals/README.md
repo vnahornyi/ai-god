@@ -1,7 +1,12 @@
 # Skill evals
 
-Small fixed tasks that measure whether a skill change helps the STRONG_GENERAL implementer, compared
-with FRONTIER_REASONING on the same task. Rerun after any change to `frontend-craft`, `wf-plan` or
+Small fixed tasks that measure whether a skill change helps an implementer.
+
+**Every run is on the FAST_ROUTINE class, never on a costlier one** (decision 0029): where a section below names
+STRONG_GENERAL or FRONTIER_REASONING for an implementer or a runner, run FAST_ROUTINE instead. A grader is not a
+run under test.
+
+Rerun after any change to `frontend-craft`, `wf-plan` or
 `wf-implement`; rerun E5 after any change to `react-native-animations`; rerun E6 after any change to
 `wf-debug`; rerun E22–E25 after any change to `engineering`; rerun E7b and E12 after any change to `wf-review` or its references or `wf-peer-review`, and E8 after any change to
 `wf-plan`; rerun E9b, the slicing evals from real stacks (E10+) and `skills/pr-stack/scripts/slice
