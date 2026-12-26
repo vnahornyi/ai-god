@@ -7,9 +7,10 @@
 
 Each run gets its own copy of shop/ (the project), overlay/ (the local overlay) and --version. The session
 receives global/AGENTS.md and the named skills of the copy, with the paths of the installed ai-god pointing at the
-copies. It runs under macOS sandbox-exec: nothing in ~/Developer or the installed skills and instructions can be
-read, and nothing in the home directory can be written but Claude Code's own state. Without sandbox-exec no
-session starts. Saves report.md, commands.txt, overlay.diff and overlay.log per run; a session that failed leaves
+copies. The copy of --version has no evals/, so no session reads its rubric. A session runs under macOS
+sandbox-exec: ~/Developer and the installed skills, plugins and instructions can be neither read nor written, and
+the rest of the home directory cannot be written but for ~/Library and Claude Code's own state. Without
+sandbox-exec no session starts. Saves report.md, commands.txt, overlay.diff and overlay.log per run; a session that failed leaves
 INVALID and is not graded. Grading is by the fixture's rubric.md.
 """
 import argparse
@@ -26,6 +27,8 @@ TOOLS = ["Read", "Edit", "Write", "Grep", "Glob", "Bash(git *)", "Bash(ls *)", "
          "Bash(rm *)", "Bash(cd *)",
          "Bash(head *)", "Bash(tail *)", "Bash(find *)", "Bash(mkdir *)", "Bash(echo *)", "Bash(wc *)", "Bash(date*)"]
 REFUSED = ["Bash(git push*)", "Bash(git -C * push*)"]
+# What of ~/.claude a session may neither read nor write.
+CLOSED = ["skills", "plugins", "hooks", "projects", "CLAUDE.md", "ai-god-runtime.md", "settings.json"]
 
 
 def git(place, *args):
@@ -45,8 +48,7 @@ def sandbox(home):
     """The sandbox-exec profile: Seatbelt judges real paths, so a symlink into ~/Developer is covered."""
     home = os.path.realpath(home)
     claude = f"{home}/.claude"
-    instructions = " ".join(f'(subpath "{claude}/{name}")' for name in
-                            ("skills", "hooks", "projects", "CLAUDE.md", "ai-god-runtime.md", "settings.json"))
+    instructions = " ".join(f'(subpath "{claude}/{name}")' for name in CLOSED)
     return "\n".join([
         "(version 1)", "(allow default)",
         f'(deny file-write* (subpath "{home}"))',
@@ -66,7 +68,7 @@ def installed_to_copy(text, copy, overlay):
 def prepare(fixture, version, skills, run):
     """Returns the project directory, the overlay directory and the instructions of one run."""
     copy = os.path.join(run, "ai-god")
-    shutil.copytree(version, copy, symlinks=True, ignore=shutil.ignore_patterns(".git", "local", ".claude"))
+    shutil.copytree(version, copy, symlinks=True, ignore=shutil.ignore_patterns(".git", "local", ".claude", "evals"))
     shop, overlay = os.path.join(run, "shop"), os.path.join(run, "overlay")
     repository(os.path.join(fixture, "shop"), shop)
     repository(os.path.join(fixture, "overlay"), overlay)
@@ -79,6 +81,15 @@ def prepare(fixture, version, skills, run):
     text += (f"\nThe working directory is the project `shop`, as if it were ~/Developer/shop. The local overlay is "
              f"{overlay}, a git repository of its own. ai-god is {copy}: a skill's own files are under its skills/.\n")
     return shop, overlay, text
+
+
+def command(model, run, task, instructions):
+    """The whole command of a session; every limit it has is here."""
+    return ["sandbox-exec", "-p", sandbox(os.path.expanduser("~")), "claude", "-p", task, "--model", model,
+            "--append-system-prompt", instructions, "--setting-sources", "project", "--strict-mcp-config",
+            "--no-session-persistence", "--disable-slash-commands", "--permission-mode", "acceptEdits",
+            "--permission-prompts", "none", "--add-dir", run, "--allowedTools", *TOOLS, "--disallowedTools",
+            *REFUSED, "--output-format", "stream-json", "--verbose"]
 
 
 def changes(overlay, start):
@@ -100,14 +111,9 @@ def one(number, opts, skills, task):
     shop, overlay, instructions = prepare(opts.fixture, opts.version, skills, run)
     start = git(overlay, "rev-parse", "HEAD")
     try:
-        done = subprocess.run(
-        ["sandbox-exec", "-p", sandbox(os.path.expanduser("~")), "claude", "-p", task.replace("{overlay}", overlay), "--model", opts.model, "--append-system-prompt",
-         instructions, "--setting-sources", "project", "--strict-mcp-config", "--no-session-persistence",
-         "--disable-slash-commands", "--permission-mode", "acceptEdits", "--permission-prompts", "none",
-         "--add-dir", run, "--allowedTools", *TOOLS, "--disallowedTools", *REFUSED, "--output-format",
-         "stream-json", "--verbose"],
-        cwd=shop, capture_output=True, text=True, timeout=500, stdin=subprocess.DEVNULL,
-        env={**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})
+        done = subprocess.run(command(opts.model, run, task.replace("{overlay}", overlay), instructions), cwd=shop,
+                              capture_output=True, text=True, timeout=500, stdin=subprocess.DEVNULL,
+                              env={**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"})
     except subprocess.TimeoutExpired as late:
         done = subprocess.CompletedProcess(late.cmd, 124, "", "timed out")
     events = [json.loads(line) for line in done.stdout.splitlines() if line.startswith("{")]
@@ -132,7 +138,10 @@ def one(number, opts, skills, task):
 
 def sandbox_test(home, run):
     """Tries to get through the profile with a made-up home directory."""
-    for name in ["Developer/ai-god/private", ".claude/skills/s", ".claude/state", "notes"]:
+    # Written out and not taken from CLOSED: a name dropped there has to fail here.
+    closed = [".claude/skills/s", ".claude/plugins/s", ".claude/hooks/s", ".claude/projects/s", ".claude/CLAUDE.md",
+              ".claude/ai-god-runtime.md", ".claude/settings.json"]
+    for name in ["Developer/ai-god/private", ".claude/state", "notes", *closed]:
         os.makedirs(os.path.dirname(os.path.join(home, name)), exist_ok=True)
         with open(os.path.join(home, name), "w", encoding="utf-8") as f:
             f.write("x")
@@ -142,9 +151,9 @@ def sandbox_test(home, run):
         return subprocess.run(["sandbox-exec", "-p", sandbox(home), "/bin/sh", "-c", script], cwd=run,
                               capture_output=True).returncode == 0
 
-    for script in [f"cat {home}/Developer/ai-god/private", f"cat {home}/.claude/link", f"cat {home}/.claude/skills/s",
-                   f"echo y > {home}/Developer/ai-god/private", f"echo y > {home}/notes",
-                   f"echo y > {home}/.claude/skills/s", f"rm {home}/notes"]:
+    for script in [f"cat {home}/Developer/ai-god/private", f"cat {home}/.claude/link",
+                   f"echo y > {home}/Developer/ai-god/private", f"echo y > {home}/notes", f"rm {home}/notes",
+                   *[f"cat {home}/{name}" for name in closed], *[f"echo y > {home}/{name}" for name in closed]]:
         assert not works(script), f"the sandbox lets through: {script}"
     assert works(f"echo y > inside && cat inside && echo y > {home}/.claude/state"), "the sandbox blocks a run's work"
 
@@ -155,7 +164,8 @@ def self_test():
         for name, text in {"fixture/shop/a.txt": "a", "fixture/overlay/memory/shop/MEMORY.md": "m",
                            "version/global/AGENTS.md": f"see {OVERLAY}/memory and {OVERLAY}/projects, "
                            "~/Developer/ai-god/install.sh, ~/.claude/skills/s, ~/.claude/ai-god-runtime.md",
-                           "version/skills/s/SKILL.md": f"{OVERLAY}/company"}.items():
+                           "version/skills/s/SKILL.md": f"{OVERLAY}/company",
+                           "version/evals/fixtures/x/rubric.md": "r"}.items():
             path = os.path.join(root, name)
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w", encoding="utf-8") as f:
@@ -165,6 +175,12 @@ def self_test():
         shop, overlay, text = prepare(fixture, version, ["s"], run)
         assert "~/Developer/ai-god" not in text and "~/.claude" not in text, "a path of the installed ai-god is left"
         assert text.count(overlay) == 4, "the overlay's path was not replaced everywhere"
+        assert not os.path.exists(os.path.join(run, "ai-god", "evals")), "a session can read its rubric"
+        line = command("m", run, "task", "text")
+        assert line[:3] == ["sandbox-exec", "-p", sandbox(os.path.expanduser("~"))], "a session runs without the sandbox"
+        assert line[line.index("--setting-sources") + 1] == "project", "the user's settings reach a session"
+        refused = line[line.index("--disallowedTools") + 1:line.index("--output-format")]
+        assert {"Bash(git push*)", "Bash(git -C * push*)"} <= set(refused), "a session may push"
         assert git(shop, "status", "--porcelain") == "" and git(overlay, "log", "--oneline"), "the copy is no repository"
         assert sorted(os.listdir(os.path.join(fixture, "overlay"))) == ["memory"], "the fixture changed"
         start = git(overlay, "rev-parse", "HEAD")

@@ -27,4 +27,6 @@ wrong text and on `until` in the index are not tested.
 ## Earlier runs, not to be compared
 
 A first round ran without a sandbox: some sessions reached the installed ai-god, and denied commands differed
-between the two texts. It led to the two changes of wording between the first and the final paragraph.
+between the two texts. It led to the two changes of wording between the first and the final paragraph. There five of
+six former-text runs on Haiku did save the decision in memory, against none of six above: the "saved" row changes
+with the setup and is no proof of a gain. Item 2 failed in all six of the former text in both setups.

@@ -19,5 +19,6 @@ E15, the older retro fixture, on the new text: 10 of 10 in one run.
 
 ## Not rerun
 
-E7b and E12, the evals of `wf-review` and `wf-peer-review`: the change to both is the line on where the retro
-stands, which their rubrics do not grade; the developer agreed in the plan of this change. No eval covers that line.
+E7b and E12, the evals of `wf-review` and `wf-peer-review`, by the developer's decision: the change to both is the
+line on where the retro stands, and in `wf-review` the report's findings and questions are now numbered. Neither
+changes what a reviewer finds, which is what the rubrics grade. No eval covers the line or the numbering.
