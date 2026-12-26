@@ -94,9 +94,10 @@ keeps one and says so.
 
 Findings and Reader questions go to the developer in the conversation. Fix nothing until they decide; accepted findings are
 fixed directly (no fixes plan), exactly as the review decided them (`ai-workflow` → model policy →
-Review → fix routing). Once
-they have decided, the orchestrating session runs `wf-retro` before the fixes. The review is not
-finished without it, also when there were no findings.
+Review → fix routing). The report
+ends with `Retro: waits for your decision on` and the numbers of the findings. An order to fix, stage or commit is that
+decision, and so are fixes the developer made: the orchestrating session runs `wf-retro` first, also when there were no
+findings, and then does what was asked. The report of the fixes says `Retro: done`.
 
 ### Fixes and re-review
 

@@ -29,6 +29,16 @@ A meaning written in two homes is a bug: keep the one the table names and point 
 - After the yes, merge in the main checkout (how your runtime gets there: its adapter → Worktrees); then
   `install.sh --check` passes.
 
+## Changing a gate, a guard or their tests
+
+- Make a table of the ordinary forms of what it must catch (bare, quoted, next to a dot or a dash, in a file name,
+  inside another command) and run it over the table and over real text. One form found says nothing about the class.
+  Where it has to tell, describe what is plainly fine and ask about the rest.
+- It reads what the action uses, resolved once: the push address and not the fetch address, the checked commit and not
+  the name of the branch.
+- Before you hand it over, remove each check of every script you touched, in a clone, and see a test fail; a run
+  without a change must pass first.
+
 ## Changing a skill
 
 - Cite the observed failure (a session, a PR, an `implementation-log` row) or the eval the change

@@ -78,5 +78,5 @@ and posts any comment themselves.
 
 ## After
 
-Once the developer says which points they raised or cut, or that they finished the review, run
-`wf-retro` → Peer review. It runs without being asked.
+Once the developer says which points they raised or cut, orders a fix, or has finished the review, run
+`wf-retro` → Peer review. It runs without being asked. Until then the report ends with `Retro: waits for your decision`.
