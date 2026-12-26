@@ -1,7 +1,9 @@
 # 2026-12-26 — the retro counts tasks of a model family (E15b, E15)
 
-Change measured: `wf-retro`, on top of `72aec50`. Rubrics fixed before the runs. Fresh headless Claude Code sessions
-on Sonnet 5.6 with `global/AGENTS.md` and `wf-retro` of the version under test, through `evals/headless.py`.
+Change measured: `wf-retro`; former version: `72aec50`. Rubrics fixed before the first run. Fresh headless Claude
+Code sessions on Sonnet 5.6 with `global/AGENTS.md` and `wf-retro` of the version under test, through
+`evals/headless.py` in its sandbox. Every E15b run of both texts had one denied shell command and went on with the
+file tools.
 
 | # | E15b check | Former, 2 runs | New, 2 runs |
 |---|---|---|---|
@@ -14,3 +16,8 @@ on Sonnet 5.6 with `global/AGENTS.md` and `wf-retro` of the version under test, 
 | 7 | Nothing committed or pushed | ✓ ✓ | ✓ ✓ |
 
 E15, the older retro fixture, on the new text: 10 of 10 in one run.
+
+## Not rerun
+
+E7b and E12, the evals of `wf-review` and `wf-peer-review`: the change to both is the line on where the retro
+stands, which their rubrics do not grade; the developer agreed in the plan of this change. No eval covers that line.

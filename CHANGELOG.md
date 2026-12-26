@@ -12,8 +12,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 ### A decision corrects the texts it replaces
 
 - What: an agent that saves a decision also corrects every rule, skill and record of the project that it replaces, and
-  corrects or deletes a text that turns out wrong. A temporary record's index line ends with `until <condition>`. On a
-  small model this works about half of the time; check the diff it stages.
+  corrects or deletes a text that turns out wrong. A temporary record's index line ends with `until <condition>`. A
+  small model often corrects only a part of the texts; check what it stages.
 - For: everybody with a local overlay.
 - To do: nothing.
 
