@@ -104,14 +104,15 @@ agent uses profile-based user customizations and is outside this adapter.
 ## Permissions
 
 - **No persistent deny list from this repo.** Claude Code (`settings.base.json`) and Codex
-  (`ai-god.rules`) deny push, `git add .`/`-A`, amend, `--no-verify`, rebase, `reset --hard`, stash
+  (`ai-god.rules`) deny push, `git add .`/`-A`, amend, `--no-verify`, rebase, `reset --hard`, `clean`, stash
   push, pop, apply and drop, branch deletion, and the `gh stack` commands that push or rewrite
   history, and `slice publish`; Copilot gets none of it from the installer, so those Git rules rest on
-  the global instructions and the approval prompts here.
+  the global instructions and the approval prompts here. `bin/guard` runs in Claude Code only: copy a
+  changed file before you discard it.
 - **CLI:** shell and other tools are subject to Copilot's approval policy. `--deny-tool` can block a
   tool for the session, and a deny takes precedence over an allow. Keep direct `git push` denied;
   never grant broad shell access just to run the sanctioned script. `bin/push-ai-god` remains subject
-  to the shared Git approval rule and must only be run after the exact staged set is approved.
+  to the shared Git approval rule and must only be run after the yes that Git rule 7 asks for.
 - **VS Code:** keep terminal/tool approvals enabled and avoid broad auto-approval. The VS Code
   runtime has configurable approval controls, but this installer does not write VS Code settings or
   install a persistent git-specific deny rule. Shared `AGENTS.md` instructions still prohibit direct

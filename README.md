@@ -31,7 +31,7 @@ Three kinds of rule, three homes:
 
 | Kind | Example | Lives in |
 |---|---|---|
-| Shared invariant | never invent facts · commit only on approval · never push · plan is self-contained · review is independent · worklog is never padded · architecture checked against the real code | `AGENTS.md`, skills |
+| Shared invariant | never invent facts · the developer approves every change · never push · plan is self-contained · review is independent · worklog is never padded · architecture checked against the real code | `AGENTS.md`, skills |
 | Runtime-specific | how to use subagents and models · browser tools · permissions and sandbox · worktrees · context signal · how a session is started | `adapters/<runtime>/runtime.md` (+ settings/rules) |
 | Model-specific | planning and higher-risk review need frontier reasoning · implementation and routine review need a strong general model · mechanical work needs a fast one | `skills/ai-workflow/references/model-policy.md` by class; concrete models only in the adapters' "Model mapping" |
 
@@ -68,15 +68,17 @@ PLANNING ─▶ IMPLEMENTING ─▶ INDEPENDENT REVIEW ─▶ APPROVED FIXES (if
 | `adapters/codex/runtime.md` | How the shared workflow runs in Codex | — | `~/.codex/ai-god-runtime.md` | — |
 | `adapters/copilot/runtime.md` | How the shared workflow runs in both Copilot interfaces | — | — | `~/.copilot/ai-god-runtime.md` |
 | `adapters/_template/runtime.md` | Skeleton for a new runtime's adapter | — | — | — |
-| `adapters/claude/settings.base.json` | Public Claude policy (deny `git push`, allow `bin/push-ai-god`, plugins); copied into `local/claude/settings.json` on first install | via `local/claude/settings.json` → `~/.claude/settings.json` (`--check` verifies every base entry is there) | — | — |
+| `adapters/claude/settings.base.json` | Public Claude policy (deny `git push`, allow `bin/push-ai-god`, start `bin/guard`, plugins); copied into `local/claude/settings.json` on first install | via `local/claude/settings.json` → `~/.claude/settings.json` (`--check` verifies every base entry is there) | — | — |
 | `adapters/codex/rules/*.rules` | Codex execpolicy (forbid `git push`, allow `bin/push-ai-god`) | — | `~/.codex/rules/*.rules` | — |
 | Copilot tool approvals | Runtime-managed; installer does not edit user settings | — | — | CLI flags and VS Code approval controls |
 | `bin/push-ai-god` | The only push an agent may run: `main` of this repo and of `local/`, fast-forward only, after `bin/check-public`; `local/` only to a private repository | run by path | run by path | run by path |
 | `bin/check-public` | Leak gate over text and file names: generic rules, key formats, the private denylist and identifiers from project checkouts; run by the pre-commit hook and the push script. In `local/` it only reports keys | run by path | run by path | run by path |
+| `bin/guard` | Keeps the changed files before `git checkout`, `restore` and `switch`; asks before an agent edits or publishes what limits it; does not load settings that lost a base rule or hook | hooks in `local/claude/settings.json` | — | — |
 | `bin/lint-skills` | Frontmatter, size, link, router-coverage and leak-name checks for every skill | run by path | run by path | run by path |
 | `bin/token-report` | Always-loaded, per-skill and per-flow instruction sizes (overlay names redacted) | run by path | run by path | run by path |
 | `.githooks/pre-commit` | Runs `bin/check-public --staged` and `bin/lint-skills` (`core.hooksPath`, set by `install.sh`) | — | — | — |
-| `tests/` | Scenarios for `install.sh` and `bin/push-ai-god` in temporary homes, with stand-ins for `git push` and `gh` | not linked | not linked | not linked |
+| `tests/` | `all.sh` runs every check of this repo; scenarios for `install.sh` and `bin/push-ai-god` in temporary homes, with stand-ins for `git push` and `gh` | not linked | not linked | not linked |
+| `CHANGELOG.md` | What each version changes for a user and what to do; `.github/workflows/checks.yml` makes the release | not linked | not linked | not linked |
 | `evals/` | Fixed tasks, rubrics and results for measuring skill changes (`evals/README.md`) | not linked | not linked | not linked |
 | `decisions/` | Why settled choices were made, and rejected ideas with the condition that reopens them | not linked | not linked | not linked |
 | `docs/` | `writing-for-agents.md` (the writing standard) and `glossary.md` (workflow terms) | not linked | not linked | not linked |
@@ -99,6 +101,8 @@ mirrored here.
 
 ## Install on a new machine
 
+Needs `bash`, `git` and Python 3.9 or later.
+
 ```bash
 git clone git@github.com:vnahornyi/ai-god.git ~/Developer/ai-god
 ```
@@ -119,8 +123,9 @@ interfaces), or `--agent all`.
 - Existing real files are moved aside to a new directory under `~/.ai-god-backup` (`AI_GOD_BACKUP_DIR`),
   never deleted; its `manifest.tsv` lists them and where each replaced symlink pointed.
 - Keep the checkout at `~/Developer/ai-god`: the global instructions and skills name that path.
-  The permission rules that need an absolute path (`push-ai-god`) are written by `install.sh` for
-  the checkout it runs from.
+  The permission rules and hooks that need an absolute path are written by `install.sh` for the checkout
+  it runs from. After a move run it again; what `local/claude/settings.json` still holds of the former
+  path is named in `DRIFT` lines and changed by hand.
 - Projects outside `~/Developer`: `PROJECTS_ROOT=/path ./install.sh`.
 - Non-default config dirs: `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, and `COPILOT_HOME` are respected for
   the CLI. The VS Code Copilot Agent Host uses `~/.copilot`.
@@ -135,7 +140,8 @@ interfaces), or `--agent all`.
 ```
 
 Prints `ok` / `DRIFT` / `STALE` per link and exits 1 on any drift. Run it after pulling a change that
-adds, renames or removes a skill, rules file or memory dir — then `install.sh` to fix.
+adds, renames or removes a skill, rules file or memory dir — then `install.sh` to fix. A line that ends in
+`lacks …` names a rule or hook to add to `local/claude/settings.json` by hand: that file is yours.
 
 The Codex push ban can be checked on its own:
 
@@ -145,15 +151,25 @@ codex execpolicy check --rules ~/Developer/ai-god/adapters/codex/rules/ai-god.ru
 
 ## Updating
 
-Edit through the symlinks or directly here — it is the same file. The agent stages changes and
-stops. Once the developer approves that staged set in chat, the agent commits and pushes it itself
-with `bin/push-ai-god` (`global/AGENTS.md` → Git rule 7). This exception covers this repo and its `local/`
-overlay only; in every other repo pushing stays the developer's.
+To the newest version: `git pull --ff-only` in the checkout, `install.sh`, `install.sh --check`;
+[`CHANGELOG.md`](CHANGELOG.md) says what else you have to do. To an earlier one: `git checkout v<version>`, then
+`install.sh`; `git checkout main` brings you back.
+
+**An agent changes this repo** on a branch in its own worktree, because the checkout acts in every running
+session. Once the developer approves the branch in chat, it merges the branch, publishes `main` with
+`bin/push-ai-god` and runs `install.sh` (`global/AGENTS.md` → Git rule 7). This exception covers this repo and its
+`local/` overlay only; in every other repo merging and pushing stay the developer's.
 
 `git push` itself stays blocked for agents everywhere, including here. The script takes no arguments,
-runs `bin/check-public` on the public commits, pushes only `main` to `origin` in each of the two
-repos, and refuses on a leak, when staged changes are uncommitted, when `origin/main` has diverged or
-when `gh` cannot confirm that every address `local/` is pushed to is a private repository.
+runs `bin/check-public` on the public commits and pushes only `main` to `origin` in each of the two repos;
+what is not committed on `main` stays. It refuses on a leak, when the leak gate in the checkout is not the
+one of `main`, when `origin/main` has diverged or when `gh` cannot confirm that every address `local/` is
+pushed to is a private repository. In Claude Code the developer is also asked when the push changes what
+limits the agent.
+
+**A file that an agent discarded** with `git checkout`, `restore` or `switch` in Claude Code is one line in
+`~/.ai-god/kept.tsv`: time, repository, path, id. `git -C <repository> cat-file -p <id>` prints it. git keeps such
+a copy for about two weeks. Untracked files, and what `rm` or a script deletes, are not kept.
 
 - New skill → `skills/<name>/SKILL.md`, then `install.sh` (Codex and Copilot use per-skill links).
 - New project memory → `local/memory/<project>/MEMORY.md`, then `install.sh`.
@@ -180,7 +196,7 @@ when `gh` cannot confirm that every address `local/` is pushed to is a private r
    ```
 
 3. First session in the new runtime: compare its adapter's "Model mapping" with the models it
-   actually offers; update the table if it drifted (stage the change like any other).
+   actually offers; update the table if it drifted (a change like any other).
 4. Continue each open task from its task conversation and its one plan file, if it is still being implemented.
 
 ## Adding a runtime
@@ -220,7 +236,7 @@ markdown body, relative links into `references/` and `scripts/`.
    never a handoff file.
 7. **Scripts** are plain POSIX-ish bash/python with no agent dependency.
 
-Check a skill change mechanically before staging (the pre-commit hook runs it too):
+Check a skill change mechanically (the pre-commit hook runs it too):
 
 ```bash
 ~/Developer/ai-god/bin/lint-skills

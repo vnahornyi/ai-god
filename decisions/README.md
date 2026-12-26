@@ -38,11 +38,13 @@ them. Before proposing one of those again, read its file.
 | [0021](0021-finished-small-changes-and-visible-moves.md) | A business slice reads as finished small changes; moved code shows as moved |
 | [0022](0022-review-depth-by-risk.md) | The risk of the changed paths sets how many reviewers run; a review loop ends after three rounds |
 | [0023](0023-local-belongs-to-the-developer.md) | `local/` belongs to the developer: Core only needs it private and its named files in place |
+| [0024](0024-releases-from-the-changelog.md) | A version heading in `CHANGELOG.md` on `main` is the release; CI makes the tag |
+| [0025](0025-approve-results-not-steps.md) | The developer approves results: a branch, a staged set, a change of what limits the agent |
 
 | Out of scope | Reopen when |
 |---|---|
 | [Subagents that commit, merge or push](out-of-scope/auto-commit-subagents.md) | only the developer changes the Git rules |
 | [Code-smell checklist as a review baseline](out-of-scope/fowler-smell-baseline-in-review.md) | a missed structural defect is on record |
 | ["Call the Skill tool" phrasing](out-of-scope/call-the-skill-tool-phrasing.md) | a routing miss traces to wording |
-| [Changesets or a CHANGELOG](out-of-scope/changesets.md) | ai-god is installed by version |
+| [A separate installed copy for the agents](out-of-scope/installed-copy.md) | sessions break each other through the checkout, or somebody has to stay on a version |
 | [A state-transitions table in plans and reviews](out-of-scope/state-transitions-table.md) | a fixture from a missed defect fails on the current text and passes with it |

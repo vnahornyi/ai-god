@@ -63,8 +63,8 @@ Agent tool:
            references/background.md">
 ```
 
-The orchestrating session then reads the worktree's diff, stages there
-(`git -C <worktree> add -- <files>`) and hands the staged set back under the Git rules.
+The orchestrating session then reads the worktree's diff, commits there (`git -C <worktree> add -- <files>`,
+`git -C <worktree> commit`) and hands the branch back under Git rule 2.
 
 **Form B — a separate desktop session**, when the developer wants to watch the run or it is long:
 run `wt new <branch> --from <base>` (it also opens the worktree in VS Code), start a new desktop session with that
@@ -75,7 +75,7 @@ Implement <absolute plan path> in background run mode (wf-implement → referenc
 Do not create workflow files.
 ```
 
-That session stages in its worktree; the app notifies when it finishes. Project skills git-ignored
+That session commits in its worktree; the app notifies when it finishes. Project skills git-ignored
 in the main checkout still load there: Claude Code reads them through from the main checkout.
 
 Developer convenience: `alias wt=~/Developer/ai-god/skills/worktree/scripts/wt` in the shell profile
@@ -180,8 +180,8 @@ When `command -v claude` finds the CLI, the terminal form is
 - `~/.claude/settings.json` is the local overlay's `claude/settings.json`, which carries every entry of
   the public policy `adapters/claude/settings.base.json` (`install.sh --check` verifies it) plus
   personal keys such as `autoMode`, which Claude Code reads only from user settings: `git push`,
-  `git add .`/`-A`, amend, `--no-verify`, rebase, `reset --hard`, `git stash` (push, save, pop, apply, drop, clear)
-  and branch deletion denied — stash push added after two eval runs stashed to test old code
+  `git add .`/`-A`, amend, `--no-verify`, rebase, `reset --hard`, `git clean`,
+  `git stash` (push, save, pop, apply, drop, clear) and branch deletion denied — stash push added after two eval runs stashed to test old code
   (flags written after other arguments are covered for `add` and `commit` only). Also denied: staging
   or committing without naming files (`commit -a`, `add -u`, `add :/`), hook bypass through `git -c`,
   `gh pr merge`/`close`, `gh api` writes, and the `gh stack` commands that push, rewrite or open a
@@ -193,7 +193,12 @@ When `command -v claude` finds the CLI, the terminal form is
   commit there what reproduces the setup, and copy an entry into the base when it is public policy.
 - `switchModelsOnFlag: false` — when a request is flagged and refused, do not switch the session to
   a fallback model automatically.
-- No hooks of our own. Rely on the conversation summary for continuity; no handoff file.
+- One hook of our own: `bin/guard`, on `PreToolUse` and `ConfigChange` (its head says what it does). When it
+  reports kept files, tell the developer only if one has to be brought back; when it reports settings that
+  lack a base rule or hook, always. It reads the command text: a git call inside a script file, `rm` and
+  untracked files are not covered. Claude Code refuses every tool call whose hook exits with 2, and Python
+  does so for a missing file, so the configured command tests for the file first.
+- Rely on the conversation summary for continuity; no handoff file.
 
 ## Skills and instructions
 

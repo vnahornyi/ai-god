@@ -14,6 +14,9 @@ You are a coding agent asked to install, repair or verify the
 - Anything you are unsure about — stop and ask. A wrong link is silent: the agent just loads stale
   instructions.
 
+`install.sh` needs `bash`, `git` and Python 3.9 or later. It refuses to start without them, from an archive and
+from a linked worktree: pass its sentence on, do not work around it.
+
 ## 1. Locate the repo
 
 ```bash
@@ -97,4 +100,6 @@ Tell the developer, briefly:
 
 `--check` shows `DRIFT` or `STALE` → run `install.sh` again (same flags), then `--check`. A `DRIFT`
 on a real file means something replaced a symlink with a copy: diff the copy against the repo file
-and show the developer the difference before re-running, so no local edit is lost.
+and show the developer the difference before re-running, so no local edit is lost. A `DRIFT` line that ends
+in `lacks …` is about `local/claude/settings.json`, which `install.sh` never edits once it exists: show the
+line; adding it is the developer's decision.

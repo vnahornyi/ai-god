@@ -12,18 +12,21 @@ This file is for work on this repo itself. The instructions every session gets, 
 | How a runtime does it; concrete model names | `adapters/<runtime>/` |
 | Anything private (memory, project layer, company standards, personal settings) | `local/` — its own repo, never copied here |
 | Measurements | `evals/` |
+| What a version changes for its users | `CHANGELOG.md` |
 | Why a settled choice was made; ideas rejected and when to reopen them | `decisions/` |
 | Workflow terms | `docs/glossary.md` |
 
 A meaning written in two homes is a bug: keep the one the table names and point to it.
 
-## Before staging
+## Before you hand a change over
 
-- `bin/lint-skills` and `bin/check-public` pass. The pre-commit hook runs both; a failure is fixed,
-  never bypassed.
-- `install.sh --check` passes after any change to links, `install.sh` or settings; `tests/install.sh` and
-  `tests/push-ai-god.sh` after a change to the script each one names.
+- `tests/all.sh` passes: the syntax, `bin/lint-skills`, `bin/check-public`, every self-test and every
+  scenario. The pre-commit hook runs the two gates; a failure is fixed, never bypassed.
+- `main` has moved since you cut the branch → merge it into the branch, run `tests/all.sh` again, and say
+  what a conflict changed.
+- A change that a user of this repo notices has its entry in `CHANGELOG.md` → Unreleased.
 - A change that adds or removes instruction text reports `bin/token-report` before and after.
+- After the merge `install.sh --check` passes.
 
 ## Changing a skill
 

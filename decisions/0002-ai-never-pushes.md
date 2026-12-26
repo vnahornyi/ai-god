@@ -1,5 +1,8 @@
 # 0002 — The AI never pushes; commits go through the staged index
 
+Superseded in part by [0025](0025-approve-results-not-steps.md): in its own worktree the agent commits, and the
+developer approves the branch.
+
 **Context.** A push publishes work and is hard to take back; a commit made without the developer
 seeing the exact set mixes unreviewed changes into history. Text rules alone are not enough: a
 model can skip a line of instructions.
