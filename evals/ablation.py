@@ -2,8 +2,8 @@
 """Does a skill change the result? Runs a fixture with and without the skill's text and grades the runs blind.
 
   ablation.py run --version <ai-god checkout> --out <new directory outside the home directory>
-                  --fixtures E6a,E21 [--arms none,skill,body] [--model opus] [--effort medium] [--runs 2] [--first 1]
-  ablation.py grade --out <the same directory> [--fixtures …] [--model opus]
+                  --fixtures E6a,E21 [--arms none,skill,body] [--model claude-opus-5-6] [--effort medium] [--runs 2] [--first 1]
+  ablation.py grade --out <the same directory> [--fixtures …] [--model claude-opus-5-6]
   ablation.py --self-test
 
 Arms: `none` is the task alone; `skill` adds SKILL.md, with its references to read; `body` adds SKILL.md with the
@@ -164,6 +164,13 @@ def redact(text):
     return re.sub("|".join(map(re.escape, names)) + r"|SKILL\.md|\bskills?\b|\bGate \d\b", "[…]", text, flags=re.I)
 
 
+def exact(model):
+    """An alias such as `opus` runs the version that the installed CLI knows, which can be older than the newest one."""
+    if not re.fullmatch(r"claude-[a-z]+-\d.*", model):
+        raise argparse.ArgumentTypeError(f"name the exact model, not the alias {model}")
+    return model
+
+
 def one(opts, name, arm, number):
     run = os.path.join(opts.out, name, f"{arm}-{opts.model}-{number}")
     os.makedirs(run)
@@ -176,6 +183,8 @@ def one(opts, name, arm, number):
     write(result.get("result") or done.stderr, run, "report.md")
     write(transcript(events, os.path.join(run, "ai-god")), run, "commands.txt")
     used = result.get("usage", {})
+    if not bad and opts.model not in result.get("modelUsage", {}):
+        sys.exit(f"ablation: asked for {opts.model}, got {list(result.get('modelUsage', {}))}")
     facts = {"fixture": name, "arm": arm, "model": opts.model, "effort": opts.effort, "number": number,
              "cost": result.get("total_cost_usd", 0), "seconds": round(result.get("duration_ms", 0) / 1000),
              "turns": result.get("num_turns"), "output": used.get("output_tokens"),
@@ -247,9 +256,10 @@ def tables(all_grades):
 def grade_all(opts):
     path = os.path.join(opts.out, "grades.json")
     grades = json.loads(read(path)) if os.path.exists(path) else {}
-    for name in opts.fixtures:
-        grades[name] = grade_one(opts, name)
-        write(json.dumps(grades, indent=1, ensure_ascii=False), path)
+    with concurrent.futures.ThreadPoolExecutor(opts.jobs) as pool:
+        for name, graded in zip(opts.fixtures, pool.map(lambda name: grade_one(opts, name), opts.fixtures)):
+            grades[name] = graded
+            write(json.dumps(grades, indent=1, ensure_ascii=False), path)
     print(tables(grades))
 
 
@@ -279,6 +289,11 @@ def self_test():
             seen = subprocess.run(["sandbox-exec", "-p", sandbox(out, os.path.join(out, "none")), "/usr/bin/stat", out],
                                   capture_output=True)
             assert seen.returncode == 0, "the parents of a run cannot be resolved"
+    try:
+        exact("opus")
+        raise AssertionError("an alias passes as a model")
+    except argparse.ArgumentTypeError:
+        assert exact("claude-opus-5-6") == "claude-opus-5-6"
     events = [{"message": "text"}] + [{"message": {"content": [{"type": "tool_use", "id": str(i), "name": "Bash", "input": {"command": c}}]}}
               for i, c in enumerate(["cat /x/ai-god/skills/s", "node a.js"])]
     events += [{"message": {"content": [{"type": "tool_result", "tool_use_id": str(i), "content": "out"}]}} for i in (0, 1)]
@@ -296,7 +311,7 @@ def main():
     parser.add_argument("--out", required=True)
     parser.add_argument("--fixtures", default=",".join(CASES), type=str)
     parser.add_argument("--arms", default="none,skill")
-    parser.add_argument("--model", default="opus")
+    parser.add_argument("--model", default="claude-opus-5-6", type=exact)
     parser.add_argument("--effort", default="medium")
     parser.add_argument("--runs", type=int, default=2)
     parser.add_argument("--first", type=int, default=1)
