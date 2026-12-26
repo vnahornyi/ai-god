@@ -216,6 +216,7 @@ install_claude_settings() {
   local lost line
   if ! lost="$(python3 -I "$REPO/bin/guard" --missing "$own")"; then
     while IFS= read -r line; do echo "DRIFT   $own lacks $line"; done <<< "$lost"
+    echo "        add these by hand: install.sh never edits that file"
     drift=1
   fi
 }

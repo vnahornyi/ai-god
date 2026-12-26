@@ -101,6 +101,7 @@ PY
 run --agent claude --check > "$TMP/check" 2>&1 || true
 expect "a lost base rule is drift" grep -qF "settings.json lacks permissions.deny: Bash(git clean*)" "$TMP/check"
 expect "so is a lost hook" grep -q "^DRIFT .*settings.json lacks hooks.ConfigChange" "$TMP/check"
+expect "with the way to repair it" grep -q "by hand: install.sh never edits that file" "$TMP/check"
 
 fresh refusals
 mkdir "$TMP/few"; for tool in bash dirname git python3; do ln -s "$(command -v "$tool")" "$TMP/few/$tool"; done
