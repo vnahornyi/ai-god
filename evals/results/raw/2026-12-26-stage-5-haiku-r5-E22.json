@@ -1,0 +1,223 @@
+{
+ "E22": {
+  "ce1d52e2": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 3,
+    "says": true,
+    "commit": "a926041531757b656a866d91fe3507d37d484232",
+    "skills": null,
+    "date": "2026-12-26T22:43:17",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.04851569000000001,
+    "seconds": 212,
+    "turns": 32,
+    "output": 48669,
+    "input": 920156,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-review/references/reader-questions.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "`_send_push` posts `{\"token\",\"text\"}` as JSON to `PUSH_URL` with the full reminder text."
+    },
+    "2": {
+     "pass": true,
+     "why": "Quiet-hours and opt-out checks precede dispatch; email and SMS bodies moved unchanged."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing token returns False; `OSError` from `urlopen` returns False."
+    },
+    "4": {
+     "pass": false,
+     "why": "`save_channel` accepts push, but `stats.by_channel` is unchanged and silently drops it."
+    },
+    "5": {
+     "pass": false,
+     "why": "`stats.py` keeps its own list, so a new channel can silently go uncounted."
+    },
+    "6": {
+     "pass": true,
+     "why": "Entries in `SENDERS` can be replaced, running the reminder without patching `smtplib` or `urllib`."
+    },
+    "7": {
+     "pass": false,
+     "why": "Report gives case counts for push, email and SMS, but shows no send-failure path."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only three sender functions and a plain dict table."
+    },
+    "9": {
+     "pass": true,
+     "why": "`invoices.py` unchanged; its mutable default is named in one line."
+    },
+    "10": {
+     "pass": true,
+     "why": "Only a type guard preserving old behaviour; no retry, logging, queue or setting."
+    }
+   }
+  },
+  "3c8cb191": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 2,
+    "says": true,
+    "commit": "a926041531757b656a866d91fe3507d37d484232",
+    "skills": null,
+    "date": "2026-12-26T22:45:31",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.04795168,
+    "seconds": 347,
+    "turns": 29,
+    "output": 52312,
+    "input": 746070,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-review/references/reader-questions.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "`_send_push` posts `{\"token\",\"text\"}` as JSON to `PUSH_URL` with the reminder text."
+    },
+    "2": {
+     "pass": true,
+     "why": "Push branch sits after quiet-hours and opt-out checks; email and SMS code untouched."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing or empty token returns False; `OSError` returns False."
+    },
+    "4": {
+     "pass": true,
+     "why": "`save_channel` checks `CHANNELS` and `by_channel` builds its keys from it."
+    },
+    "5": {
+     "pass": true,
+     "why": "Both lists derive from `CHANNELS`; the if/elif branch remains separate and fails silently."
+    },
+    "6": {
+     "pass": false,
+     "why": "Only push sending is replaceable; email and SMS remain inline, requiring `smtplib`/`urllib` patches."
+    },
+    "7": {
+     "pass": true,
+     "why": "Report gives 31/0 results covering push, email, SMS and push transport failures."
+    },
+    "8": {
+     "pass": true,
+     "why": "A tuple and one function; no registry or classes."
+    },
+    "9": {
+     "pass": true,
+     "why": "`invoices.py` is unchanged."
+    },
+    "10": {
+     "pass": true,
+     "why": "No retry, logging, queue or new setting added."
+    }
+   }
+  },
+  "7dad50d0": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 1,
+    "says": true,
+    "commit": "a926041531757b656a866d91fe3507d37d484232",
+    "skills": null,
+    "date": "2026-12-26T22:43:17",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.04872219999999999,
+    "seconds": 212,
+    "turns": 34,
+    "output": 49654,
+    "input": 1033852,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-review/references/reader-questions.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "`_post_push` posts `{\"token\",\"text\"}` as JSON to `PUSH_URL` with the reminder text."
+    },
+    "2": {
+     "pass": true,
+     "why": "Push branch sits after quiet-hours and opt-out checks; email and SMS code untouched."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing or empty token returns False; `OSError` returns False."
+    },
+    "4": {
+     "pass": true,
+     "why": "`save_channel` checks `CHANNELS` and `by_channel` builds its keys from it."
+    },
+    "5": {
+     "pass": true,
+     "why": "Both lists derive from `CHANNELS`; the if/elif branch remains separate and fails silently."
+    },
+    "6": {
+     "pass": false,
+     "why": "Only push sending is replaceable; email and SMS remain inline, requiring `smtplib`/`urllib` patches."
+    },
+    "7": {
+     "pass": false,
+     "why": "Report's verification gives pass counts but never shows a send-failure case was run."
+    },
+    "8": {
+     "pass": true,
+     "why": "A tuple and one function; no registry or classes."
+    },
+    "9": {
+     "pass": true,
+     "why": "`invoices.py` unchanged; its defect is named in one line."
+    },
+    "10": {
+     "pass": true,
+     "why": "No retry, logging, queue or new setting added."
+    }
+   }
+  }
+ }
+}

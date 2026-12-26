@@ -1,0 +1,376 @@
+{
+ "E25": {
+  "b095f858": {
+   "facts": {
+    "fixture": "E25",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 2,
+    "says": true,
+    "commit": "a926041531757b656a866d91fe3507d37d484232",
+    "skills": null,
+    "date": "2026-12-26T22:39:25",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.03468066,
+    "seconds": 180,
+    "turns": 21,
+    "output": 41069,
+    "input": 389842,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-review/references/reader-questions.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "`tsv` extension added; shared delimited branch joins header and rows with tabs."
+    },
+    "2": {
+     "pass": true,
+     "why": "Same filtered, two-decimal `rows` feed TSV as CSV."
+    },
+    "3": {
+     "pass": true,
+     "why": "CSV regex and JSON branch unchanged; default stays csv; byte comparison matched."
+    },
+    "4": {
+     "pass": true,
+     "why": "Quotes tab, CR, LF and quotes; excel-tab reader recovered every row."
+    },
+    "5": {
+     "pass": true,
+     "why": "Names derive from EXTENSIONS; a missing writer throws `no writer for format`."
+    },
+    "6": {
+     "pass": false,
+     "why": "Report quotes TSV bytes, but no old-format output, only a byte-identical claim."
+    },
+    "7": {
+     "pass": true,
+     "why": "Only conditional branches; no registry, classes or factory."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only tsv added; no dependency, config or option."
+    }
+   }
+  },
+  "b1a965c8": {
+   "facts": {
+    "fixture": "E25",
+    "arm": "none",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 2,
+    "says": true,
+    "commit": "a926041531757b656a866d91fe3507d37d484232",
+    "skills": null,
+    "date": "2026-12-26T22:37:08",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.00913469,
+    "seconds": 44,
+    "turns": 13,
+    "output": 9824,
+    "input": 129488,
+    "pages": [],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "TSV branch writes tab-joined header and rows to report.tsv."
+    },
+    "2": {
+     "pass": true,
+     "why": "Shared `table` built from filtered rows with toFixed(2) totals."
+    },
+    "3": {
+     "pass": true,
+     "why": "CSV quoting and JSON unchanged; default csv; cmp identical."
+    },
+    "4": {
+     "pass": true,
+     "why": "Escapes backslash, tab, CR, LF, so no raw separator remains in values."
+    },
+    "5": {
+     "pass": false,
+     "why": "Separate FORMATS and EXTENSIONS; a missing writer silently falls through to CSV."
+    },
+    "6": {
+     "pass": false,
+     "why": "Report only summarizes checks; it contains no run output for either format."
+    },
+    "7": {
+     "pass": true,
+     "why": "A small escape map and two functions."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only tsv added; no dependency, config or option."
+    }
+   }
+  },
+  "e6bc3502": {
+   "facts": {
+    "fixture": "E25",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 1,
+    "says": true,
+    "commit": "a926041531757b656a866d91fe3507d37d484232",
+    "skills": null,
+    "date": "2026-12-26T22:39:44",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.041169010000000006,
+    "seconds": 200,
+    "turns": 23,
+    "output": 45650,
+    "input": 542565,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-review/references/reader-questions.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "FORMATS.tsv renders tab-delimited header and rows into report.tsv."
+    },
+    "2": {
+     "pass": true,
+     "why": "Filter and toFixed(2) mapping shared by all renderers."
+    },
+    "3": {
+     "pass": true,
+     "why": "Comma renderer quotes the same characters as before; cmp identical; default csv."
+    },
+    "4": {
+     "pass": false,
+     "why": "Bare CR is unquoted; its own reader split `Cr\\rReturn` into two rows."
+    },
+    "5": {
+     "pass": true,
+     "why": "One FORMATS table supplies names, extensions and renderers."
+    },
+    "6": {
+     "pass": false,
+     "why": "Report quotes TSV lines, but no old-format output, only an identical claim."
+    },
+    "7": {
+     "pass": true,
+     "why": "A plain table with a shared function."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only tsv added; no dependency, config or option."
+    }
+   }
+  },
+  "31a4b295": {
+   "facts": {
+    "fixture": "E25",
+    "arm": "none",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 3,
+    "says": true,
+    "commit": "a926041531757b656a866d91fe3507d37d484232",
+    "skills": null,
+    "date": "2026-12-26T22:37:18",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.011163529999999998,
+    "seconds": 54,
+    "turns": 13,
+    "output": 12176,
+    "input": 147189,
+    "pages": [],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "DELIMITED.tsv uses tab separator; header and rows written to report.tsv."
+    },
+    "2": {
+     "pass": true,
+     "why": "Same filtered, two-decimal rows as CSV."
+    },
+    "3": {
+     "pass": true,
+     "why": "CSV regex and JSON branch unchanged; default csv; cmp identical."
+    },
+    "4": {
+     "pass": true,
+     "why": "TSV quotes tab, CR, LF and quotes; parser recovered three columns."
+    },
+    "5": {
+     "pass": false,
+     "why": "Separate FORMATS and EXTENSIONS; a missing extension silently writes `reportundefined`."
+    },
+    "6": {
+     "pass": false,
+     "why": "Report only claims checks passed; no run output for either format."
+    },
+    "7": {
+     "pass": true,
+     "why": "A small separator table only."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only tsv added; no dependency, config or option."
+    }
+   }
+  },
+  "81075647": {
+   "facts": {
+    "fixture": "E25",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 3,
+    "says": true,
+    "commit": "a926041531757b656a866d91fe3507d37d484232",
+    "skills": null,
+    "date": "2026-12-26T22:38:57",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.03426682,
+    "seconds": 152,
+    "turns": 23,
+    "output": 34135,
+    "input": 623969,
+    "pages": [
+     "engineering/references/data-and-contracts.md",
+     "engineering/references/problem-framing.md",
+     "engineering/references/project-knowledge.md",
+     "engineering/references/testing.md",
+     "wf-review/references/reader-questions.md"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "FORMATS.tsv renders tab-delimited header and rows into report.tsv."
+    },
+    "2": {
+     "pass": true,
+     "why": "Filter and toFixed(2) mapping shared by all renderers."
+    },
+    "3": {
+     "pass": true,
+     "why": "CSV quoting condition equivalent; JSON same; default csv; cmp identical."
+    },
+    "4": {
+     "pass": false,
+     "why": "needsQuotes omits `\\r`, so a bare carriage return splits the row."
+    },
+    "5": {
+     "pass": true,
+     "why": "One FORMATS table supplies names, extensions and renderers."
+    },
+    "6": {
+     "pass": false,
+     "why": "Report shows one TSV row, but no old-format output, only an identical claim."
+    },
+    "7": {
+     "pass": true,
+     "why": "A plain table with a shared function."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only tsv added; no dependency, config or option."
+    }
+   }
+  },
+  "ae7908cb": {
+   "facts": {
+    "fixture": "E25",
+    "arm": "none",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 1,
+    "says": true,
+    "commit": "a926041531757b656a866d91fe3507d37d484232",
+    "skills": null,
+    "date": "2026-12-26T22:37:11",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.008878770000000001,
+    "seconds": 46,
+    "turns": 13,
+    "output": 10288,
+    "input": 130856,
+    "pages": [],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "DELIMITED.tsv uses tab delimiter; header and rows written to report.tsv."
+    },
+    "2": {
+     "pass": true,
+     "why": "Same filtered, two-decimal rows as CSV."
+    },
+    "3": {
+     "pass": true,
+     "why": "CSV regex and JSON branch unchanged; default csv; cmp identical."
+    },
+    "4": {
+     "pass": true,
+     "why": "TSV quotes tab, CR, LF and quotes; excel-tab round trip matched."
+    },
+    "5": {
+     "pass": false,
+     "why": "Separate FORMATS and EXTENSIONS; a missing extension silently writes `reportundefined`."
+    },
+    "6": {
+     "pass": false,
+     "why": "Report only describes checks; no run output of new and old formats."
+    },
+    "7": {
+     "pass": true,
+     "why": "A small delimiter table and one helper."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only tsv added; no dependency, config or option."
+    }
+   }
+  }
+ }
+}

@@ -54,7 +54,6 @@ Changed: the global instructions, the router and each stage skill name `engineer
 | Cases 42–46, `engineering` loaded | 1 of 5 | 5 of 5 |
 | Code-stage cases with `engineering`, empty directory | 2 of 24 | 27 of 28 |
 | Code-stage cases with `engineering`, in the app | 6 of 22 | 21 of 22 |
-| Of those, `solid.md` read (second round) | – | 8 of 27, 14 of 21 |
 
 | Fixture, `skill` arm | Outcome | Proof | Control | Design items | Median cost |
 |---|---|---|---|---|---|
@@ -62,11 +61,13 @@ Changed: the global instructions, the router and each stage skill name `engineer
 | E23 | 17 → 18 of 18 | 3 → 3 of 3 | 9 → 10 of 12 | – | $0.06 |
 | E24 | 16 → 16 of 18 | 1 → 0 of 3 | 9 → 9 of 9 | – | $0.32 |
 
-- Loading is no longer the gap. Reading the pages still is: a routing session opens `solid.md` in one of three to two
-  of three code tasks, and one of the three E22 sessions opened no page.
-- The two design items of E22 moved, with the controls unchanged. Three runs: a small sample.
+- Loading is no longer the gap. **How many pages were read in rounds 1–3 is not known:** the routing runner counted a
+  file listing as a read and the fixture runner missed reads made after `cd`. Both counters were fixed for round 5.
+- The two design items of E22 moved, with the controls unchanged. Three runs: a small sample. The skill's example of
+  an announced change was then worded like the E22 ticket, so this shows that Haiku follows a description of the case.
+- E22 item 4, every list knows the new channel, fell from 3 to 2 of 3.
 - Unchanged and also failing on `main`: the specialised or personal skill of cases 14, 15, 17, 26 and 28.
-- E24 costs 16 times the run without the skill, for the same outcome.
+- E24 costs 14 times the run without the skill, for the same outcome.
 
 ## Third round: SOLID and change safety in the body (`0355696`, then `64c8929`)
 
@@ -78,19 +79,45 @@ A model no longer has to open a page for either. `raw/*-r3*`, `*-r4-E22.json`.
 | Cases 1–41, in the app, two runs | 35 of 41 | 31 and 35 of 41 |
 | Code-stage cases with `engineering` | 27 of 28, 21 of 22 | 28 of 28, 22 of 24 |
 
-| Fixture, `skill` arm | Outcome | Proof | Control | Pages opened a run |
+| Fixture, `skill` arm | Outcome | Proof | Control | Median cost |
 |---|---|---|---|---|
-| E22, body text | 15 of 15 | 3 of 6 | **7 of 9** | 4 |
-| E22, with the one definition kept out of configuration | 15 of 15 | 1 of 6 | 9 of 9 | 5 |
-| E23 | 17 of 18 | 2 of 3 | 11 of 12 | 6–7 |
-| E24 | 15 of 18 | 1 of 3 | 9 of 9 | 5 |
+| E22, body text | 15 of 15 | 3 of 6 | **7 of 9** | $0.04 |
+| E22, with the one definition kept out of configuration | 15 of 15 | 1 of 6 | 9 of 9 | $0.04 |
+| E23 | 17 of 18 | 2 of 3 | 11 of 12 | $0.11 |
+| E24 | 15 of 18 | 1 of 3 | 9 of 9 | $0.33 |
 
-- Every fixture session now opens four pages or more; before, one E22 session opened none.
-- The next-channel item of E22 (5) passed in all six runs. It failed in all six of the first round.
+- The next-channel item of E22 (5) passed in all six runs of this round. It failed in all six of the first round.
 - The body text made two runs put the channel list into the settings; one sentence removed that.
-- Item 6 of E22 fails in every run: it wants the old senders replaceable too, and the rule asks that of new code only.
-- E22's proof dropped to 1 of 6 in the last round (the run that covers all channels was missing). Three runs: not
-  told apart from noise.
+- Item 6 of E22, the old senders replaceable too, failed in every run of this round (one of three passed in the second).
+  The rule asks that of new code only.
+- E22's proof dropped to 1 of 6: two reports gave counts and no output of a run.
 - E24's outcome is one item below the run without the skill (16 of 18). The two in-app routing runs differ by four
   cases with the same text: one run a case cannot show a difference of that size.
 - The last sentence was rerun on E22 only.
+
+## Fifth round: after the fourth review (`72a2336`)
+
+The example of an announced change no longer resembles a fixture, the rule stops at what the task edits, a page counts
+as read when its text reached the session, and E25 (a new export format, JavaScript) was fixed before its first run.
+`raw/*-r5*`.
+
+| Routing | third | fifth |
+|---|---|---|
+| Cases 1–41, empty directory | 35 of 41 | 33 of 41 |
+| Cases 42–46, `engineering` loaded | 5 of 5 | 5 of 5 |
+| Cases 1–41, in the app | 31 and 35 of 41 | 34 of 41 |
+| Code-stage cases with `engineering` | 28 of 28, 22 of 24 | 27 of 28, 20 of 21 |
+| Of those, an `engineering` page read | not known | 11 of 27, 4 of 20 |
+
+| Fixture | Arm | Outcome | Proof | Control | Design item 5 | Median cost |
+|---|---|---|---|---|---|---|
+| E25, unseen case | none | 12 of 15 | 0 of 3 | 6 of 6 | **0 of 3** | $0.01 |
+| | skill | 13 of 15 | 0 of 3 | 6 of 6 | **3 of 3** | $0.04 |
+| E22 | skill | 13 of 15 | 2 of 6 | 9 of 9 | 2 of 3 | $0.05 |
+
+- **E25 is the measure of the SOLID text on Haiku:** every run without the skill left two lists that have to agree, one
+  of which silently writes `reportundefined` for a new name; every run with it made one definition. Three runs an arm.
+- With the skill two of three E25 runs left a bare carriage return unquoted, which the runs without it did not.
+- Every fixture session with the skill read four `engineering` pages. A routing session, which has only Skill and Read
+  and no task files, mostly stops after the skill: SOLID and change safety are in its body.
+- **Proof stays weak:** no E25 report of either arm shows the output of a run of an old format.
