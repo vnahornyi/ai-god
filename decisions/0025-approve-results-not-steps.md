@@ -11,7 +11,7 @@ times without a question, and an edit of a file that limits the agent went unsee
 | commits in its own worktree | one, for the whole branch |
 | changes the developer's checkout or `local/` | each staged set, as before |
 | records a fact that a command has proved, or the developer's own decision, in memory | none; it is named in the report |
-| discards changed files with git | none; `bin/guard` keeps a copy |
+| discards changed files with git | none; `bin/guard` keeps a copy, and asks when it cannot |
 | edits a file that limits it, or publishes such a change | each time, asked by `bin/guard` |
 | pushes ai-god or `local/` | included in the yes above |
 

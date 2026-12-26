@@ -73,7 +73,7 @@ PLANNING ─▶ IMPLEMENTING ─▶ INDEPENDENT REVIEW ─▶ APPROVED FIXES (if
 | Copilot tool approvals | Runtime-managed; installer does not edit user settings | — | — | CLI flags and VS Code approval controls |
 | `bin/push-ai-god` | The only push an agent may run: `main` of this repo and of `local/`, fast-forward only, after `bin/check-public`; `local/` only to a private repository | run by path | run by path | run by path |
 | `bin/check-public` | Leak gate over text and file names: generic rules, key formats, the private denylist and identifiers from project checkouts; run by the pre-commit hook and the push script. In `local/` it only reports keys | run by path | run by path | run by path |
-| `bin/guard` | Keeps the changed files before `git checkout`, `restore` and `switch`; asks before an agent edits or publishes what limits it; does not load settings that lost a base rule or hook | hooks in `local/claude/settings.json` | — | — |
+| `bin/guard` | Keeps the changed files before `git checkout`, `restore` and `switch`, or asks when it cannot; asks before an agent edits or publishes what limits it; does not load settings that lost a base rule or hook, or switch hooks off | hooks in `local/claude/settings.json` | — | — |
 | `bin/lint-skills` | Frontmatter, size, link, router-coverage and leak-name checks for every skill | run by path | run by path | run by path |
 | `bin/token-report` | Always-loaded, per-skill and per-flow instruction sizes (overlay names redacted) | run by path | run by path | run by path |
 | `.githooks/pre-commit` | Runs `bin/check-public --staged` and `bin/lint-skills` (`core.hooksPath`, set by `install.sh`) | — | — | — |
@@ -168,8 +168,9 @@ pushed to is a private repository. In Claude Code the developer is also asked wh
 limits the agent.
 
 **A file that an agent discarded** with `git checkout`, `restore` or `switch` in Claude Code is one line in
-`~/.ai-god/kept.tsv`: time, repository, path, id. `git -C <repository> cat-file -p <id>` prints it. git keeps such
-a copy for about two weeks. Untracked files, and what `rm` or a script deletes, are not kept.
+`~/.ai-god/kept.tsv`: time, repository, path, id. `git -C <repository> cat-file -p <id>` prints it. A path with
+`(staged)` is the version from the index, where it differed from the file. git keeps such a copy for about two
+weeks. Untracked files, and what `rm`, `git worktree remove --force` or a script deletes, are not kept.
 
 - New skill → `skills/<name>/SKILL.md`, then `install.sh` (Codex and Copilot use per-skill links).
 - New project memory → `local/memory/<project>/MEMORY.md`, then `install.sh`.

@@ -19,8 +19,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 ### A guard for discarded work and for the limits of an agent
 
 - What: `bin/guard`, a hook of Claude Code. Before `git checkout`, `restore` or `switch` it keeps the changed
-  files; it asks you before an agent edits a file that limits it, or publishes such a change. `git clean` is
-  denied, and so is `git -C <dir> push`, whose old rule never matched.
+  files, or asks you when it cannot. It also asks before an agent edits a file that limits it, or publishes such
+  a change. `git clean` is denied, and so is `git -C <dir> push`, whose old rule never matched.
 - For: users of Claude Code.
 - To do: run `install.sh`, then add what its `DRIFT` lines name to `local/claude/settings.json`.
 
