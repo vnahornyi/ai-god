@@ -131,6 +131,11 @@ git -C "$WT_REPO" worktree add -q "$H/Developer/app-w" -b w
 mkdir -p "$H/bin"; ln -s "$R/skills/worktree/scripts/wt" "$H/bin/wt-target"; ln -s "wt-target" "$H/bin/wt"
 expect "wt linked into a bin directory finds this ai-god" test -n "$(cd "$H/Developer/app-w" && env -i HOME="$H" PATH="$PATH" bash "$H/bin/wt" setup . 2>&1 | grep "$(cd "$R" && pwd -P)/local/projects/app/worktree-include")"
 
+fresh slash
+ln -s "$R/" "$H/mine"
+env -i HOME="$H" PATH="${TOOLS:-$PATH}" PROJECTS_ROOT="$H/Developer" bash "$H/mine/install.sh" --agent claude >/dev/null
+expect "a link that ends in a slash gives no second spelling" run --agent claude --check
+
 fresh settings
 run --agent claude >/dev/null
 python3 -I - "$R/local/claude/settings.json" <<'PY'

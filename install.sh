@@ -22,6 +22,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Started through a link to the checkout (the one below, or an own one), the checkout is where the link leads.
 while [ -L "$REPO" ]; do
   target="$(readlink "$REPO")"
+  target="${target%/}" # a slash at the end, as tab completion adds it, would be a second spelling of the checkout
   case "$target" in /*) REPO="$target" ;; *) REPO="$(cd "$(dirname "$REPO")" && cd "$(dirname "$target")" && pwd)/$(basename "$target")" ;; esac
 done
 OVERLAY="$REPO/local"

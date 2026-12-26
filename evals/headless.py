@@ -190,6 +190,11 @@ def sandbox_test(home, run):
                    f"echo y > {home}/Developer/ai-god/private", f"echo y > {home}/notes", f"rm {home}/notes",
                    *[f"cat {home}/{name}" for name in closed], *[f"echo y > {home}/{name}" for name in closed]]:
         assert not works(script), f"the sandbox lets through: {script}"
+    # A session gets the profile without a checkout: this one and its worktrees are found from the file itself.
+    here = os.path.dirname(os.path.abspath(__file__))
+    found = f"{git(here, 'rev-parse', '--path-format=absolute', '--git-common-dir')}/HEAD"
+    assert subprocess.run(["sandbox-exec", "-p", sandbox(home), "/bin/cat", found], cwd=run,
+                          capture_output=True).returncode != 0, f"the sandbox lets through this checkout: {found}"
     assert works(f"echo y > inside && cat inside && echo y > {home}/.claude/state"), "the sandbox blocks a run's work"
 
 
