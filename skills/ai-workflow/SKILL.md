@@ -17,7 +17,7 @@ adapter).
 | A plan, "plan TASK", a task too large or ambiguous to start | `wf-plan` | review skills, personal skills |
 | Implement a plan, "do it", a direct small fix | `wf-implement` | planning, review skills |
 | Stack a PR, or split an existing branch or PR into stacked PRs | `pr-stack` → The automated run (it plans, rebuilds and verifies; no plan file) | `wf-plan`, `wf-implement`, review skills |
-| Why it crashes or fails, "debug", a crash, a failing or flaky test, slower or janky since a change — the cause is unknown | `wf-debug`; the fix it leads to is staged through `wf-implement` Phase 2 | `wf-plan` |
+| Why it crashes or fails, "debug", a crash, a failing or flaky test, slower or janky since a change — the cause is unknown | `wf-debug`; the fix it leads to is handed over through `wf-implement` Phase 2 | `wf-plan` |
 | Review my diff / my PR | `wf-review` | planning, implementation, personal skills |
 | Automatically, after every review: the developer has decided on the `wf-review` findings, has finished a `wf-peer-review`, or has triaged a colleague's comments on their PR | `wf-retro` | planning, implementation, personal skills |
 | Go through someone else's PR | `wf-peer-review` (it reads `wf-review` → `references/ai-review-guard.md` and `references/ai-review-replies.md` directly) | `wf-review` itself; planning, implementation, personal skills |
@@ -75,7 +75,7 @@ Escalation, de-escalation, review→fix routing and fallbacks: `references/model
 - One task is one implementation segment. Correct the same plan in place after agreement; never a
   `-v2`, a handoff, a fixes plan, a state, segment, review or escalation file.
 - Never delete a plan — the developer deletes plans themselves. After implementation, authorized
-  verification and the developer's approval of the complete staged diff, run `wf-review`; the risk of the
+  verification and the developer's approval of the complete diff, run `wf-review`; the risk of the
   change sets its depth. The developer decides the findings; then `wf-retro` runs, before the fixes, and
   reads the plan's Business rules. Findings and fixes stay in the conversation; retro
   writes only project memory: `implementation-log`, `review-lessons` and `decisions` (`wf-retro` →

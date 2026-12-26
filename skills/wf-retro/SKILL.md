@@ -19,8 +19,8 @@ A review with no findings still gets its retro: one line saying that there is no
 Capability: STRONG_GENERAL. Runs in the orchestrating session, not the implementing context, once the
 developer has accepted or rejected the points — for their own task, before the fixes.
 
-Git: the global instructions' Git rules apply in full. The memory changes are staged in the local overlay
-repo and handed back for approval like any other change.
+Git: the global instructions' Git rules apply in full. What this skill writes to memory is a judgement, not a
+proved fact, so it is staged in the local overlay repo and waits for the developer's yes (Git rule 7).
 
 ## Inputs — all from the conversation
 

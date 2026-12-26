@@ -30,9 +30,9 @@ every runtime.
 
 ## Handing back
 
-1. The staged diff and report live in the run's worktree, under the Git rules (a background
-   subagent never stages — its orchestrating session stages in that worktree after reading the diff).
-2. The developer approves the staged set; only then is it committed on the run's branch.
+1. The run's commits live on its branch (a background subagent never commits — its orchestrating session
+   does, in that worktree, after reading the diff); the report shows the branch as a whole.
+2. The developer approves the branch, not each commit.
 3. Bringing the branch into the developer's branch is the developer's call: give the exact
    `git merge` (or `git cherry-pick`) command; never rebase or reset their branch.
 4. After the merge, the worktree is removed on the developer's yes; the plan stays (`ai-workflow`

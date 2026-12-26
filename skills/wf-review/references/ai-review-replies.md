@@ -53,8 +53,8 @@ The guard improves only from the developer's own replies, never from your verdic
    amend the gate's sentence with the new reason, add the case. `new` → add a gate, add the case.
    Merge rather than append: one row per distinct argument, the newest PR wins. Keep each quote under
    15 words, verbatim, in the language it was written in.
-5. **Hand back.** Stage the change (gate text in ai-god, case rows in the `local/` overlay repo) and show the diff under the global Git rules — never
-   commit it on your own. Report in one line per reply: gate · covered/refines/new.
+5. **Hand back** under global Git rule 7: gate text on a branch of ai-god, case rows staged in the `local/`
+   overlay repo. Report in one line per reply: gate · covered/refines/new.
 
 ## Learned cases
 

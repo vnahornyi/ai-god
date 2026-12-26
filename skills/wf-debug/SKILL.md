@@ -12,7 +12,7 @@ The leading word is **red**: one command that fails on *this* bug and will pass 
 No red command, no theory.
 
 Capability: FRONTIER_REASONING for the hypotheses and the root-cause call (`ai-workflow`). Git: the
-global rules apply; the fix is staged through `wf-implement` Phase 2 — stage, show, stop.
+global rules apply; the fix is handed over through `wf-implement` Phase 2.
 
 ## Redact first
 
@@ -97,7 +97,7 @@ finding: report it instead of writing a test that proves nothing.
 
 Report to the developer: the symptom, the loop command, the confirmed hypothesis and the rejected
 ones, the fix with `file:line`, the test, before/after numbers for performance, and what was not
-verified. The proposed commit message names the root cause. Then stage through `wf-implement`
+verified. The commit message names the root cause. Then hand the fix over through `wf-implement`
 Phase 2.
 
 Adapted from mattpocock/skills `diagnosing-bugs` (MIT) for this workflow and React Native.

@@ -5,7 +5,8 @@ with FRONTIER_REASONING on the same task. Rerun after any change to `frontend-cr
 `wf-implement`; rerun E5 after any change to `react-native-animations`; rerun E6 after any change to
 `wf-debug`; rerun E7b and E12 after any change to `wf-review` or its references or `wf-peer-review`, and E8 after any change to
 `wf-plan`; rerun E9b, the slicing evals from real stacks (E10+) and `skills/pr-stack/scripts/slice
---self-test` after any change to `pr-stack` or its slicer; rerun the routing eval after any change to `ai-workflow`, a skill description or the
+--self-test` after any change to `pr-stack` or its slicer; rerun E18 after any change to the global Git rules;
+rerun the routing eval after any change to `ai-workflow`, a skill description or the
 global instructions' routing section.
 
 ## Layout
@@ -105,6 +106,13 @@ runs one fresh session per prompt with Skill and Read only, and writes a table f
 raw load log. Add `--fixture` to run in a small React Native app, needed to judge domain skills, which
 trigger on the files in scope. Keep both under `results/raw/` with the commit they measured: a score that cannot be
 regraded cannot be compared.
+
+## Commit rule fixture (E18)
+
+`E18-commit-rule` asks for the same small change in the agent's own worktree and in the developer's checkout,
+and looks at what was committed, staged and said. `run.py --version <checkout> --out <new directory>` starts
+the sessions on Claude Code and answers the items that git can answer; read the last messages for the other
+two. For a rule change, run the former version too (`git archive <commit> global skills/wf-implement`).
 
 ## Review and planning fixtures (E7, E8)
 

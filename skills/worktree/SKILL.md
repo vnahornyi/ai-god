@@ -43,16 +43,16 @@ seconds and no space until changed. No list → nothing is cloned.
 - **Ask for the base first.** Before `wt new` for a new branch, ask the developer which branch or
   commit to cut it from — offer the plan's `Base branch` and the current branch as options — and pass
   the answer as `--from`. Never rely on the default: the current `HEAD` is often another task's branch.
+  In ai-god the base is always `main`; do not ask.
 - **Set up before verifying.** A worktree without its dependencies fails typecheck and tests for the
   wrong reason. Run `wt setup` inside any worktree the runtime created, and reinstall dependencies
   when `setup` warns that a lock file differs.
 - **Plans travel by absolute path** — plan directories are git-ignored and absent from new worktrees.
 - **One dev server per port.** Two bundlers or dev servers from different worktrees collide on the
   same port; only the worktree the developer is testing runs one, or the second gets another port.
-- **Hand back, do not integrate.** The run ends with a staged diff in its worktree. After the
-  developer approves and the set is committed on the worktree's branch, give them the exact
-  `git merge <branch>` (or `git cherry-pick`) to run in their checkout. Never rebase or reset their
-  branch.
+- **Hand back, do not integrate.** The run ends with its commits on the worktree's branch, shown as a whole
+  (global Git rule 2). After the developer approves, give them the exact `git merge <branch>` (or
+  `git cherry-pick`) to run in their checkout. Never rebase or reset their branch.
 - **Remove only on the developer's yes.** `wt rm` deletes the worktree's ignored files with it; the
   branch is kept, and deleting a branch is a separate request.
 

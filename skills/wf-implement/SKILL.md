@@ -7,7 +7,7 @@ description: Use when asked to implement an approved plan, continue an implement
 
 Without this skill the agent starts editing as soon as the task reads clear, picks business branches the plan leaves open, and reports done without a trace from each rule to the code.
 
-Git: the global instructions' Git rules apply in full — stage, show, stop; never push. The plan
+Git: the global instructions' Git rules apply in full; rule 2 says where you stage and where you commit. The plan
 lifecycle is `ai-workflow` §4. Neither is repeated here.
 
 Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; then escalate after
@@ -55,7 +55,7 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
 - When stuck, escalate per the model policy with one concrete question and the verified evidence;
   never grind. When the rest is mechanical, say `DE-ESCALATE`.
 
-## Phase 2 — Verify, stage, stop
+## Phase 2 — Verify, show, stop
 
 1. Run only the checks the developer and the repo authorize; batch them; read full output; report
    what ran and what did not. Do not write tests where the repo requires approval first.
@@ -70,8 +70,8 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
 4. Read the diff once more as a colleague who does not know the task: `wf-review` →
    `references/reader-questions.md`. Change the code until every triggered question has its answer in
    the diff. A question that only the developer can answer goes into the report.
-5. Stage the exact task files (never the plan), show `git diff --cached --stat` and the full staged
-   diff, explain behaviour, affected consumers, verification and remaining human QA, and give the
+5. Stage or commit the exact task files (never the plan) and show the whole diff, as Git rule 2 says for
+   where you work. Explain behaviour, affected consumers, verification and remaining human QA, and give the
    rule trace `BR-id → file:line → what ran` for every row the plan lists, and the behaviour changes
    (symbol, input, before → after, asked for by, callers). Open the report with
    `Implemented by: <model · effort>` as the runtime reports them, for `wf-retro`. Stop.
@@ -81,5 +81,5 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
    guard that lives elsewhere, a platform difference, a deliberately skipped case) and the fact that
    settles it. Explain; do not draft comment text. The developer writes and posts any comment
    (global instructions → Publishing).
-7. After the developer approves the staged set: leave the plan in place (`ai-workflow` §4), then hand off to `wf-review` in a
+7. After the developer approves the change: leave the plan in place (`ai-workflow` §4), then hand off to `wf-review` in a
    cold context. Accepted findings are fixed directly, without a fixes plan.
