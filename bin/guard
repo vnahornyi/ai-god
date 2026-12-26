@@ -41,14 +41,15 @@ SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME
 DISCARD = re.compile(r"(?:\bg(?:it|h)\b|\$\{?\w)(?:[^\n]|[,(\[]\s*\n){0,999}?"
                      r"(?<![\w./-])(?:checkout(?:-index)?|restore|switch)(?![\w./-])")
 SUBSHELL = r"\$\((?:[^()\n]|\([^()\n]*\))*\)"
-VALUE = r"""(?:"(?:[^"\n$]|\$(?!\()|""" + SUBSHELL + r""")*"|'[^'\n]*'|""" + SUBSHELL + r"""|\$\{[^}\n]*\}|\\.|[^\s;&|()<>'",\\\]}])+"""
+VALUE = r"""(?:"(?:[^"\n$]|\$(?!\()|""" + SUBSHELL + r""")*"|'[^'\n]*'|""" + SUBSHELL + r"""|\$\{[^}\n]*\}|`[^`\n]*`|\\.|[^\s;&|()<>'",\\\]}`])+"""
 # What decides the directory: a cd or -C, in a script also cwd and chdir, a variable, a loop.
 STEP = re.compile(r"""(?:\b(?:cd|pushd)[ \t]+(?:-\S+[ \t]+)?|(?<![\w-])-C[ \t]*|['"]-C['"],\s*|\bcwd['"]?\s*[=:]\s*|\bchdir\(\s*)"""
                   "(" + VALUE + r")|(?<![\w$-])([A-Za-z_]\w*)=(" + VALUE + r")|\bfor\s+(\w+)\s+in((?:[ \t]+" + VALUE + r")+)"
                   r"|\bcd[ \t]*(?=$|[;&|)\n])")
 VARIABLE = re.compile(r"\$(?:(\w+)|\{(\w+)\})")
 SAME_REPO = re.compile(r"""\$\{?(?:OLD)?PWD\b\}?|\$\(pwd(?: -P)?\)|\$\(git rev-parse --show-toplevel\)(?!["']?/)""")
-ODD = re.compile(r"[^\w\s./~@:+,=#*?-]")  # not a plain path once the variables are filled in: `$(…)`, `$1`, `{}` of xargs
+ODD = re.compile(r"[^\w\s./~@:+,=#*?-]")  # not a plain path once the variables are filled in: `$(…)`, `$1`, `{a,b}`
+PLACEHOLDER = re.compile(r"""\bxargs\b[^|;&\n]*?\s-[IJ][ \t]*['"]?([^\s'"]+)""")  # stands for each line that xargs reads
 NEW = re.compile(r"mktemp|\$\$|\$RANDOM")  # a directory that the command makes holds no work yet
 ELSEWHERE = re.compile(r"(?<!rev-parse )--(?:git-dir|work-tree)\b|\bGIT_(?:DIR|WORK_TREE)=|-execdir")
 HERE_DOCUMENT = re.compile(r"(<<-?[ \t]*(['\"]?)(\w+)\2[^\n]*\n)(.*?^\t*\3)$", re.S | re.M)
@@ -79,6 +80,7 @@ def places(command, cwd):
     if elsewhere:
         raise OSError(f"{elsewhere[0]} puts it in a directory that this check does not follow")
     names, dirs = {**{name: [value] for name, value in os.environ.items()}, "HOME": [HOME]}, [cwd]
+    placeholders = PLACEHOLDER.findall(shell)
 
     def read(text):
         """Every value the text can have; what only the shell knows stays in it as written."""
@@ -110,7 +112,8 @@ def places(command, cwd):
                 may_be(name, read(value))
             else:
                 for path in read(place or "~"):  # a cd alone goes home
-                    if not enter(path) and runs_now and ODD.search(path) and not NEW.search(path):
+                    unclear = ODD.search(path) or any(p in path for p in placeholders)
+                    if not enter(path) and runs_now and unclear and not NEW.search(path):
                         raise OSError(f"only the shell knows which directory {path} is")
             follow((value or words or "")[1:], runs_now)  # a value can hold steps too: out=$(cd x && git checkout y)
 
@@ -249,8 +252,8 @@ def answer(event):
     signal.setitimer(signal.ITIMER_REAL, DEADLINE)
     try:
         if DISCARD.search(command):
-            notes = [f"ai-god guard kept the {n} changed file(s) of {root} as they were before this command: "
-                     f"`git -C {root} cat-file -p <id>`, ids in {LOG}." for root, n in keep(command, event["cwd"]).items()]
+            notes = [f"ai-god guard: a copy of the {n} changed file(s) of {root} was saved before this command, which then ran as "
+                     f"usual. `git -C {root} cat-file -p <id>` prints a copy, ids in {LOG}." for root, n in keep(command, event["cwd"]).items()]
         changed = unpublished() if PUSH.search(command) else []
     except Exception as error:  # also one that nobody foresaw: Claude Code runs the command when a hook crashes
         return ask(event, f"the check of this command failed, so it may discard work or publish a changed limit: {error}")
@@ -335,7 +338,7 @@ def self_test():
         run(repo, "add", "--", "a.ts", "app/b.ts", "gone.ts"), write(os.path.join(repo, "app/b.ts"), mine["app/b.ts"])
         os.remove(os.path.join(repo, "gone.ts"))
         os.remove(os.path.join(repo, "link")), os.symlink("same.ts", os.path.join(repo, "link"))
-        check("the agent is told how many files were kept", "kept the 4 changed" in str(tool("Bash", repo, **discard)), True)
+        check("the agent is told how many files were kept", "a copy of the 4 changed" in str(tool("Bash", repo, **discard)), True)
         back = {name: subprocess.run(["git", "-C", root, "cat-file", "-p", i], capture_output=True).stdout for _, root, name, i in kept()}
         check("and gets the same bytes back, of the disk and of the index", back,
               {**mine, "app/b.ts (staged)": b"staged\n", "gone.ts (staged)": b"staged, then deleted\n", "link": b"same.ts"})
@@ -347,7 +350,8 @@ def self_test():
                         f"python3 - <<'E'\nimport subprocess\nsubprocess.run(['git',\n  'checkout','--','a.ts'], cwd='{repo}')\nE",
                         f"""node -e "execFileSync('git', ['checkout', '--', 'a.ts'], {{cwd: '{repo}'}})\"""",
                         f"""python3 -c "os.chdir('{repo}'); os.system('git checkout -- a.ts')\"""",
-                        f'out=$(git -C "{repo}" checkout -- . 2>&1)', f'out="$(cd "{repo}" && git checkout -- . 2>&1)" || echo "$out"',
+                        f'out=$(git -C "{repo}" checkout -- . 2>&1)', f'out=`cd "{repo}" && git checkout -- . 2>&1`',
+                        f'out="$(cd "{repo}" && git checkout -- . 2>&1)" || echo "$out"',
                         f'if ! err=$(git -C "{repo}" switch main 2>&1); then echo "$err"; fi',
                         f'for l in $(cd "{repo}" && git restore . 2>&1); do echo "$l"; done', f'G="git -C \'{repo}\'"; eval "$G checkout -- a.ts"',
                         f'G=git\ncd "{repo}" && $G checkout -- a.ts', f'cd "{repo}" && gh pr checkout 1 --force',
@@ -358,35 +362,36 @@ def self_test():
                         f'R="/nowhere {tmp}/my*"; for r in $R; do git -C "$r" checkout -- .; done', 'for r in my*; do (cd "$r" && git checkout -- .); done',
                         f'if true; then R="{repo}"; else R=/nowhere; fi; pushd "$R" && git checkout -- .',
                         f'cd "{repo}/app" && git -C $(git rev-parse --show-toplevel) checkout -- a.ts'):
-            check(f"kept before: {command}", f"of {repo} as they were" in str(tool("Bash", tmp, command=command)), True)
+            check(f"kept before: {command}", f"of {repo} was saved" in str(tool("Bash", tmp, command=command)), True)
         for command in (f'cd "$(dirname "{repo}/a.ts")" && git checkout -- a.ts', 'ls | xargs -I{} git -C {} checkout -- .',
-                        "ls | xargs -I% git -C % restore .", f'cd "{repo}/app" && git -C "$(git rev-parse --show-toplevel)/../x" checkout .',
+                        "ls | xargs -n1 -I REPO git -C REPO restore .", f"for r in {tmp}/{{my,your}}*; do git -C $r restore .; done",
+                        f'cd "{repo}/app" && git -C "$(git rev-parse --show-toplevel)/../x" checkout .',
                         f'git --git-dir "{repo}/.git" --work-tree "{repo}" checkout -- a.ts', f'GIT_WORK_TREE="{repo}" git checkout -- a.ts',
                         'while read -r r; do git -C "$r" restore .; done < list', f'f() {{ (cd "$1" && git checkout -- .); }}; f "{repo}"',
-                        f'cd `cat place` && git switch main', f'git --work-tree="{repo}" --git-dir="{repo}/.git" checkout -- a.ts',
+                        'cd `cat place` && git switch main', f'git --work-tree="{repo}" --git-dir="{repo}/.git" checkout -- a.ts',
                         "find . -name .git -execdir git checkout -- . \\;", "cat <<E | while read -r r; do git -C $r checkout .; done\nx\nE"):
             check(f"only the shell knows where, the developer decides: {command}", asks(tool("Bash", tmp, command=command)), True)
         for command in (f'T=$(cd "$(mktemp -d)" && pwd -P); git clone -q "{repo}" "$T/r" && cd "$T/r" && git checkout -q main',
                         "cat > later.sh <<'E'\ncd \"$1\" && git checkout -- .\nE"):
             check(f"no work can be lost now, no question: {command}", tool("Bash", tmp, command=command), None)
         for command in ("git rev-parse --git-dir && git checkout -b new", 'git checkout -b new && git commit -m "Bump the submodule"'):
-            check(f"kept without a question: {command}", "as they were" in str(tool("Bash", repo, command=command)), True)
+            check(f"kept without a question: {command}", "was saved" in str(tool("Bash", repo, command=command)), True)
         lib, app = (new_repo(os.path.join(tmp, name), {"a.ts": "old\n"}) for name in ("lib", "app"))
         run(app, "-c", "protocol.file.allow=always", "submodule", "add", "-q", lib, "sub"), run(app, "commit", "-qm", "two")
         run(app, "config", "diff.ignoreSubmodules", "all")
         write(os.path.join(app, "sub", "a.ts"), "mine\n")
-        check("a changed submodule is kept too", f"of {app}/sub as they were" in
+        check("a changed submodule is kept too", f"of {app}/sub was saved" in
               str(tool("Bash", app, command="git checkout -f --recurse-submodules main")), True)
         write(os.path.join(app, "a.ts"), "later\n"), run(app, "stash", "push", "-q"), run(app, "config", "status.showStash", "true")
         write(os.path.join(app, "a.ts"), "mine\n")
-        check("a line of the status that is not a change is skipped", f"changed file(s) of {app} as" in str(tool("Bash", app, **discard)), True)
+        check("a line of the status that is not a change is skipped", f"changed file(s) of {app} was" in str(tool("Bash", app, **discard)), True)
         check("an error that nobody foresaw is the developer's call",
               asks(answer({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": discard})), True)
         odd = new_repo(os.path.join(tmp, "odd"), {"two\nlines": "old\n"})
         write(os.path.join(odd, "two\nlines"), "new\n")
         check("a name that the log cannot hold is the developer's call", asks(tool("Bash", odd, **discard)), True)
         os.environ["HOME"], home = repo, os.environ["HOME"]
-        check("a cd alone goes home", f"of {repo} as they were" in str(tool("Bash", tmp, command="cd && git checkout -- a.ts")), True)
+        check("a cd alone goes home", f"of {repo} was saved" in str(tool("Bash", tmp, command="cd && git checkout -- a.ts")), True)
         os.environ["HOME"] = home
         write(os.path.join(tmp, "slow", "git"), "#!/bin/sh\nexec sleep 9\n"), os.chmod(os.path.join(tmp, "slow", "git"), 0o755)
         path, enough = os.environ["PATH"], DEADLINE
