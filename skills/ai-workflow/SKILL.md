@@ -20,8 +20,8 @@ adapter).
 | Why it crashes or fails, "debug", a crash, a failing or flaky test, slower or janky since a change — the cause is unknown | `wf-debug`; the fix it leads to is handed over through `wf-implement` Phase 2 | `wf-plan` |
 | Review my diff / my PR | `wf-review` | planning, implementation, personal skills |
 | Automatically, after every review: the developer has decided on the `wf-review` findings, has finished a `wf-peer-review`, or has triaged a colleague's comments on their PR | `wf-retro` | planning, implementation, personal skills |
-| Go through someone else's PR | `wf-peer-review` (it reads `wf-review` → `references/ai-review-guard.md` and `references/ai-review-replies.md` directly) | `wf-review` itself; planning, implementation, personal skills |
-| Look at review comments, "what do I answer", review threads or a bot's review on the developer's own PR | `wf-review` → `references/ai-review-guard.md` and `references/ai-review-replies.md` (and the Review page of a matching specialised skill) | planning, implementation, personal skills |
+| Go through someone else's PR | `wf-peer-review` (it reads `wf-review` → `references/ai-review-guard.md` directly) | `wf-review` itself; planning, implementation, personal skills |
+| Look at review comments, "what do I answer", review threads or a bot's review on the developer's own PR | `wf-review` → `references/ai-review-guard.md` (and the Review page of a matching specialised skill) | planning, implementation, personal skills |
 | How many hours, an estimate | a personal skill from the local overlay that structures an estimate, when one exists; it only adds up the developer's numbers. Otherwise no skill: estimates are the developer's. Point to the plan's §10 scope inputs, or offer `wf-plan` when there is no plan | every other `wf-*` skill |
 | Create or describe a ticket | `wf-ticket` | implementation, review, personal skills |
 | Anything a personal skill in the local overlay (`local/skills/`) describes — worklogs, timesheets | that skill, by its description | every `wf-*` skill |
@@ -40,7 +40,7 @@ Load one only when the active stage skill or the files in scope trigger it:
 | Code in scope of a plan, an implementation, a fix, a review or debugging | `engineering` (the page the stage needs) |
 | A background run, parallel work in another checkout, or "worktree" / switching worktrees / opening one in VS Code | `worktree` |
 | A change that ships as two or more PRs: planning one, a plan with a Slice map, splitting a branch or large PR into stacked PRs, or reviewing a stack | `pr-stack` |
-| Any review output — `wf-review`, `wf-peer-review`, the runtime's review engine, or an AI reviewer's comments on a PR | `wf-review` → `references/ai-review-guard.md`: every finding or comment passes its gates before it reaches the developer; `references/ai-review-replies.md` → learning loop runs once the developer has answered |
+| Any review output — `wf-review`, `wf-peer-review`, the runtime's review engine, or an AI reviewer's comments on a PR | `wf-review` → `references/ai-review-guard.md`: every finding or comment passes its gates before it reaches the developer |
 | Project-specific skills | Whatever the project exposes (local overlay `projects/<project>/skills`, linked into the project) |
 
 **Specialised skills** — a framework, a design tool, a platform, a field — are the developer's own, in the overlay.

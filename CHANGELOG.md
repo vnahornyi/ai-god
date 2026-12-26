@@ -12,7 +12,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 ### ai-god holds engineering practice only; specialised skills are yours
 
 - What: `frontend-craft`, `react-native-animations`, `figma-inspect`, `figma-to-lottie`, `design-patterns`, `seo`,
-  `apple-neural-engine` and `realtime-vision-pipeline` left the public tree. `wf-jira-task` is now `wf-ticket` and
+  `apple-neural-engine` and `realtime-vision-pipeline` left the public tree, and `wf-review` lost
+  `ai-review-replies`, the loop that taught the review guard from your answers to a review bot. `wf-jira-task` is now `wf-ticket` and
   names no tracker. The router reads your `local/skills/INDEX.md` (`docs/local-skills.md`). Core no longer says who
   styles a user interface or which browser opens a link: `local/profile.md` does.
 - For: everybody who used one of those skills, or the Jira calls.

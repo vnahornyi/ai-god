@@ -15,8 +15,7 @@ the questions a reader is left with, and a route through the PR. Silence about e
 Capability: STRONG_GENERAL; FRONTIER_REASONING for security, data-loss or architectural PRs.
 Read `wf-review` → `references/review-contract.md` (scope, severity, finding contract, second pass)
 and `references/ai-review-guard.md` — run it on your own candidates and on every bot comment already
-on the PR — and `references/ai-review-replies.md` for explaining each bot comment and for the
-learning loop once the developer has answered those comments.
+on the PR.
 
 ## Steps
 

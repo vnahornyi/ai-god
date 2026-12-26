@@ -14,4 +14,6 @@ tracker issue on the developer's explicit request, after the developer has seen 
 comment`, `gh pr review` and `gh issue comment` are denied in the runtimes that have a permission
 layer. The guard's learning loop still reads the developer's own replies once posted.
 
+**Since 0028** `ai-review-replies` and its learning loop are removed.
+
 **Source.** The developer, 2026-11-02; `global/AGENTS.md` → Publishing.
