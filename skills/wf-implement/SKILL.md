@@ -47,8 +47,8 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
 - Work inline by default. Delegate only an independent piece when it clearly pays for its
   coordination: `references/delegation.md`.
 - **Slices.** When the plan's §4a Slice map is filled, load `pr-stack` and follow its
-  `references/planned-stack.md` → Implementing into slices: staged sets of one slice each, every
-  commit with its `Slice:` trailer, `slice check` before handing it over.
+  `references/planned-stack.md` → Implementing into slices: commits of one slice each, every one
+  with its `Slice:` trailer, `slice check` before you hand the branch over.
 - **Run mode** comes from the plan (`interactive` or `background`); a direct fix without a plan is
   interactive. A background run follows `references/background.md` — its own worktree, the plan by
   absolute path, questions in the final report instead of waiting.

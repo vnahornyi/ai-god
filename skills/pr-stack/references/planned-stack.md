@@ -29,7 +29,7 @@ plan's Slice map (plan template → §4a) and gives every step a `Slice:` field.
   you work.
 - Implement slice by slice, bottom up. A slice takes as many commits as its reviewer needs, in
   reading order; every commit carries its slice's trailer as the last paragraph of the body, and
-  each staged set holds one slice's files or hunks only:
+  holds one slice's files or hunks only:
 
   ```text
   <project subject line>
@@ -46,8 +46,8 @@ plan's Slice map (plan template → §4a) and gives every step a `Slice:` field.
   lower slice's trailer, even after later slices exist. The slicer moves it into place.
 - A deletion or rename is committed under the `cleanup` slice, never under the slice being worked on,
   unless it is one of those two exceptions.
-- Run `scripts/slice check --base <base> --contract-from <n>` before every staged-set handoff. It is
-  read-only. Report its table; fix any error before asking for the commit.
+- Run `scripts/slice check --base <base> --contract-from <n>` after each slice: it reads the commits
+  and changes nothing. Fix any error before the next slice; report its table when you hand the work over.
 - The Slice map changes only in the plan, with the developer's agreement — like any plan deviation.
 
 ## Building the stack
