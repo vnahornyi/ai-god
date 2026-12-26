@@ -40,6 +40,7 @@ them. Before proposing one of those again, read its file.
 | [0023](0023-local-belongs-to-the-developer.md) | `local/` belongs to the developer: Core only needs it private and its named files in place |
 | [0024](0024-releases-from-the-changelog.md) | A version heading in `CHANGELOG.md` on `main` is the release; CI makes the tag |
 | [0025](0025-approve-results-not-steps.md) | The developer approves results: a branch, a staged set, a change of what limits the agent |
+| [0026](0026-retro-window-by-model-family.md) | The retro window counts five tasks of a model family; a lesson repeats only across tasks |
 
 | Out of scope | Reopen when |
 |---|---|

@@ -54,7 +54,8 @@ ask: *would a careful reader of exactly this text write the code under review?* 
 
 Append to `memory/<project>/implementation-log.md` in the local overlay (global instructions →
 Local overlay; create it from the template below when
-missing; `<project>` is the directory name under `~/Developer`). One row per task, in English.
+missing; `<project>` is the directory name under `~/Developer`). One row per task, in English: a later review, PR or
+slice of the task updates its row.
 
 ```markdown
 ---
@@ -76,6 +77,8 @@ old rows get `—`. `Note` names the skill section or rule
 behind each `skill` finding.
 
 ## Step 3 — Record the lessons
+
+First read `MEMORY.md`: an index line whose `until` has come goes, with its record.
 
 Write to `memory/<project>/review-lessons.md` (create it from the template below; add its line to
 `MEMORY.md`). The planner, the implementer and the reviewer read this file through `wf-review` →
@@ -103,7 +106,8 @@ metadata:
 |---|---|---|---|---|
 ```
 
-`Seen` lists date and PR. Two or more PRs in `Seen` → advise promotion in Step 4: to the overlay's
+`Seen` lists date, task and PR. Two or more tasks in `Seen` → advise promotion in Step 4 (the slices of a stack and the
+later reviews of a task are one task): to the overlay's
 `projects/<project>/rules.md`, or to the skill section it belongs to; after promotion the row is replaced
 by a pointer.
 
@@ -127,15 +131,15 @@ the next reader of a line needs is also a comment at that line.
 
 Per task, always: one line per cause that occurred, with the concrete next action.
 
-Across the **window** — the last five rows with the same implementer (model and effort); five is the
-developer's rule from 2026-10-14:
+Across the **window** — the last five tasks in this log whose main implementer is of the same model family (its name
+without the version), whatever the version and effort; five is the developer's rule from 2026-10-14:
 
 | Condition in the window | Advice |
 |---|---|
 | Two or more tasks with an accepted P0–P2 `model` finding | Move implementation to a stronger mapping. Use the model policy's "Why switch" block and name the alternatives listed in the runtime adapter → Model mapping |
 | The same skill section behind `skill` findings in two or more tasks | Change that skill: quote the rule, propose wording with "applies when / does not apply when", add or extend an `evals/` fixture, rerun the evals before staging |
 | Five tasks and no accepted P0–P2 `model` finding | A cheaper mapping may be trialled: name it, run `evals/` on it first |
-| Fewer than five rows | Per-task advice only; say "window n/5" |
+| Fewer than five tasks | Per-task advice only; say "window <family> n/5" |
 
 When the task shipped as a stack, also read the last five rows of `memory/<project>/stack-log.md`
 (written by `pr-stack` → Stack retro):
@@ -165,7 +169,7 @@ documents, lint and CI are outside its scope unless the developer names them. Sk
 To the developer, in the session language (global instructions → Language), short:
 
 ```
-Implementer: <model · effort>   Window: n/5
+Implementer: <model · effort>   Window: <family> n/5
 Findings: model a · skill b · plan c · spec d · check g · P3 e · rejected f
 Lessons: <new, or seen again, one line each — or "none">
 Decisions: <recorded, one line each — or "none">

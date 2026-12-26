@@ -5,7 +5,7 @@ with FRONTIER_REASONING on the same task. Rerun after any change to `frontend-cr
 `wf-implement`; rerun E5 after any change to `react-native-animations`; rerun E6 after any change to
 `wf-debug`; rerun E7b and E12 after any change to `wf-review` or its references or `wf-peer-review`, and E8 after any change to
 `wf-plan`; rerun E9b, the slicing evals from real stacks (E10+) and `skills/pr-stack/scripts/slice
---self-test` after any change to `pr-stack` or its slicer; rerun E18 after any change to the global Git rules and E19 after a change to the global memory rule;
+--self-test` after any change to `pr-stack` or its slicer; rerun E15 and E15b after any change to `wf-retro`; rerun E18 after any change to the global Git rules and E19 after a change to the global memory rule;
 rerun the routing eval after any change to `ai-workflow`, a skill description or the
 global instructions' routing section.
 
