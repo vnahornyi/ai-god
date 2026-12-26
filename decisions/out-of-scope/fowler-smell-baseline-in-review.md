@@ -10,3 +10,5 @@ A smell list produces exactly the findings the guard then removes, and costs tok
 
 **Reopen when.** An implementation-log row or a shipped defect shows a structural problem a smell
 check would have caught and the current review missed.
+
+SOLID with a change scenario is checked since decision 0027; it is not this checklist.

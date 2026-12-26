@@ -9,6 +9,7 @@ of defining the term again.
 | Term | Meaning | Owner |
 |---|---|---|
 | stage skill | The one `wf-*` skill that decides what a task may do: plan, implement, debug, review, ticket, retro | `ai-workflow` → routing table |
+| engineering practice | What holds in any language: framing, consumers, data and contracts, tests, SOLID, project knowledge | `engineering` |
 | domain skill | A skill about a technology or area (`frontend-craft`, `react-native-animations`, `seo`…) loaded beside the stage skill when its trigger matches | `ai-workflow` → routing table |
 | capability class | A model tier named by what it must do — FRONTIER_REASONING, STRONG_GENERAL, FAST_ROUTINE — mapped to concrete models only in the adapters | `ai-workflow/references/model-policy.md` |
 | run mode | `interactive` (the developer is waiting or the work needs a device or back-and-forth) or `background` (independent, command-verified, decision-free) | `wf-plan` → Phase 3; adapter → Run modes |
@@ -38,6 +39,7 @@ of defining the term again.
 
 | Term | Meaning | Owner |
 |---|---|---|
+| change scenario | A change named by the task, plan, ticket or history, with the places it has to touch; what a design finding needs instead of a failing input | `engineering` → `references/solid.md`; decision 0027 |
 | cold review | A review in a context that did not write the change and holds only task facts and source references | `wf-review` → Independence; adapter → Cold reviewer |
 | Spec axis | The second cold reviewer, for `high` changes, that checks the diff against acceptance criteria and BR rows only | `wf-review` → Spec axis |
 | risk tier | `high`, `medium` or `low`: how many reviewers a change gets, computed from its paths and the project's risk list | `wf-review` → Depth by risk; `scripts/risk-tier` |

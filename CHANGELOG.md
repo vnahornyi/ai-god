@@ -9,6 +9,15 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### An engineering practice for any language, with SOLID checked
+
+- What: a new skill, `engineering`, holds what does not depend on a stack: framing the problem, consumers of a change,
+  data and contracts, tests, SOLID as five checks with evidence, and a map of project knowledge. A plan now has a
+  Design check, which `plan-check` requires; review has a design pass and reports a violation only with the change it
+  would hurt. `frontend-craft` keeps what is about React and Jest.
+- For: everybody.
+- To do: run `install.sh`. A plan written before this version fails `plan-check` on the new section only.
+
 ## 1.1.0
 
 ### A decision corrects the texts it replaces

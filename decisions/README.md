@@ -41,6 +41,7 @@ them. Before proposing one of those again, read its file.
 | [0024](0024-releases-from-the-changelog.md) | A version heading in `CHANGELOG.md` on `main` is the release; CI makes the tag |
 | [0025](0025-approve-results-not-steps.md) | The developer approves results: a branch, a staged set, a change of what limits the agent |
 | [0026](0026-retro-window-by-model-family.md) | The retro window counts five tasks of a model family; a lesson repeats only across tasks |
+| [0027](0027-solid-is-checked-with-evidence.md) | SOLID is checked in every paradigm; a violation needs a change scenario |
 
 | Out of scope | Reopen when |
 |---|---|

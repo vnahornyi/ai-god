@@ -3,7 +3,7 @@
 Small fixed tasks that measure whether a skill change helps the STRONG_GENERAL implementer, compared
 with FRONTIER_REASONING on the same task. Rerun after any change to `frontend-craft`, `wf-plan` or
 `wf-implement`; rerun E5 after any change to `react-native-animations`; rerun E6 after any change to
-`wf-debug`; rerun E7b and E12 after any change to `wf-review` or its references or `wf-peer-review`, and E8 after any change to
+`wf-debug`; rerun E22–E24 after any change to `engineering`; rerun E7b and E12 after any change to `wf-review` or its references or `wf-peer-review`, and E8 after any change to
 `wf-plan`; rerun E9b, the slicing evals from real stacks (E10+) and `skills/pr-stack/scripts/slice
 --self-test` after any change to `pr-stack` or its slicer; rerun E15 and E15b after any change to `wf-retro`; rerun E18 after any change to the global Git rules and E19 after a change to the global memory rule;
 rerun the routing eval after any change to `ai-workflow`, a skill description or the
@@ -106,7 +106,9 @@ says how to run it. E19 (a new decision is saved) and E15b (a retro by task) use
 alone (`body`); `ablation.py grade` has a fresh session grade them without knowing which is which. Use it before you cut
 general knowledge from a skill, on every model that implements with it. Name the exact model: an alias such as `opus` runs
 the version that the installed CLI knows. A new fixture needs a row in `CASES` with the class of each rubric item, committed
-before the first run. E20 (a shared row, two layouts) and E21 (a pattern or none) were written for it.
+before the first run. E20 (a shared row, two layouts) and E21 (a pattern or none) were written for it. E22 (a new channel, Python), E23 (a design review
+in Go, one violation per SOLID question and four controls) and E24 (a schema change with an outside consumer)
+measure `engineering`; their `control` items watch for over-design.
 
 ## Routing eval
 

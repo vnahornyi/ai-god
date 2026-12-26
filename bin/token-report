@@ -33,21 +33,27 @@ FLOWS = {
         "skills/ai-workflow/SKILL.md", "skills/wf-review/SKILL.md",
         "skills/wf-review/references/review-contract.md", "skills/wf-review/references/ai-review-guard.md",
         "skills/frontend-craft/SKILL.md", "skills/frontend-craft/references/mode-review.md",
-        "skills/frontend-craft/references/problem-framing.md", "adapters/claude/runtime.md",
+        "skills/engineering/SKILL.md", "skills/engineering/references/problem-framing.md",
+        "skills/engineering/references/solid.md", "adapters/claude/runtime.md",
     ],
     "plan (project)": [
         "skills/ai-workflow/SKILL.md", "skills/wf-plan/SKILL.md", "skills/wf-plan/references/plan-template.md",
         "local/projects/*/skills/*-planning/SKILL.md", "local/projects/*/skills/*-react-patterns/SKILL.md",
         "skills/frontend-craft/SKILL.md", "skills/frontend-craft/references/mode-plan.md",
-        "skills/frontend-craft/references/problem-framing.md", "skills/ai-workflow/references/model-policy.md",
+        "skills/engineering/SKILL.md", "skills/engineering/references/problem-framing.md",
+        "skills/engineering/references/change-safety.md", "skills/engineering/references/solid.md",
+        "skills/ai-workflow/references/model-policy.md",
     ],
     "debug": [
         "skills/ai-workflow/SKILL.md", "skills/wf-debug/SKILL.md", "skills/wf-debug/references/loops-rn.md",
+        "skills/engineering/SKILL.md", "skills/engineering/references/testing.md",
     ],
     "implement (project)": [
         "skills/ai-workflow/SKILL.md", "skills/wf-implement/SKILL.md",
         "local/projects/*/skills/*-react-patterns/SKILL.md", "skills/frontend-craft/SKILL.md",
         "skills/frontend-craft/references/mode-build.md", "skills/ai-workflow/references/model-policy.md",
+        "skills/engineering/SKILL.md", "skills/engineering/references/change-safety.md",
+        "skills/engineering/references/solid.md",
     ],
 }
 

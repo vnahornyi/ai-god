@@ -16,7 +16,7 @@ works without it; `bin/check-public` keeps the overlay's material out of public 
    global/AGENTS.md (invariants: git, facts, memory, overrides)
    skills/ai-workflow   (router: stage → skill, domain triggers, capability classes, plan lifecycle)
    skills/wf-*          (stages: plan, implement, debug, review, peer-review, retro, jira-task)
-   skills/*             (domain knowledge: frontend-craft, figma-inspect, design-patterns, …)
+   skills/*             (engineering: every language; domain: frontend-craft, figma-inspect, …)
    local/ (private overlay, git-ignored): memory/<project>, projects/<project> (rules.md + project
           skills, linked only into that project), company/, claude/settings.json, public-denylist.txt
                                    │

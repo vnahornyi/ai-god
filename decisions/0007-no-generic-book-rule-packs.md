@@ -13,3 +13,5 @@ packs (the "primary bias" line, the mini format) are adopted as writing practice
 
 **Source.** mattpocock/agent-rules-books `docs/CRITICISM.md` §1, §4; root `AGENTS.md` → Changing a
 skill; `docs/writing-for-agents.md` → Changing a skill.
+
+**Exception.** SOLID, by the developer's decision: 0027.
