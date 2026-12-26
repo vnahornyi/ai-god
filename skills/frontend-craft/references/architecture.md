@@ -26,14 +26,8 @@ The ladder, innermost first: **the screen or component that reported the bug →
 
 So, in order of preference: config and constants, then wiring at the call site, then a targeted conditional in the feature, then a new prop on the shared thing, then a change to the shared thing's behaviour, then a contract change. **Keep existing contracts unless the task asks to change them** — an API shape, a provider's public methods, a component's props are promises to callers you are not reviewing.
 
-When several solutions are genuinely valid, the tie-breakers are: **fewest files touched, least contract change, lowest operational risk, easiest to revert.** Not fewest lines — a slightly longer local fix beats a clever one-line change to something shared.
-
-Two corollaries, both about restraint:
-
-- **Do not fix adjacent problems.** If it doesn't block the requested change, it is not in this change. Note it in the report so the user can decide; a bugfix diff that also refactors two neighbours is a diff nobody can review, and it makes the revert dangerous.
-- **Do not add abstractions, fallback paths, or cross-layer behaviour the task didn't require.** A defensive `?? []` "just in case", a retry nobody asked for, a new adapter for one caller — each is speculative, untested, and permanent. See `data-flow.md` → Fallbacks are domain policy for why the defensive fallback is the worst of the three.
-
-This is the counterweight to everything else in this file. The rest of it tells you what good structure looks like; this section says the task in front of you is usually not the moment to install it.
+The tie-breakers, the limits on abstractions and fallbacks, and what to do with a problem beside the task are in
+`engineering` → The primary bias.
 
 ## When NOT to abstract
 
@@ -100,7 +94,7 @@ Reviewing this: the tell is a provider exposing `<thing>` next to `<thing>ForUni
 
 **Form state** belongs to the form, not to global state, until submit.
 
-Ownership across representations, selectors, fallback semantics, and save races live in `data-flow.md`. Read it whenever the change touches a store, a cache, a provider, or a payload.
+Ownership across representations, selectors, fallback semantics, and save races live in `engineering` → `references/data-and-contracts.md` and, for React, `data-flow.md`. Read them whenever the change touches a store, a cache, a provider, or a payload.
 
 ## Narrow interfaces
 
@@ -109,7 +103,7 @@ Every caller should depend on what it uses and nothing more. The smells, all of 
 - **Prop bags.** A component taking a whole entity to render two of its fields now re-renders on every field, and cannot be reused where only those two exist. Pass the two.
 - **Kitchen-sink context.** A provider exposing fifteen values makes every consumer a subscriber to all fifteen. Split by concern, or expose selectors that let a consumer subscribe narrowly.
 - **Generic `options` objects** whose properties are only meaningful in some combinations. That's a discriminated union pretending to be a config.
-- **Full-entity saves** where a command with the changed fields would do — see `data-flow.md` → Save races.
+- **Full-entity saves** where a command with the changed fields would do — see `engineering` → `references/data-and-contracts.md` → Freshness and concurrent writes.
 
 The fix is usually a narrower type at the boundary, not a new layer: a view model, a command shape, or a focused hook. When you widen a shared interface to serve one caller, that's the signal to fork it instead (see `When NOT to abstract`).
 

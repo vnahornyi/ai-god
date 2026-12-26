@@ -74,7 +74,7 @@ For each consumer, state in one line whether it is affected. If more than ~5 con
 - Apply principles by smell and threshold, never by name. `references/architecture.md`.
 - Reaching for a GoF pattern, or a diff/plan names one (factory, adapter, facade, strategy, observer, decorator, proxy, command, state machine…)? Load the `design-patterns` skill — pick by symptom, use the TS/React form, and apply its "When not to" before adding the layer.
 - Performance decisions come with a number, not a vibe. `references/performance.md`.
-- Tests: `engineering` → `references/testing.md`.
+- Tests: `engineering` → `references/testing.md`, then `references/testing.md` (Jest + Testing Library).
 
 ### Gate 2 — pre-flight before saying "done"
 

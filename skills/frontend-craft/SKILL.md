@@ -112,12 +112,14 @@ Load these when the work touches them — don't read all of them by reflex.
 | File | Read when |
 |---|---|
 | `engineering` skill | What "solved" means, consumers, data and contracts, tests: the pages that hold in every language |
-| `references/data-flow.md` | Stores, providers, caches, payloads, derived state, selectors, fallbacks, save races |
+| `references/data-flow.md` | Stores, providers, caches: selectors and freshness in React |
 | `references/composition.md` | **Read for any non-trivial component.** Compound components, functional style, selectors, file/naming conventions |
 | `references/architecture.md` | Structuring components/hooks/state, deciding whether to abstract, any SOLID/DRY/pattern question |
 | `design-patterns` skill | All 22 GoF patterns as TS/JS/React shapes: symptom → pattern table, look-alikes, when not to |
 | `figma-inspect` skill | Any UI built from a design: the layer inventory and coverage table for the skeleton; exact values only when visual work is assigned |
 | `references/performance.md` | Lists, animations, re-render complaints, slow startup, bundle size, memoization decisions |
+| `references/regression.md` | Planning, and before Gate 2: what a search does not find in a UI, and the QA cases it adds |
+| `references/testing.md` | Writing or reviewing tests with Jest and Testing Library |
 | `references/states-and-platform.md` | Any UI work: loading/empty/error/offline, lifecycle/identity-reset, a11y, iOS vs Android, RTL, i18n |
 | `references/worst-case-data.md` | A component that renders data — names, counts, prices, dates, images, lists: map every rendered value to its limit, feed plausible worst cases, report what breaks |
 | `react-native-animations` skill | Motion, gestures or haptics in scope — building them, or reviewing a diff that adds or changes them |

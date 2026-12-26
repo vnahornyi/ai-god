@@ -1,79 +1,109 @@
-# Contracts and backend surface
+# Data, state and contracts
 
-Read this when the task touches an API, a schema, storage, a migration, a worker, an integration, or a cache — i.e. whenever the plan cannot be executed purely inside the UI layer.
+Read this when the change touches state, derived values, a cache, an API, a schema, storage, a migration, a worker,
+an integration or a payload.
 
-The rule that orders everything below: **settle the contract before the implementation.** A plan that describes screens in detail and leaves "the API will return the reviews" as a sentence has deferred the only part that can invalidate the whole estimate. Contract first, UI second — in the plan and in the review.
+**Settle the contract before the implementation.** A plan that details the code and leaves "the other side will
+return it" as one sentence has deferred the part that can void the estimate.
 
-## Reconstruct the intended protocol
+## Contents
+- [Who owns the fact](#who-owns-the-fact)
+- [Missing is not a value](#missing-is-not-a-value)
+- [Request and response](#request-and-response)
+- [Freshness and concurrent writes](#freshness-and-concurrent-writes)
+- [Storage and migrations](#storage-and-migrations)
+- [Workers, jobs, integrations](#workers-jobs-integrations)
+- [Caches, indexes, generated files](#caches-indexes-generated-files)
+- [What a plan carries](#what-a-plan-carries)
 
-Before proposing any change, write down who is who:
+## Who owns the fact
 
-- the **producer** and the **consumers** (name every platform: web, mobile, admin);
-- the **authoritative owner** of each fact in the payload;
-- where **validation** happens, where **persistence** happens;
-- the **source of truth for the contract itself** — `openapi.yaml`, a generated client, hand-written types, or docs — and which of those are generated from which;
-- what is **current**, what is **intended**, what is a **migration state**, and what is explicitly **not supported**.
+Write down the producer, every consumer, where the value is validated, where it is stored, and what the source of
+truth of the contract is (a schema file, a generated client, hand-written types, a document). What is current, what
+is intended, what is a migration state, what is not supported. A question the repository and the documents cannot
+answer is a dependency on someone else, and goes into the risks.
 
-If any of these can't be answered from the repo or the docs, that is a dependency on someone else's team. Say so in the plan's risks section — it is the most common reason a frontend estimate doubles.
+- **One owner per fact.** It publishes; consumers ask for a change and do not write into it. Two places that can
+  write one fact will disagree, and the report will say "sometimes it shows the old value". Tells: two writable
+  copies; two jobs that sync each other; a module writing into another's storage.
+- **A value whose meaning the owner defines is not recomputed by a consumer**: prices, taxes, eligibility,
+  permissions. Formatting and order are the consumer's own.
+- **Every representation of a fact needs a reason**: a boundary it crosses, a lifecycle, a consumer that needs that
+  form. A shape that only renames fields is one more place to forget.
+- **Derive, do not carry.** A cheap, deterministic value is computed where it is used. Storing it needs a reason:
+  a snapshot with audit meaning, a contract someone else owns, or a measured cost.
 
-## Request and response shape
+## Missing is not a value
 
-Check, and state the answer in the plan:
+Never turn "missing" into a legitimate value in silence. A default of zero, an empty string or an empty list states
+that absent and zero mean the same.
 
-- status codes and error shapes, including the ones the UI must distinguish;
-- required vs optional vs nullable, per **lifecycle state** — draft, unpublished, imported, legacy and published records do not share a shape. Do not tighten a shared type to the published-only case;
-- enum changes: an added value ships to old clients that don't know it. Every client-side `switch` over that enum needs a defined default;
-- pagination, sorting, filtering, and whether the client or the server owns each;
-- permissions, auth, tenant/role scoping;
-- backwards compatibility: is there a deployed client that will keep sending the old shape?
+| Erased difference | What it says |
+|---|---|
+| no rating yet, rated zero | a new item is bad |
+| price unknown, free | a paid item is free |
+| not loaded, empty | nothing was found, while loading |
+| the request failed, no results | an empty result instead of a retry |
 
-**Overfetching is a design finding.** Fields the consumer doesn't need — internal notes, permissions, operational flags, other users' data, payment or personal fields — end up in the bundle, in devtools, in a crash report, in a log. Ask what each new field is for.
+Keep the absence, return a result that tells the cases apart, or fail, and let the consumer choose what to show.
+Check the consumers that aggregate, sort and report too: a silent zero ruins an average.
 
-**`''` vs `null` on the way out.** A cleared input yields `''`; servers usually validate one and not the other. Decide the normalisation point once, and verify the server accepts what the client sends.
+## Request and response
+
+- Status codes and error shapes, with the ones a consumer must tell apart.
+- Required, optional and nullable **per lifecycle state**: a draft, an imported and an old record do not have the
+  shape of a published one. Do not tighten a shared type to the case in front of you.
+- A new enum value reaches consumers that do not know it: every switch over it needs a defined default.
+- Who owns pagination, sorting and filtering.
+- Permissions and tenant scope.
+- Is there a deployed client that keeps sending the old shape?
+- An empty string and a null are often validated differently: normalise at one place and confirm the other side
+  accepts what you send.
+- **Every field a response gains has a consumer.** Internal notes, permissions, other users' data and personal
+  fields end up in logs, crash reports and client tools.
+
+## Freshness and concurrent writes
+
+- "There is data for X" and "data for X was fetched for this use" are two facts. A claim about availability, price,
+  permission or "no results" rests on the second.
+- A freshness mark is keyed by the requested identity, not by "a request is running", and is settled by failure too.
+  A matching identity proves the data is about the right entity, not that it is current.
+- In a group of requests, each settles its own mark: a failed sibling must not settle it.
+- **A save of the whole entity writes back everything read earlier.** Send the changed fields, or lock and reload.
+- Anything that holds an entity holds its key, and the reader compares it with the one it asks for.
 
 ## Storage and migrations
 
-- ownership, nullability, uniqueness, foreign keys, indexes the new query actually needs;
-- does this need a **backfill**, and what does the app show for rows that haven't been backfilled yet;
-- is the change **destructive** — dropped column, tightened constraint, changed enum — and what is the rollback;
-- transaction boundaries, and what a partial failure leaves behind;
-- retention and lifecycle for anything personal.
+- Ownership, nullability, uniqueness, foreign keys, the indexes the new query needs.
+- Is there a **backfill**, and what do readers see for rows not yet filled?
+- Is the change destructive (a dropped column, a tighter constraint, a changed enum), and how do you go back?
+- Old and new code run at the same time during a release: add, write both, move the readers, then remove.
+- Transaction boundaries, and what a partial failure leaves.
+- Retention of anything personal.
 
-Only propose a different table or storage shape when the change creates a concrete integrity, performance, privacy or maintainability problem. "Would be cleaner" is not a plan item.
-
-## Generated and documented contracts
-
-Generated types, OpenAPI, fixtures and mocks are **claims to verify, not proof**. They are as stale as the last generation run. Confirm against runtime behaviour, and name in the plan:
-
-- the exact generation command and when in the sequence it runs;
-- which generated files must not be hand-edited;
-- whether the docs (Outline/Confluence) also have to be updated, and by whom.
+A different table or storage shape is proposed only for a concrete problem of integrity, speed, privacy or upkeep.
 
 ## Workers, jobs, integrations
 
-When the task adds or touches one:
+- Registration, scheduling, routing: a timer, a one-off job and a consumer have different rules.
+- Retry and acknowledgement, **idempotency**: what happens when one message arrives twice.
+- Where a silent failure shows, and whether anybody sees it.
+- Outbound: timeouts, rate limits, idempotency keys, verification of callbacks, what a partial failure means to the
+  user.
+- No secrets, tokens, payment or personal data in logs, with enough context left to debug.
+- A synchronous external call on a path a user waits on is a product decision.
 
-- registration, scheduling, queue/routing — is it a timer, a one-off job, or a consumer? The rules differ;
-- retry, ack/nack, **idempotency and dedupe** — what happens when the same message arrives twice;
-- failure visibility: where does a silent failure show up, and does anyone see it;
-- for outbound integrations: timeouts, rate limits, idempotency keys, callback verification, and what a partial failure means for the user;
-- **no secrets, tokens, payment or personal data in the logs**, while keeping enough context to debug;
-- latency: a synchronous external call in a user-facing path is a product decision, not an implementation detail.
+## Caches, indexes, generated files
 
-## Cache, search, feeds
+- What invalidates it, what is seen until then, and whether the key holds everything that varies (language, role,
+  tenant, flag).
+- Fan-out and queries in a loop.
+- Generated types, schema documents, fixtures and mocks are claims, as old as their last generation. Confirm against
+  the running behaviour; name the command that regenerates, the files not edited by hand, and who updates the
+  documents.
 
-- invalidation: what triggers it, and what the user sees in the window before it lands;
-- cache keys — do they include everything that varies (locale, role, tenant, feature flag)?
-- fan-out and batching cost, and query-in-a-loop patterns;
-- reconciliation between the cache/index and the authoritative store.
+## What a plan carries
 
-## What the plan must carry
-
-For a task with a backend surface, the plan's contract section is not done until it names:
-
-1. the endpoint(s), method, request and response shape, with lifecycle-specific nullability;
-2. the error cases the UI distinguishes, and what each renders;
-3. the migration/backfill, if any, and its rollback;
-4. the generation commands and the order they run in;
-5. the dependency on another team, with the concrete thing being waited on;
-6. what regresses on **every** consuming platform, not just the one in scope.
+The operation with its request and response and the nullability by lifecycle; the errors a consumer tells apart and
+what each does; the migration or backfill with the way back; the generation commands in order; the dependency on
+another team with the concrete thing awaited; what can regress on **every** consumer, not only the one in scope.

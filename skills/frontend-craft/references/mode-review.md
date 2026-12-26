@@ -22,11 +22,11 @@ For each finding: `file:line`, what breaks, the concrete input or state that bre
 
 Explicitly check the same pre-flight categories as Gate 2 (`mode-build.md`); they're what reviews miss too.
 
-**Test files and shared mocks are part of the diff, not its appendix.** Run the two checks in `review-contract.md` → Classify before you load on every review: test hygiene against `engineering` → `references/testing.md` (restores in `afterEach`, no state leaking through a shared `__mocks__`), and a test that pins each bug the change claims to fix.
+**Test files and shared mocks are part of the diff, not its appendix.** Run the two checks in `review-contract.md` → Classify before you load on every review: test hygiene against `engineering` → `references/testing.md` and `references/testing.md` (restores in `afterEach`, no state leaking through a shared `__mocks__`), and a test that pins each bug the change claims to fix.
 
 **A diff that adds a route or a screen has two findings that hide in plain sight**, because neither shows up in the rendered result the author tested: the missing gate (a deep-linkable route that never checks the feature setting its sibling platform checks) and the shared-store key race (two screens served by one singleton store keyed by a single id). Look for both by name before commenting on anything else in the file.
 
-**A diff that touches a store, a provider, a cache or a payload** gets `references/data-flow.md`: two writers for one fact, a derived value materialised into a second home, a `?? 0` that erases "missing", a full-entity save that can lose an update.
+**A diff that touches a store, a provider, a cache or a payload** gets `engineering` → `references/data-and-contracts.md` and `references/data-flow.md`: two writers for one fact, a derived value materialised into a second home, a `?? 0` that erases "missing", a full-entity save that can lose an update.
 
 **A diff that adds or changes motion, gestures or haptics** in React Native gets the `react-native-animations` skill → `references/motion-review.md`. It separates runtime defects from feel opinions; a value that only differs from that skill's defaults is not a finding when the design or the developer set it.
 
