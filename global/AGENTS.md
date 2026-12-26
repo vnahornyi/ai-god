@@ -138,6 +138,10 @@ permission layer, the mechanical parts (push, `git add .`/`-A`, amend, `--no-ver
    - **ai-god** is changed in your own worktree, on a branch cut from `main`; the checkout stays on `main`.
      A yes to the branch covers, in the same turn and in this order, `git -C ~/Developer/ai-god merge
      --ff-only <branch>`, `~/Developer/ai-god/bin/push-ai-god` and `~/Developer/ai-god/install.sh`.
+     First run `git -C ~/Developer/ai-god branch --show-current`. When it does not print `main`, somebody works
+     there and `merge` would move their branch: run `git -C ~/Developer/ai-god fetch . <branch>:main` in its
+     place, do not run `install.sh`, and say in the report that it is still to do on `main`. When git refuses,
+     report it and stop.
    - **The overlay** keeps the staging stop of rule 2; a yes to the staged set covers `git commit` and the
      same push script. A memory record needs no yes when it is a fact about one project that a command has
      just proved, or the developer's own decision: commit it alone, name it in the report, and let the next
