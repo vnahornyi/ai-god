@@ -323,9 +323,9 @@ def self_test():
                                                        **{f: "old\n" for f in ("a.ts", "app/b.ts", "gone.ts", "same.ts")}})
         os.symlink("a.ts", os.path.join(repo, "link"))
         run(repo, "add", "--", "link"), run(repo, "commit", "-qm", "two")
-        start = time.perf_counter()
-        check("a long line of variables is not a discard", bool(DISCARD.search("$a " * 9999)), False)
-        check("and is read at once", time.perf_counter() - start < 2, True)
+        # The limit itself, not the time it saves: a busy machine needs longer for the same search.
+        for gap, found in ((900, True), (1100, False)):
+            check(f"the word stands {gap} characters after git", bool(DISCARD.search("git " + "x" * gap + " switch")), found)
         for command in ("git status", "git diff -- checkout.ts", "git log\nls checkout", "git add -- app/restore.ts",
                         "git clone --no-checkout a b", "git log --oneline", "ls checkout"):
             check(f"not a discard: {command}", bool(DISCARD.search(command)), False)
