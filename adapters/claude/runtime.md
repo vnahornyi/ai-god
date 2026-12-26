@@ -195,9 +195,10 @@ When `command -v claude` finds the CLI, the terminal form is
   a fallback model automatically.
 - One hook of our own: `bin/guard`, on `PreToolUse` and `ConfigChange` (its head says what it does). When it
   reports kept files, tell the developer only if one has to be brought back; when it reports settings that
-  lack a base rule or hook, always. It reads the command text: a git call inside a script file, `rm` and
-  untracked files are not covered. Claude Code refuses every tool call whose hook exits with 2, and Python
-  does so for a missing file, so the configured command tests for the file first.
+  lack a base rule or hook, always. It sees Bash, Edit and Write and reads the text of the command: the app's
+  terminal tool, a git call inside a script file, `rm` and untracked files are not covered. Claude Code
+  refuses every tool call whose hook exits with 2, and Python does so for a missing file, so the configured
+  command tests for the file first.
 - Rely on the conversation summary for continuity; no handoff file.
 
 ## Skills and instructions

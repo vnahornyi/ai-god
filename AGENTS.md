@@ -22,8 +22,8 @@ A meaning written in two homes is a bug: keep the one the table names and point 
 
 - `tests/all.sh` passes: the syntax, `bin/lint-skills`, `bin/check-public`, every self-test and every
   scenario. The pre-commit hook runs the two gates; a failure is fixed, never bypassed.
-- `main` has moved since you cut the branch → merge it into the branch, run `tests/all.sh` again, and say
-  what a conflict changed.
+- `main` has moved since you cut the branch → merge it into the branch and run `tests/all.sh` again. After the
+  developer's yes this needs a new one only when you had to resolve a conflict.
 - A change that a user of this repo notices has its entry in `CHANGELOG.md` → Unreleased.
 - A change that adds or removes instruction text reports `bin/token-report` before and after.
 - After the merge `install.sh --check` passes.

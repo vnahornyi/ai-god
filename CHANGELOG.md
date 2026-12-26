@@ -26,8 +26,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ### An installer that says what is wrong
 
-- What: `install.sh` refuses to start without Python 3.9, from an archive or from a linked worktree, and cleans
-  up after the checkout was moved.
+- What: `install.sh` refuses to start without Python 3.9 or later, from an archive or from a linked worktree,
+  and cleans up after the checkout was moved.
 - For: everybody.
 - To do: if you use an archive, clone the repository instead.
 

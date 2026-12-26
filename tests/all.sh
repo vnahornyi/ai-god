@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Every check of this repo at the same time: the syntax, the gates, each script's own self-test and the
-# scenarios in tests/. Run it before staging; CI runs it on Linux and macOS. Exits 1 when any failed.
+# scenarios in tests/. Run it before you hand a change over; CI runs it on Linux and macOS. Exits 1 when any failed.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 OUT="$(mktemp -d)"
