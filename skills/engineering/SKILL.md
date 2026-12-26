@@ -29,7 +29,8 @@ specialised skill, then this one. A rule here is the default where the project i
 ## Before the first change
 
 Read the nearest code that does the same kind of thing, find who uses what you are about to change, and find the
-command that proves it works. What the repository states is read there, not remembered.
+command that proves it works. What the repository states is read there, not remembered; the first time in a project,
+answer the questions of `references/project-knowledge.md` that the task touches.
 
 ## Pages
 

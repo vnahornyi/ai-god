@@ -82,3 +82,4 @@ A question is never sent as a guess. For each one:
 - When most entries trace to one cause ("the flow from the widget event to the decision is not
   visible"), open with that sentence. It is the point the author needs.
 - No entry for taste: when the trigger in the table is not met, the question is not asked.
+- A point with a change scenario (`engineering` → `references/solid.md`) is a finding, not a reader question.

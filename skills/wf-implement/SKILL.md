@@ -22,7 +22,7 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
    code does and the correction, get agreement, fix the same plan in place.
 2. `git status -sb` and the branch. Never work on `main`/`master`; leave unrelated changes alone and
    unstaged; no routine stash.
-3. Load once: `AGENTS.md`/`CLAUDE.md` of the touched paths, the project's rules and skills, its
+3. Load once: `engineering` (the pages its table names for this stage), `AGENTS.md`/`CLAUDE.md` of the touched paths, the project's rules and skills, its
    `review-lessons` and `decisions` memory, `frontend-craft` (Build mode) for React/RN. Precedence: project rules and skills → `frontend-craft`
    → the plan. The plan says *what*; it has no authority over *how*.
 
@@ -67,19 +67,22 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
    ⚠️ UNVERIFIED fact by something that ran, the failure path included. A caller that is now wrong in
    a file the plan does not list is a stop condition: propose the fix, do not edit that file. It, or an
    item not shown, opens the report as "Not done:".
-4. Read the diff once more as a colleague who does not know the task: `wf-review` →
+4. Check the diff by `engineering` → `references/solid.md`: every new or reshaped unit, against its change scenarios.
+   Fix what a change scenario from the task or plan shows, within the planned files; name the rest.
+5. Read the diff once more as a colleague who does not know the task: `wf-review` →
    `references/reader-questions.md`. Change the code until every triggered question has its answer in
    the diff. A question that only the developer can answer goes into the report.
-5. Stage or commit the exact task files (never the plan) and show the whole diff, as Git rule 2 says for
+6. Stage or commit the exact task files (never the plan) and show the whole diff, as Git rule 2 says for
    where you work. Explain behaviour, affected consumers, verification and remaining human QA, and give the
    rule trace `BR-id → file:line → what ran` for every row the plan lists, and the behaviour changes
-   (symbol, input, before → after, asked for by, callers). Open the report with
+   (symbol, input, before → after, asked for by, callers), and the
+   design line: each violation kept and why, or that none was found. Open the report with
    `Implemented by: <model · effort>` as the runtime reports them, for `wf-retro`. Stop.
-6. **Points worth an author's PR comment** — key decisions and places likely to raise questions (the
+7. **Points worth an author's PR comment** — key decisions and places likely to raise questions (the
    team PR guide in the local overlay, `company/pr-guide.md`, may say more and wins). List them in
    the report, each anchored `file:line`: the choice a reviewer would question (module-level state, a
    guard that lives elsewhere, a platform difference, a deliberately skipped case) and the fact that
    settles it. Explain; do not draft comment text. The developer writes and posts any comment
    (global instructions → Publishing).
-7. After the developer approves the change: leave the plan in place (`ai-workflow` §4), then hand off to `wf-review` in a
+8. After the developer approves the change: leave the plan in place (`ai-workflow` §4), then hand off to `wf-review` in a
    cold context. Accepted findings are fixed directly, without a fixes plan.

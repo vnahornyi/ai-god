@@ -195,6 +195,22 @@ def check(text):
             err(n, f"step {s['num']}: slice '{slice_value}' is not in the §4a table")
 
     br_line = span["3"][0] + 1 if "3" in span else 1
+    design = []
+    inside = False
+    for n, line in body("3"):
+        if line.startswith("### "):
+            inside = line.startswith("### Design check")
+            if inside:
+                design.append((n, line))
+        elif inside:
+            design.append((n, line))
+    if not design:
+        err(br_line, "§3 is missing '### Design check'")
+    elif not any("no unit changes shape" in line.lower() for _, line in design[1:]):
+        given = {m.group(1) for _, line in design if (m := re.match(r"^\|\s*([SOLID])\s*\|[^|]*[^|\s][^|]*\|", line))}
+        for principle in "SOLID":
+            if principle not in given:
+                err(design[0][0], f"Design check has no answer for {principle}; or write 'no unit changes shape'")
     defined = set()
     for _, line in body("3"):
         m = re.match(r"^\|\s*(BR-\d+)\s*\|", line)
@@ -272,6 +288,16 @@ Locales: en, uk · Roles: any · Admin screens: no
 ### New concepts
 
 `None`.
+
+### Design check
+
+| Principle | Answer per new or reshaped unit | Evidence, or why it is not a violation |
+|---|---|---|
+| S | `SaleLabel` changes when the label changes | one request |
+| O | one more label is one more file | nothing to edit twice |
+| L | no second implementation | not applicable |
+| I | takes the price alone | nothing unused |
+| D | no rule reads the network | direct call |
 
 ## 4a. Slice map
 
@@ -351,6 +377,9 @@ def mutate(old, new):
 
 
 CASES = [
+    ("no design check", "### Design check", "### Design", "missing '### Design check'"),
+    ("design check with four answers", "| D | no rule reads the network | direct call |\n", "", "no answer for D"),
+    ("design check with an empty answer", "| O | one more label is one more file |", "| O | |", "no answer for O"),
     ("missing section", "## 9. Regression checklist", "## 9b. Regression checklist", "section 9 is missing"),
     ("hour figure in section 10", "**Per step, in plain words:**", "**Per step, in plain words:** 3 hours of work.", "hour figure"),
     ("placeholder", "Generated: 2026-12-21", "Generated: <YYYY-MM-DD>", "unfilled placeholder <YYYY-MM-DD>"),
@@ -386,7 +415,9 @@ def self_test():
         if not any(expect in msg for _, msg in found):
             failures.append(f"{name}: expected '{expect}', got {found}")
     # Wording the planner may use that the check must accept.
+    start, end = GOOD.index("| Principle |"), GOOD.index("## 4a. Slice map")
     must_pass = [
+        ("no unit changes shape", GOOD[:start] + "No unit changes shape.\n\n" + GOOD[end:]),
         ("platforms synonym", mutate(" · check on `iOS, Android`", " · platforms to check `iOS, Android`")),
         ("parenthetical label", mutate("**Logic:** render the label", "**Logic (exact fragment):** render the label")),
         ("pointer to UNVERIFIED list", mutate("— formats the price.", "— formats the price; see the UNVERIFIED list below.")),

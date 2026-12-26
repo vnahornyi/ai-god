@@ -55,7 +55,10 @@ runs the Steps.
    on the same scope, at medium effort, high for high-risk changes, in its report-only form: nothing
    is posted to the PR and nothing is changed. Treat its output as candidate findings. When the
    runtime has no such command, do the bug hunt yourself per the contract.
-4. **Add what the review engine does not know:**
+4. **Design pass** — the main reviewer only, as a pass of its own: the five questions of `engineering` →
+   `references/solid.md` over the changed units. A violation with a change scenario is a finding of kind
+   `architecture`; nothing is written about a principle that holds.
+5. **Add what the review engine does not know:**
    - acceptance criteria and documented business rules — each one implemented, or a finding (the
      Spec reviewer owns this when the Spec axis runs);
    - existing functions whose outcome changed for some input, read from the diff and not from the
@@ -66,13 +69,13 @@ runs the Steps.
    - "after this merges, who still has the problem?" (`engineering` → `references/problem-framing.md`);
    - for React/RN, the review checks in `frontend-craft` (Review mode);
    - for a change with a Slice map or a stack of PRs, the per-slice checks in `pr-stack` → `references/review.md`.
-5. **Reader questions** — run `references/reader-questions.md` over the whole diff, as a pass of its
+6. **Reader questions** — run `references/reader-questions.md` over the whole diff, as a pass of its
    own after the bug hunt. The main reviewer owns it; the Spec reviewer skips it.
-6. **Second pass** — kill every candidate the contract says to kill; merge duplicates between
-   the review engine and step 4. Then run every survivor through `references/ai-review-guard.md`;
+7. **Second pass** — kill every candidate the contract says to kill; merge duplicates between
+   the review engine and steps 4 and 5. Then run every survivor through `references/ai-review-guard.md`;
    a finding the guard cuts is not reported. This step is mandatory — the developer acts on this
    report, so a guessed premise here becomes a wrong instruction on their PR.
-7. **Report** one numbered list, P0 → P3, each with `file:line`, failure scenario, source of the expectation,
+8. **Report** one numbered list, P0 → P3, each with `file:line`, failure scenario, source of the expectation,
    the narrow fix, and `severity`/`kind` for fix routing; then the Reader questions, numbered too. End with exactly one outcome — findings /
    no findings / blocked — plus what was not verified.
 
@@ -86,7 +89,7 @@ three kinds, each quoting the spec line it rests on:
 - **implemented wrong** — code that does something other than what the line says.
 
 A line too vague to judge is reported as a spec gap, not guessed. Run every finding through
-`references/ai-review-guard.md` (Step 6) and report it as in Step 7, under a separate **Spec**
+`references/ai-review-guard.md` (Step 7) and report it as in Step 8, under a separate **Spec**
 heading. The orchestrating session relays both reports unchanged; where they name the same line it
 keeps one and says so.
 

@@ -47,7 +47,8 @@ Figma, a cross-tree audit) runs before this answer. Record it in §1 of the plan
    client? If not, the task carries backend coordination — a dependency and a risk. When the task
    touches an API, schema, storage, migration, worker, integration or cache, read
    `engineering` → `references/data-and-contracts.md` and answer its list before writing §4.
-4. **Conventions.** Read the nearest `AGENTS.md` / `CLAUDE.md` of every directory to be touched, the
+4. **Conventions.** Answer the questions of `engineering` → `references/project-knowledge.md` that the task
+   touches. Read the nearest `AGENTS.md` / `CLAUDE.md` of every directory to be touched, the
    project's rules (`AGENTS.md` → Project layer), its skills and its `review-lessons` and `decisions` memory. Cite the rules the plan depends on.
 5. **Shapes to copy.** For every kind of file the plan adds (screen, hook, provider method, test),
    find two existing implementations of the same kind and record the best one as `path:lines`. The
@@ -106,6 +107,9 @@ Business decisions are made here, not by the implementer. Every business branch 
 Business rules with its source; a row without a source is ⚠️ UNVERIFIED. For each input, enumerate
 the states it can take (missing / empty / zero / error / stale) and give each a row or "not
 reachable because …".
+
+Fill §3 Design check: SOLID on each new or reshaped unit, by `engineering` → `references/solid.md`, before the steps
+are written; an answer that shows a violation changes the design or says why it stays.
 
 Every new concept — a type, flag, phase, status, parameter on a shared function, guard, or term — is a
 row in §3 New concepts. Prefer the word the codebase already uses and the raw data to a new entity;

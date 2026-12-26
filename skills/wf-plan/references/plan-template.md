@@ -116,6 +116,19 @@ Any reachable state not in this table → stop condition.
 |------|-----------------------------------------|-----------------------|---------------------|--------------|----------------------|
 | … | … | … | … | … | … |
 
+### Design check
+
+SOLID on each new or reshaped unit (`engineering` → `references/solid.md`), one row per principle, the units named in
+the answer. When no unit changes shape, the section holds only the sentence "no unit changes shape".
+
+| Principle | Answer per new or reshaped unit | Evidence, or why it is not a violation |
+|---|---|---|
+| S | … | … |
+| O | … | … |
+| L | … | … |
+| I | … | … |
+| D | … | … |
+
 ## 4a. Slice map
 
 `None — one PR` unless the change passes the stack test (`pr-stack` → Hard rules). Otherwise one row

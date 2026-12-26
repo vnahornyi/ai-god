@@ -99,7 +99,7 @@ Every finding carries five things. Missing any one of them means it isn't ready 
 1. **Severity and a title** that names the defect, not the area (`Rating falls back to 0 when the API omits it`, not `Rating handling`).
 2. **`file:line`**, the tightest anchor that is actually inside the reviewed change.
 3. **The observation**, grounded in the code or the rule it breaks — quote the line or name the rule.
-4. **The failure scenario**: the concrete input or state, and what the user sees. *A finding you cannot state a failure scenario for is an opinion — label it as one or drop it.*
+4. **The failure scenario**: the concrete input or state, and what the user sees. *A finding you cannot state a failure scenario for is an opinion — label it as one or drop it.* A design finding (SOLID) may carry a **change scenario** instead: a change named by the task, plan, ticket or history, and the places it has to touch. P2 when the task itself or a named next change hits it, otherwise P3; a defect it already causes takes the severity of what it breaks.
 5. **Where the expectation came from** — the ticket, a doc, `AGENTS.md`, a sibling implementation, or the contract in the code. This is what separates "the spec says otherwise" from "I'd have done it differently", and the user needs to know which one they're reading.
 
 Then: **the narrow fix.** The smallest change that removes the defect — not the refactor you'd prefer.
