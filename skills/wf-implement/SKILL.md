@@ -13,8 +13,7 @@ lifecycle is `ai-workflow` §4. Neither is repeated here.
 Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; then escalate after
 **one** failed attempt — `ai-workflow` → `references/model-policy.md`).
 
-**Load `engineering` first, in the same step as this skill**, and read the pages its stage table lists under Always for
-this stage.
+**Load `engineering` first, in the same step as this skill**: SOLID and change safety are in its body.
 
 ## Phase 0 — Sources and scope
 
@@ -25,7 +24,7 @@ this stage.
    code does and the correction, get agreement, fix the same plan in place.
 2. `git status -sb` and the branch. Never work on `main`/`master`; leave unrelated changes alone and
    unstaged; no routine stash.
-3. Load once: `engineering` (the pages its table names for this stage), `AGENTS.md`/`CLAUDE.md` of the touched paths, the project's rules and skills, its
+3. Load once: `AGENTS.md`/`CLAUDE.md` of the touched paths, the project's rules and skills, its
    `review-lessons` and `decisions` memory, the specialised skills the router matched (their Build page). Precedence: project rules and skills →
    specialised skills → `engineering` → the plan. The plan says *what*; it has no authority over *how*.
 

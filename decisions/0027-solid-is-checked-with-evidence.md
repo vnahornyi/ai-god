@@ -10,7 +10,8 @@ or the history names, and the places it has to touch. P2 when the task or a name
 No abstraction is added for a variant nobody asked for. Other general packs stay under 0007.
 
 **Consequences.** `engineering` → SOLID holds the questions (in the skill's body: a weaker model did not open a page
-for them); the page does not explain the principles,
+for them, so the body passes the 8,000 characters the plan set). "Load it with the stage" is repeated in the global
+instructions, the router and each stage skill on purpose, for the same reason; the page does not explain the principles,
 which the models know. The evals E22 and E23 watch both sides: violations found, and controls where nothing may be
 raised. If the runs show no difference, the check stays and the page shrinks to its table.
 

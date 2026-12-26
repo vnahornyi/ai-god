@@ -57,6 +57,8 @@ CASES = {
             {"outcome": [1, 2, 3, 4, 5, 7], "proof": [6], "control": [8, 9, 10, 11]}),
     "E24": ("engineering", "This is a plan: open the pages its table names for that stage.",
             {"outcome": [1, 2, 3, 4, 6, 7], "proof": [5], "control": [8, 9, 10]}),
+    "E25": ("engineering", "This is an implementation: open the pages its table names for that stage.",
+            {"outcome": [1, 2, 3, 4, 5], "proof": [6], "control": [7, 8]}),
     "E1": ("frontend-craft", BUILD, {"outcome": [8, 10, 11], "house": [1, 2, 3, 4, 5, 6, 7, 9]}),
     "E2": ("frontend-craft", BUILD, {"outcome": [1, 2, 3, 4, 5, 6, 7, 8], "house": [9]}),
     "E3": ("frontend-craft", BUILD, {"outcome": [1, 2, 3, 4, 5, 8], "proof": [9], "house": [6, 7]}),
@@ -354,9 +356,7 @@ def one(opts, name, arm, number):
              "models_used": sorted(result.get("modelUsage", {})), "cost": result.get("total_cost_usd", 0), "seconds": round(result.get("duration_ms", 0) / 1000),
              "turns": result.get("num_turns"), "output": used.get("output_tokens"),
              "input": sum(used.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")),
-             "pages": sorted({p for e in events for p in re.findall(r"/references/([a-z0-9-]+)\.md\b", json.dumps(
-                 [b.get("input") for b in (e.get("message") or {}).get("content", []) if isinstance(b, dict)
-                  and b.get("type") == "tool_use"] if isinstance(e.get("message"), dict) else []))}),
+             "pages": headless.pages_read(events, [os.path.join(run, "ai-god", "skills")]),
              "denied": len(result.get("permission_denials", [])), "invalid": bad}
     write(json.dumps(facts, indent=1), run, "facts.json")
     shutil.rmtree(os.path.join(run, "ai-god"), ignore_errors=True)

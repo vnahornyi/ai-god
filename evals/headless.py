@@ -15,6 +15,7 @@ INVALID and is not graded. Grading is by the fixture's rubric.md.
 """
 import argparse
 import concurrent.futures
+import glob
 import json
 import os
 import shutil
@@ -136,6 +137,27 @@ def one(number, opts, skills, task):
     return number, result.get("total_cost_usd", 0), bad
 
 
+def pages_read(events, roots):
+    """The reference pages whose text reached a session, as `<skill>/references/<file>`. A call says little: a listing
+    names a page it did not show, and `cd … && cat` shows one it did not name. So the first two lines of a page have to
+    stand in the result of one tool."""
+    shown = []
+    for event in events:
+        content = (event.get("message") or {}).get("content") if isinstance(event.get("message"), dict) else None
+        for block in content if isinstance(content, list) else []:
+            if isinstance(block, dict) and block.get("type") == "tool_result":
+                answer = block.get("content")
+                shown.append("\n".join(p.get("text", "") for p in answer) if isinstance(answer, list) else str(answer))
+    found = set()
+    for root in roots:
+        for path in glob.glob(os.path.join(root, "*", "references", "*.md")):
+            with open(path, encoding="utf-8") as f:
+                first = [line.rstrip("\n") for line in f if line.strip()][:2]
+            if first and any(all(line in text for line in first) for text in shown):
+                found.add(os.path.relpath(path, root))
+    return sorted(found)
+
+
 def sandbox_test(home, run):
     """Tries to get through the profile with a made-up home directory."""
     # Written out and not taken from CLOSED: a name dropped there has to fail here.
@@ -188,6 +210,19 @@ def self_test():
             f.write("a new record\n")
         log, diff = changes(overlay, start)
         assert "?? new.md" in log and "+a new record" in diff, "a new file is missing from the saved diff"
+        page = os.path.join(root, "skills", "s", "references", "p.md")
+        os.makedirs(os.path.dirname(page))
+        with open(page, "w", encoding="utf-8") as f:
+            f.write("# Page\n\nIts first line.\n")
+
+        def said(text):
+            return [{"message": {"content": [{"type": "tool_result", "content": text}]}}]
+
+        where = [os.path.join(root, "skills")]
+        assert pages_read(said("s/references/p.md\ns/references/q.md"), where) == [], "a listing counts as a read"
+        for text in ["# Page\n\nIts first line.\n", "     1\t# Page\n     2\t\n     3\tIts first line.",
+                     [{"type": "text", "text": "# Page\n\nIts first line."}]]:
+            assert pages_read(said(text), where) == ["s/references/p.md"], f"a read is not counted: {text!r}"
         assert failed(1, {"result": "x"}) and failed(0, {}) and failed(0, {"is_error": True}), "a failure passes"
         assert not failed(0, {"is_error": False}), "a good run counts as failed"
         if shutil.which("sandbox-exec"):

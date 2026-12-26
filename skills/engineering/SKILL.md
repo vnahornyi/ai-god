@@ -41,7 +41,8 @@ says what to check, what proves a violation, and when to leave the code alone.
 Two limits stand above the table. The change stays as small as the task: this says where **new** code goes, not that
 old code is refactored. A variant that nobody asked for is no reason for an abstraction.
 
-**A change the task itself announces is asked for.** "More channels will come", a follow-up in the ticket or the plan:
+**A change the task itself announces is asked for.** "A second supplier joins next quarter", a follow-up in the ticket
+or the plan:
 
 - the next variant would have to edit two or more places that must agree → give them one definition now, in the same
   task (one table or one function), in the module that owns the variants and not as a new setting, and nothing more: no
@@ -49,7 +50,8 @@ old code is refactored. A variant that nobody asked for is no reason for an abst
 - your new code would put a mechanism (a network call, a query, a clock) inside a business rule → the mechanism gets a
   function of its own, so the rule runs without it.
 
-Naming such a gap in the report instead of closing it is a violation left in place.
+This covers what the task edits anyway. A place it does not touch, or a file outside the plan, is named and proposed,
+not changed. Where the task does edit them, naming the gap instead of closing it leaves the violation in place.
 
 ### The five questions
 

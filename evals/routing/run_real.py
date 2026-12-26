@@ -18,6 +18,7 @@ keep the runner brief.
 """
 import argparse
 import concurrent.futures
+import datetime
 import json
 import os
 import re
@@ -104,13 +105,67 @@ def install_version(work, version, overlay):
         f.write(f"{text}\nThe local overlay is {local}.\n")
 
 
-def run_one(number, prompt, opts):
+def session(prompt, opts):
+    """The command of one session; a measured version runs in the sandbox, without the installed settings."""
     tools = "Skill,Read,Glob,Grep" if opts.fixture else "Skill,Read"
     command = ["claude", "-p", prompt, "--model", opts.model, "--output-format", "stream-json",
                "--verbose", "--tools", tools, "--allowedTools", tools,
                "--strict-mcp-config", "--no-session-persistence"]
     if opts.effort:
         command += ["--effort", opts.effort]
+    if opts.version:
+        command = ["sandbox-exec", "-p", headless.sandbox(os.path.expanduser("~")), *command,
+                   "--setting-sources", "project"]
+    return command
+
+
+def header(opts):
+    """What a saved table was measured on."""
+    at = subprocess.run(["git", "-C", opts.version or HERE, "rev-parse", "--short", "HEAD"],
+                        capture_output=True, text=True).stdout.strip() or "unknown"
+    return (f"<!-- commit {at} · model {opts.model} · effort {opts.effort or 'default'} · "
+            f"{datetime.date.today()} · {'measured version' if opts.version else 'installed'} · "
+            f"{'fixture app' if opts.fixture else 'no project files'} -->\n")
+
+
+def self_test():
+    with tempfile.TemporaryDirectory() as root:
+        def put(text, *path):
+            full = os.path.join(root, *path)
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            with open(full, "w", encoding="utf-8") as f:
+                f.write(text)
+
+        put(f"see {headless.OVERLAY}/skills and ~/.claude/skills/pub", "version", "global", "AGENTS.md")
+        put("public", "version", "skills", "pub", "SKILL.md")
+        put("copy in the overlay", "overlay", "skills", "pub", "SKILL.md")
+        put("own", "overlay", "skills", "own", "SKILL.md")
+        put("index", "overlay", "skills", "INDEX.md")
+        work = os.path.join(root, "work")
+        os.makedirs(work)
+        install_version(work, os.path.join(root, "version"), os.path.join(root, "overlay"))
+
+        def got(*path):
+            with open(os.path.join(work, *path), encoding="utf-8") as f:
+                return f.read()
+
+        assert got(".claude", "skills", "pub", "SKILL.md") == "public", "the version's skill is not the one installed"
+        assert got(".claude", "skills", "own", "SKILL.md") == "own", "an overlay skill is missing"
+        assert got("local", "skills", "INDEX.md") == "index", "the index is missing"
+        text = got("CLAUDE.md")
+        assert "~/.claude" not in text and "~/Developer" not in text, "a path of the installed ai-god is left"
+    opts = argparse.Namespace(model="m", effort=None, fixture=False, version="/v")
+    line = session("p", opts)
+    assert line[:2] == ["sandbox-exec", "-p"] and line[-2:] == ["--setting-sources", "project"], "no sandbox"
+    opts.version = None
+    assert session("p", opts)[0] == "claude", "the installed run is sandboxed"
+    assert "model m" in header(opts), "the table does not say what was measured"
+    print("run_real: ok")
+    return 0
+
+
+def run_one(number, prompt, opts):
+    command = session(prompt, opts)
     with tempfile.TemporaryDirectory() as work:
         if opts.fixture:
             work = os.path.join(work, "app")
@@ -120,8 +175,6 @@ def run_one(number, prompt, opts):
         env = dict(os.environ)
         if opts.version:
             install_version(work, opts.version, overlay_dir())
-            command = ["sandbox-exec", "-p", headless.sandbox(os.path.expanduser("~")), *command,
-                       "--setting-sources", "project"]
             env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
         try:
             done = subprocess.run(command, cwd=work, capture_output=True, text=True, env=env,
@@ -131,12 +184,14 @@ def run_one(number, prompt, opts):
     found, via, error = loads(done.stdout)
     if done.returncode and not error:
         error = f"exit {done.returncode}: {done.stderr[:200]}"
-    return number, found, via, error, pages(done.stdout)
+    return number, found, via, error, pages(done.stdout, opts.version)
 
 
-def pages(stream):
-    """Reference pages a session read, as `<skill>/<file>`: a skill loaded is not yet a skill followed."""
-    return sorted(set(re.findall(r"skills/([a-z0-9-]+/references/[a-z0-9-]+\.md)", stream)))
+def pages(stream, version):
+    """Reference pages whose text reached the session: a skill loaded is not yet a skill followed."""
+    events = [json.loads(line) for line in stream.splitlines() if line.startswith("{")]
+    roots = [os.path.join(version, "skills") if version else SKILLS, os.path.join(overlay_dir(), "skills")]
+    return headless.pages_read(events, roots)
 
 
 def hidden(overlay):
@@ -154,6 +209,8 @@ def row(number, found, project, mine):
 
 
 def main():
+    if "--self-test" in sys.argv[1:]:
+        return self_test()
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True)
     parser.add_argument("--effort")
@@ -171,7 +228,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(opts.jobs) as pool:
         results = sorted(pool.map(lambda c: run_one(c[0], c[1], opts), cases.items()))
     with open(opts.out, "w", encoding="utf-8") as table, open(opts.out + ".jsonl", "w", encoding="utf-8") as raw:
-        table.write("| # | stage skill | domain skills | other skills |\n|---|---|---|---|\n")
+        table.write(header(opts) + "| # | stage skill | domain skills | other skills |\n|---|---|---|---|\n")
         for number, found, via, error, read in results:
             hide = lambda s: "personal" if s in mine else s
             raw.write(json.dumps({"case": number, "loads": [hide(s) for s in found],
@@ -185,4 +242,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
