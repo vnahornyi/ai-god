@@ -58,8 +58,7 @@ runs the Steps.
    on the same scope, at medium effort, high for high-risk changes, in its report-only form: nothing
    is posted to the PR and nothing is changed. Treat its output as candidate findings. When the
    runtime has no such command, do the bug hunt yourself per the contract.
-4. **Design pass** — the main reviewer only, as a pass of its own: the five questions of `engineering` →
-   `references/solid.md` over the changed units. A violation with a change scenario is a finding of kind
+4. **Design pass** — the main reviewer only, as a pass of its own: the five questions of `engineering` → SOLID over the changed units. A violation with a change scenario is a finding of kind
    `architecture`; nothing is written about a principle that holds.
 5. **Add what the review engine does not know:**
    - acceptance criteria and documented business rules — each one implemented, or a finding (the

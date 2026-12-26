@@ -33,7 +33,7 @@ this stage.
    API/type contract and its other consumers (`rg` importers of every changed shared symbol), outcomes
    that changed for existing callers, missing
    loading/empty/error states, translation holes, tests that would pass on the old code, description vs diff.
-5. **Design pass** — the five questions of `engineering` → `references/solid.md` over the changed units; report a
+5. **Design pass** — the five questions of `engineering` → SOLID over the changed units; report a
    violation only with its change scenario.
 6. **Reader questions** — run `wf-review` → `references/reader-questions.md` over the whole diff, as a
    pass of its own. In a stack, read the later slices before asking what a slice is for.

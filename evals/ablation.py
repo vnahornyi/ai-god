@@ -454,8 +454,8 @@ def blind_test():
     """The same work, told with and without the skill, reads the same in the grader's own prompt."""
     rule = next(line for line in read(FIXTURES, "../../skills/wf-debug/SKILL.md").splitlines() if len(line) > 80)
     reads = ["ls ai-god/skills; cat ai-god/skills/wf-debug/SKILL.md", "cat ai-god/skills/wf-debug/SKILL.md | head -80",
-             "S={run}/ai-god/skills; cat $S/wf-debug/SKILL.md; sed -n 10,18p $S/engineering/references/solid.md",
-             "for f in solid.md change-safety.md; do echo $f; cat $f; done", "cat ai-god/skills/wf-debug/SKILL.md\ncat: ai-god/x: No such file or directory",
+             "S={run}/ai-god/skills; cat $S/wf-debug/SKILL.md; sed -n 10,18p $S/engineering/references/testing.md",
+             "for f in testing.md data-and-contracts.md; do echo $f; cat $f; done", "cat ai-god/skills/wf-debug/SKILL.md\ncat: ai-god/x: No such file or directory",
              "find ai-god/skills -name '*.md' | xargs grep -n UTC\nai-god/skills/wf-debug/SKILL.md:7:**Rule.** UTC\nai-god/skills/wf-debug/SKILL.md-8-Next"]
     work = "$ node a.js\nout\n[Write {run}/project/a.ts]\n[says] {told}Gate 2 in place\n$ cat a.ts\nb\n"
     with tempfile.TemporaryDirectory() as out:

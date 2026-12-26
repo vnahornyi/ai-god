@@ -68,7 +68,7 @@ this stage.
    ⚠️ UNVERIFIED fact by something that ran, the failure path included. A caller that is now wrong in
    a file the plan does not list is a stop condition: propose the fix, do not edit that file. It, or an
    item not shown, opens the report as "Not done:".
-4. Check the diff by `engineering` → `references/solid.md`: every new or reshaped unit, against its change scenarios.
+4. Check the diff by `engineering` → SOLID: every new or reshaped unit, against its change scenarios.
    Fix what a change scenario from the task or plan shows, within the planned files; name the rest.
 5. Read the diff once more as a colleague who does not know the task: `wf-review` →
    `references/reader-questions.md`. Change the code until every triggered question has its answer in

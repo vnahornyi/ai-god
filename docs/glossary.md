@@ -39,7 +39,7 @@ of defining the term again.
 
 | Term | Meaning | Owner |
 |---|---|---|
-| change scenario | A change named by the task, plan, ticket or history, with the places it has to touch; what a design finding needs instead of a failing input | `engineering` → `references/solid.md`; decision 0027 |
+| change scenario | A change named by the task, plan, ticket or history, with the places it has to touch; what a design finding needs instead of a failing input | `engineering` → SOLID; decision 0027 |
 | cold review | A review in a context that did not write the change and holds only task facts and source references | `wf-review` → Independence; adapter → Cold reviewer |
 | Spec axis | The second cold reviewer, for `high` changes, that checks the diff against acceptance criteria and BR rows only | `wf-review` → Spec axis |
 | risk tier | `high`, `medium` or `low`: how many reviewers a change gets, computed from its paths and the project's risk list | `wf-review` → Depth by risk; `scripts/risk-tier` |

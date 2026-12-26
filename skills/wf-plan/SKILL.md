@@ -111,7 +111,7 @@ Business rules with its source; a row without a source is ⚠️ UNVERIFIED. For
 the states it can take (missing / empty / zero / error / stale) and give each a row or "not
 reachable because …".
 
-Fill §3 Design check: SOLID on each new or reshaped unit, by `engineering` → `references/solid.md`, before the steps
+Fill §3 Design check: SOLID on each new or reshaped unit, by `engineering` → SOLID, before the steps
 are written; an answer that shows a violation changes the design or says why it stays.
 
 Every new concept — a type, flag, phase, status, parameter on a shared function, guard, or term — is a

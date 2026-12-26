@@ -9,7 +9,8 @@ debugging and review. A violation is reported only with a change scenario: a cha
 or the history names, and the places it has to touch. P2 when the task or a named next change hits it, otherwise P3.
 No abstraction is added for a variant nobody asked for. Other general packs stay under 0007.
 
-**Consequences.** `engineering` → `references/solid.md` holds the questions; the page does not explain the principles,
+**Consequences.** `engineering` → SOLID holds the questions (in the skill's body: a weaker model did not open a page
+for them); the page does not explain the principles,
 which the models know. The evals E22 and E23 watch both sides: violations found, and controls where nothing may be
 raised. If the runs show no difference, the check stays and the page shrinks to its table.
 

@@ -12,7 +12,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 ### Work on code always loads the engineering practice
 
 - What: the global instructions and the router name `engineering` beside the stage skill, each stage skill loads it
-  first, and a change the ticket announces no longer counts as one nobody asked for.
+  first, and a change the ticket announces no longer counts as one nobody asked for. SOLID and change safety are in the
+  body of `engineering`, not in pages a model has to open.
 - For: everybody; weaker models skipped the skill (`evals/results/2026-12-26-stage-5-haiku.md`).
 
 ### ai-god holds engineering practice only; specialised skills are yours

@@ -85,7 +85,7 @@ in a release build on the slowest supported device for UI work — and keep the 
 2. Watch it fail. If you forced the failure by editing code or a fixture, compare against the
    untouched copy to prove the edit took effect.
 3. Apply the smallest fix that the confirmed hypothesis explains; neighbouring cleanups become
-   follow-ups. When the fix reshapes a unit, check it by `engineering` → `references/solid.md` and name the
+   follow-ups. When the fix reshapes a unit, check it by `engineering` → SOLID and name the
    question the cause broke, when there is one.
 4. Watch the test pass, then rerun the original, unminimised loop.
 
