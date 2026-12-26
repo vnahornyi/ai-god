@@ -96,13 +96,14 @@ def limits_agent(path):
 
 
 def unpublished():
-    """The files of LIMITS that differ from origin/main, committed or not."""
-    changed = git(REPO, "diff", "--name-only", "origin/main", "--", *LIMITS).splitlines()
-    local = os.path.join(REPO, "local")
-    if os.path.isdir(os.path.join(local, ".git")):
-        inside = [f[len("local/"):] for f in LIMITS if f.startswith("local/")]
-        changed += ["local/" + f for f in git(local, "diff", "--name-only", "origin/main", "--", *inside).splitlines()]
-    return changed
+    """The files of LIMITS that differ from origin/main: in the checkout, which runs the push, or on main, which it publishes."""
+    changed, local = set(), os.path.join(REPO, "local")
+    for place, prefix in [(REPO, "")] + ([(local, "local/")] if os.path.isdir(os.path.join(local, ".git")) else []):
+        files = [f[len(prefix):] for f in LIMITS if f.startswith(prefix)]
+        for side in [], ["main"]:
+            names = git(place, "diff", "--name-only", "origin/main", *side, "--", *files)
+            changed |= {prefix + name for name in names.splitlines()}
+    return sorted(changed)
 
 
 def load(path):
@@ -135,7 +136,7 @@ def ask(event, reason):
 def answer(event):
     """The reply to a hook event, or None to let it pass."""
     if event["hook_event_name"] == "ConfigChange":
-        lost = missing(event["file_path"], only_switch=event.get("source") != "user_settings")
+        lost = missing(event.get("file_path") or SETTINGS, only_switch=event.get("source") != "user_settings")
         return {"decision": "block"} if lost else None
     given = event["tool_input"]
     if event["tool_name"] != "Bash":
@@ -264,7 +265,9 @@ def self_test():
         check("and only a push", [tool("Bash", REPO, command=c) for c in ("cat bin/check-public", "tests/push-ai-god.sh")], [None, None])
         run(REPO, "commit", "-qam", "loose")
         check("also once it is committed", asks(tool("Bash", tmp, **push)), True)
-        publish()
+        run(REPO, "checkout", "-q", "origin/main", "--", "bin/check-public")
+        check("also when only the commit has it: a push publishes main, not the files on disk", asks(tool("Bash", tmp, **push)), True)
+        run(REPO, "checkout", "-q", "HEAD", "--", "bin/check-public"), publish()
         check("and no longer once it is published", tool("Bash", tmp, **push), None)
         write(os.path.join(local, "public-denylist.txt"), "\n"), run(local, "commit", "-qam", "less")
         check("the denylist in local/ counts too", "local/public-denylist.txt" in str(tool("Bash", tmp, **push)), True)
@@ -293,6 +296,8 @@ def self_test():
                            "hooks off": {**base, "disableAllHooks": True}, "no rules at all": {}, "not JSON": "{"}.items():
             check(f"{what}: not loaded", change("user_settings", data), {"decision": "block"})
             check(f"{what}: and told", "Tell the developer" in str(tool("Bash", tmp, command="ls")), True)
+        check("an event that does not name the file is about the user settings",
+              answer({"hook_event_name": "ConfigChange", "source": "user_settings"}), {"decision": "block"})
         check("a project's settings need no base rules", change("project_settings", {}), None)
         check("but may not switch hooks off", change("local_settings", {"disableAllHooks": True}), {"decision": "block"})
         REPO = real
