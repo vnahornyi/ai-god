@@ -9,6 +9,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+## 1.1.0
+
 ### A decision corrects the texts it replaces
 
 - What: an agent that saves a decision also corrects every rule, skill and record of the project that it replaces, and
