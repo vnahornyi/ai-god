@@ -40,6 +40,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+die() { echo "$1" >&2; exit 2; }
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null || die "install.sh needs Python 3.9 or later as python3"
+[ "$(git -C "$REPO" rev-parse --show-toplevel 2>/dev/null)" -ef "$REPO" ] ||
+  die "$REPO is not a git clone: an archive gets no updates and has no leak gate. Clone the repository instead"
+common="$(git -C "$REPO" rev-parse --git-common-dir)"
+[ "$(git -C "$REPO" rev-parse --git-dir)" = "$common" ] ||
+  die "$REPO is a linked worktree, and the links would break when it is removed. Run $(dirname "$common")/install.sh"
+
 if [ -z "$AGENT" ]; then
   found=()
   { [ -d "$CLAUDE_DIR" ] || command -v claude >/dev/null 2>&1; } && found+=(claude)
@@ -122,14 +130,21 @@ link() {
   echo "linked  $dst -> $src"
 }
 
-# Removes links in $1 that point into this repo at something that no longer exists.
+# FORMER is the checkout that the last install linked: another path than REPO when this one was moved.
+link_instructions() {
+  FORMER="$(readlink "$1" 2>/dev/null || true)"
+  FORMER="${FORMER%/global/AGENTS.md}"
+  link "$REPO/global/AGENTS.md" "$1"
+}
+
+# Removes links in $1 that point into this repo, or where it was before, at something that no longer exists.
 prune_stale() {
   local dir="$1" entry target
   [ -d "$dir" ] || return 0
   for entry in "$dir"/* "$dir"/.[!.]*; do
     [ -L "$entry" ] || continue
     target="$(readlink "$entry")"
-    case "$target" in "$REPO"/*) ;; *) continue ;; esac
+    case "$target" in "$REPO"/* | "${FORMER:-$REPO}"/*) ;; *) continue ;; esac
     [ -e "$target" ] && continue
     case "$MODE" in
       check) echo "STALE   $entry -> $target"; drift=1 ;;
@@ -197,18 +212,12 @@ install_claude_settings() {
   fi
   link "$own" "$CLAUDE_DIR/settings.json"
   [ -f "$own" ] || return 0
-  # Every base permission must survive in the personal file.
-  if ! python3 -I - "$base" "$own" "$REPO" <<'PY'
-import json, sys
-base, own = (json.loads(open(p).read().replace("@AI_GOD_REPO@", sys.argv[3])) for p in sys.argv[1:3])
-missing = [f"{k}: {r}" for k in ("allow", "deny")
-           for r in base.get("permissions", {}).get(k, [])
-           if r not in own.get("permissions", {}).get(k, [])]
-for m in missing:
-    print(f"DRIFT   local settings lack permissions.{m}")
-sys.exit(1 if missing else 0)
-PY
-  then drift=1; fi
+  # Every rule and hook of the base must survive in the personal file.
+  local lost line
+  if ! lost="$(python3 -I "$REPO/bin/guard" --missing "$own")"; then
+    while IFS= read -r line; do echo "DRIFT   $own lacks $line"; done <<< "$lost"
+    drift=1
+  fi
 }
 
 # ~/.claude/skills is a real directory of per-skill links, so what Claude Code writes there itself
@@ -232,7 +241,7 @@ install_claude_skills() {
 
 install_claude() {
   echo "== Claude Code ($CLAUDE_DIR)"
-  link "$REPO/global/AGENTS.md" "$CLAUDE_DIR/CLAUDE.md"
+  link_instructions "$CLAUDE_DIR/CLAUDE.md"
   install_claude_settings
   install_claude_skills
   link "$REPO/adapters/claude/runtime.md" "$CLAUDE_DIR/ai-god-runtime.md"
@@ -249,7 +258,7 @@ install_claude() {
 
 install_codex() {
   echo "== Codex ($CODEX_DIR)"
-  link "$REPO/global/AGENTS.md" "$CODEX_DIR/AGENTS.md"
+  link_instructions "$CODEX_DIR/AGENTS.md"
   link "$REPO/adapters/codex/runtime.md" "$CODEX_DIR/ai-god-runtime.md"
   # Per-skill links: ~/.codex/skills also holds Codex's own .system skills.
   local skill rules
@@ -299,7 +308,7 @@ EOF
 install_copilot() {
   local name="$1" dir="$2" skill
   echo "== $name ($dir)"
-  link "$REPO/global/AGENTS.md" "$dir/copilot-instructions.md"
+  link_instructions "$dir/copilot-instructions.md"
   link "$REPO/adapters/copilot/runtime.md" "$dir/ai-god-runtime.md"
   for skill in "$REPO"/skills/*/; do
     [ -f "${skill}SKILL.md" ] || continue

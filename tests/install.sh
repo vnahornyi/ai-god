@@ -12,12 +12,18 @@ fresh() { # sets R (a copy of the repo) and H (an empty home)
   (cd "$ROOT" && git ls-files -z | tar --null -T - -cf -) | tar -xf - -C "$R"
   git init -q "$R"
 }
-run() { env -i HOME="$H" PATH="$PATH" PROJECTS_ROOT="$H/Developer" bash "$R/install.sh" "$@"; }
+run() { env -i HOME="$H" PATH="${TOOLS:-$PATH}" PROJECTS_ROOT="$H/Developer" bash "$R/install.sh" "$@"; }
 expect() { # expect <what> <command...>
   local what="$1"; shift
   if "$@" >/dev/null 2>&1; then echo "ok    $what"; else echo "FAIL  $what"; failures=$((failures + 1)); fi
 }
 holds() { grep -rq "$1" "$H"; }
+state() { find "$H"; git -C "$R" config --get core.hooksPath || true; }
+refuses() { # refuses <text> <install arguments...>: exit 2 with that text, and nothing is changed
+  local text="$1" before out code=0; shift
+  before="$(state)"; out="$(run "$@" 2>&1)" || code=$?
+  [ "$code" -eq 2 ] && [[ "$out" == *"$text"* ]] && [ "$before" = "$(state)" ]
+}
 
 fresh clean
 expect "a clean install succeeds for every runtime" run --agent all
@@ -64,6 +70,52 @@ run --agent claude --dry-run > "$TMP/preview"
 expect "the preview names the core.hooksPath that will be replaced" grep -q "^config .*(was: /own/hooks)" "$TMP/preview"
 run --agent claude > "$TMP/preview"
 expect "and so does the install" grep -q "^config .*(was: /own/hooks)" "$TMP/preview"
+
+fresh "with spaces"
+expect "a path with spaces is fine" run --agent all
+expect "for the check too" run --agent all --check
+
+fresh update
+run --agent claude >/dev/null
+mkdir "$R/skills/added"; echo new > "$R/skills/added/SKILL.md"; rm -r "$R/skills/seo"; run --agent claude >/dev/null
+expect "an update links a new skill" test -f "$H/.claude/skills/added/SKILL.md"
+expect "and drops a removed one" test ! -L "$H/.claude/skills/seo"
+
+fresh moved
+run --agent all >/dev/null
+mv "$R" "$R-new"; R="$R-new"; rm -r "$R/skills/seo"; run --agent all > "$TMP/output"
+expect "after a move every link leads to the new place" test -z "$(find "$H" -type l -exec readlink {} + | grep -v "^$R/")"
+expect "and the settings with the former path are named" grep -q "^DRIFT .*settings.json lacks hooks.PreToolUse: .*$R/bin/guard" "$TMP/output"
+
+fresh settings
+run --agent claude >/dev/null
+python3 -I - "$R/local/claude/settings.json" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    own = json.load(f)
+own["permissions"]["deny"].remove("Bash(git clean*)")
+del own["hooks"]["ConfigChange"]
+with open(sys.argv[1], "w") as f:
+    json.dump(own, f)
+PY
+run --agent claude --check > "$TMP/check" 2>&1 || true
+expect "a lost base rule is drift" grep -qF "settings.json lacks permissions.deny: Bash(git clean*)" "$TMP/check"
+expect "so is a lost hook" grep -q "^DRIFT .*settings.json lacks hooks.ConfigChange" "$TMP/check"
+
+fresh refusals
+mkdir "$TMP/few"; for tool in bash dirname git python3; do ln -s "$(command -v "$tool")" "$TMP/few/$tool"; done
+rmdir "$H/.claude"
+TOOLS="$TMP/few" expect "a machine without a runtime is told so" refuses "no runtime detected"
+rm "$TMP/few/python3"
+TOOLS="$TMP/few" expect "a missing python3 is named" refuses "needs Python 3.9" --agent claude
+git -C "$R" add -- install.sh
+git -C "$R" -c user.name=t -c user.email=t@example.com -c commit.gpgsign=false commit -q -m one
+git -C "$R" worktree add -q --detach "$TMP/linked"
+R="$TMP/linked" expect "a linked worktree is refused, with the way out" refuses "Run $(cd "$R" && pwd -P)/install.sh" --agent claude
+rm -rf "$R/.git"
+expect "so is an archive" refuses "not a git clone" --agent claude
+git init -q "$(dirname "$R")"
+expect "also inside another repository, whose hooks stay" refuses "not a git clone" --agent claude
 
 fresh line-ends
 git -C "$R" config core.autocrlf true; git -C "$R" add -- . 2>/dev/null
