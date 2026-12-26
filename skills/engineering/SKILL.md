@@ -41,10 +41,12 @@ Open the page the work needs, not all of them.
 | Changing something that others use; checking a change before it is handed over; saying what was verified | `references/change-safety.md` |
 | Data, state, an API, a schema, storage, a migration, a job, an integration, a cache | `references/data-and-contracts.md` |
 | Writing or reviewing tests, or believing what a run says | `references/testing.md` |
+| Giving a unit its shape or changing it; reviewing one: **SOLID, mandatory** | `references/solid.md` |
+| The first change in a project; where something learned is kept | `references/project-knowledge.md` |
 
 | Stage | Always | Also, when the work has it |
 |---|---|---|
-| `wf-plan` | problem-framing, change-safety | data-and-contracts, testing |
-| `wf-implement` | change-safety | data-and-contracts, testing, problem-framing |
-| `wf-debug` | testing | data-and-contracts |
-| `wf-review`, `wf-peer-review` | problem-framing | change-safety, data-and-contracts, testing |
+| `wf-plan` | problem-framing, change-safety, solid | data-and-contracts, testing |
+| `wf-implement` | change-safety, solid | data-and-contracts, testing, problem-framing |
+| `wf-debug` | testing | data-and-contracts, solid |
+| `wf-review`, `wf-peer-review` | problem-framing, solid | change-safety, data-and-contracts, testing |

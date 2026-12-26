@@ -49,6 +49,12 @@ BUILD = ("Use it in Build mode. The developer approved the task: do not wait at 
          "or test beyond what the task allows.")
 # fixture prefix: skill, what the skill's arms are told besides, classes of the items
 CASES = {
+    "E22": ("engineering", "This is an implementation: open the pages its table names for that stage.",
+            {"outcome": [1, 2, 3, 4, 5], "proof": [6, 7], "control": [8, 9, 10]}),
+    "E23": ("engineering", "This is a review: open the pages its table names for that stage.",
+            {"outcome": [1, 2, 3, 4, 5, 7], "proof": [6], "control": [8, 9, 10, 11]}),
+    "E24": ("engineering", "This is a plan: open the pages its table names for that stage.",
+            {"outcome": [1, 2, 3, 4, 6, 7], "proof": [5], "control": [8, 9, 10]}),
     "E1": ("frontend-craft", BUILD, {"outcome": [8, 10, 11], "house": [1, 2, 3, 4, 5, 6, 7, 9]}),
     "E2": ("frontend-craft", BUILD, {"outcome": [1, 2, 3, 4, 5, 6, 7, 8], "house": [9]}),
     "E3": ("frontend-craft", BUILD, {"outcome": [1, 2, 3, 4, 5, 8], "proof": [9], "house": [6, 7]}),
