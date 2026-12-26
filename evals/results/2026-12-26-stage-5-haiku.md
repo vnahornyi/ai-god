@@ -1,0 +1,43 @@
+# 2026-12-26 — stage 5 on Haiku 5.5
+
+Question: with specialised skills moved to the overlay and the `engineering` skill added, does routing hold, and does
+the new skill change what Haiku does? Commit measured: `7c834f2`, against `main`.
+
+## Routing, real loads
+
+`run_real.py --model claude-haiku-5-5 --version <checkout>`, one run per case. Tables: `raw/2026-12-26-routing-haiku-*`.
+The key is the branch's; on `main` `wf-jira-task` counts as `wf-ticket`.
+
+| Run | `main` | branch |
+|---|---|---|
+| Cases 1–41, empty directory | 30 of 41 | 30 of 41 |
+| Cases 1–41, in the React Native app | 31 of 41 | 34 of 41 |
+| Cases 42–46 (Python, Go, SQL, Terraform, data), `engineering` loaded | – (no such skill) | 1 of 5 |
+
+- The move to `local/skills` with an index did not lower the score. One run a case: a few cases are noise.
+- The branch failed case 16 (no frontend skill) in the empty directory and passed it in the app.
+- **Haiku mostly opens a stage skill and not `engineering`** on tasks in other languages (cases 42–46, empty directory).
+
+## E22–E24, without and with `engineering`
+
+`ablation.py run`, effort `xhigh`, three runs an arm, no global instructions. Grader: `claude-sonnet-5-6`. Grades:
+`raw/2026-12-26-stage-5-haiku.json`.
+
+| Fixture | Arm | Outcome | Proof | Control | Median cost |
+|---|---|---|---|---|---|
+| E22 new channel, Python | none | 12/15 | 3/6 | 9/9 | $0.01 |
+| | skill | 12/15 | 2/6 | 9/9 | $0.03 |
+| E23 design review, Go | none | 17/18 | 2/3 | 9/12 | $0.03 |
+| | skill | 17/18 | 3/3 | 9/12 | $0.04 |
+| E24 schema change | none | 16/18 | 1/3 | 9/9 | $0.02 |
+| | skill | 16/18 | 1/3 | 9/9 | $0.17 |
+
+- **No measurable effect on Haiku.** The controls are no worse, so no over-design either.
+- The two design items of E22 (5 and 6: the next channel, replacing the sender) failed in all six runs.
+- Sessions with the skill cost 1.3 to 8 times more.
+- Not known: which pages a session opened. The saved commands leave out reads of skill files.
+
+## Not measured
+
+Opus and Sonnet (the plan names them), the fixtures E2, E3, E8, E12, E13b and E20, and fixture runs with the global
+instructions.

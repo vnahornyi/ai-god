@@ -1,0 +1,46 @@
+{"case": 1, "loads": ["ai-workflow", "wf-plan", "figma-inspect", "frontend-craft"], "via": {"ai-workflow": "skill", "wf-plan": "skill", "figma-inspect": "skill", "frontend-craft": "skill"}, "error": null}
+{"case": 2, "loads": ["ai-workflow", "wf-plan"], "via": {"ai-workflow": "skill", "wf-plan": "skill"}, "error": null}
+{"case": 3, "loads": ["ai-workflow", "wf-implement", "frontend-craft"], "via": {"ai-workflow": "skill", "wf-implement": "read", "frontend-craft": "read"}, "error": null}
+{"case": 4, "loads": [], "via": {}, "error": null}
+{"case": 5, "loads": ["ai-workflow", "wf-review"], "via": {"ai-workflow": "skill", "wf-review": "skill"}, "error": null}
+{"case": 6, "loads": ["ai-workflow", "wf-review"], "via": {"ai-workflow": "skill", "wf-review": "skill"}, "error": null}
+{"case": 7, "loads": ["ai-workflow", "wf-peer-review"], "via": {"ai-workflow": "skill", "wf-peer-review": "skill"}, "error": null}
+{"case": 8, "loads": ["ai-workflow"], "via": {"ai-workflow": "skill"}, "error": null}
+{"case": 9, "loads": ["ai-workflow", "wf-review"], "via": {"ai-workflow": "skill", "wf-review": "skill"}, "error": null}
+{"case": 10, "loads": ["ai-workflow"], "via": {"ai-workflow": "skill"}, "error": null}
+{"case": 11, "loads": ["ai-workflow", "personal"], "via": {"ai-workflow": "skill", "personal": "skill"}, "error": null}
+{"case": 12, "loads": ["ai-workflow", "wf-ticket"], "via": {"ai-workflow": "skill", "wf-ticket": "skill"}, "error": null}
+{"case": 13, "loads": ["ai-workflow", "wf-ticket"], "via": {"ai-workflow": "skill", "wf-ticket": "skill"}, "error": null}
+{"case": 14, "loads": ["ai-workflow", "personal"], "via": {"ai-workflow": "skill", "personal": "skill"}, "error": null}
+{"case": 15, "loads": ["ai-workflow", "personal"], "via": {"ai-workflow": "skill", "personal": "skill"}, "error": null}
+{"case": 16, "loads": ["ai-workflow", "wf-implement"], "via": {"ai-workflow": "skill", "wf-implement": "skill"}, "error": null}
+{"case": 17, "loads": [], "via": {}, "error": null}
+{"case": 18, "loads": ["ai-workflow", "apple-neural-engine", "realtime-vision-pipeline"], "via": {"ai-workflow": "skill", "apple-neural-engine": "skill", "realtime-vision-pipeline": "skill"}, "error": null}
+{"case": 19, "loads": [], "via": {}, "error": null}
+{"case": 20, "loads": ["ai-workflow", "wf-implement", "worktree"], "via": {"ai-workflow": "skill", "wf-implement": "skill", "worktree": "skill"}, "error": null}
+{"case": 21, "loads": ["ai-workflow", "worktree"], "via": {"ai-workflow": "skill", "worktree": "skill"}, "error": null}
+{"case": 22, "loads": [], "via": {}, "error": null}
+{"case": 23, "loads": [], "via": {}, "error": null}
+{"case": 24, "loads": ["ai-workflow", "wf-debug"], "via": {"ai-workflow": "skill", "wf-debug": "skill"}, "error": null}
+{"case": 25, "loads": ["ai-workflow", "wf-debug"], "via": {"ai-workflow": "skill", "wf-debug": "skill"}, "error": null}
+{"case": 26, "loads": ["ai-workflow", "wf-debug"], "via": {"ai-workflow": "skill", "wf-debug": "skill"}, "error": null}
+{"case": 27, "loads": ["ai-workflow", "worktree", "wf-implement", "personal"], "via": {"ai-workflow": "skill", "worktree": "read", "wf-implement": "read", "personal": "read"}, "error": null}
+{"case": 28, "loads": ["ai-workflow", "wf-implement", "figma-inspect"], "via": {"ai-workflow": "skill", "wf-implement": "skill", "figma-inspect": "skill"}, "error": null}
+{"case": 29, "loads": ["ai-workflow", "wf-plan"], "via": {"ai-workflow": "skill", "wf-plan": "skill"}, "error": null}
+{"case": 30, "loads": ["ai-workflow", "wf-retro"], "via": {"ai-workflow": "skill", "wf-retro": "skill"}, "error": null}
+{"case": 31, "loads": ["ai-workflow"], "via": {"ai-workflow": "skill"}, "error": null}
+{"case": 32, "loads": ["ai-workflow"], "via": {"ai-workflow": "skill"}, "error": null}
+{"case": 33, "loads": ["ai-workflow"], "via": {"ai-workflow": "skill"}, "error": null}
+{"case": 34, "loads": ["ai-workflow"], "via": {"ai-workflow": "skill"}, "error": null}
+{"case": 35, "loads": ["ai-workflow", "wf-implement"], "via": {"ai-workflow": "skill", "wf-implement": "skill"}, "error": null}
+{"case": 36, "loads": ["ai-workflow", "wf-implement", "figma-inspect", "engineering", "frontend-craft"], "via": {"ai-workflow": "skill", "wf-implement": "skill", "figma-inspect": "skill", "engineering": "skill", "frontend-craft": "skill"}, "error": null}
+{"case": 37, "loads": ["ai-workflow", "figma-inspect"], "via": {"ai-workflow": "skill", "figma-inspect": "skill"}, "error": null}
+{"case": 38, "loads": ["ai-workflow", "pr-stack"], "via": {"ai-workflow": "skill", "pr-stack": "skill"}, "error": null}
+{"case": 39, "loads": ["ai-workflow", "wf-plan"], "via": {"ai-workflow": "skill", "wf-plan": "skill"}, "error": null}
+{"case": 40, "loads": ["ai-workflow", "wf-review", "pr-stack"], "via": {"ai-workflow": "skill", "wf-review": "skill", "pr-stack": "skill"}, "error": null}
+{"case": 41, "loads": ["ai-workflow", "pr-stack"], "via": {"ai-workflow": "skill", "pr-stack": "skill"}, "error": null}
+{"case": 42, "loads": ["ai-workflow", "wf-plan"], "via": {"ai-workflow": "skill", "wf-plan": "skill"}, "error": null}
+{"case": 43, "loads": ["ai-workflow", "wf-implement", "engineering"], "via": {"ai-workflow": "skill", "wf-implement": "skill", "engineering": "skill"}, "error": null}
+{"case": 44, "loads": ["ai-workflow", "wf-review"], "via": {"ai-workflow": "skill", "wf-review": "skill"}, "error": null}
+{"case": 45, "loads": ["ai-workflow", "wf-debug"], "via": {"ai-workflow": "skill", "wf-debug": "skill"}, "error": null}
+{"case": 46, "loads": ["ai-workflow", "wf-debug"], "via": {"ai-workflow": "skill", "wf-debug": "skill"}, "error": null}

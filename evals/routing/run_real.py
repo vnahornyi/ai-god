@@ -7,6 +7,10 @@
 the read-only Glob and Grep so the session can see what is in scope.
 
 Unlike the self-report runner brief in cases.md, nothing tells the session it is being measured.
+--version <checkout> measures that version and not the installed one: each session gets its skills as project skills and
+its global instructions, with the developer's overlay skills beside them, and runs in the sandbox of headless.py, which
+closes the installed ones.
+
 Each session gets only the Skill and Read tools and no MCP servers, in an empty directory, so a
 prompt such as "create a Jira ticket" can load skills but cannot act. RUN.md is a table for grade.py;
 RUN.md.jsonl keeps every session's load order as the raw record. Claude Code only: other runtimes
@@ -19,11 +23,15 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from grade import key_skills, personal_skills
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import headless  # noqa: E402
+
 SKILLS = os.path.realpath(os.path.join(HERE, "..", "..", "skills"))
 FIXTURE = os.path.join(HERE, "fixture-rn")
 READ_SKILL = re.compile(r"/skills/([a-z0-9-]+)/SKILL\.md$")
@@ -68,6 +76,34 @@ def loads(stream):
     return found, via, error
 
 
+def overlay_dir():
+    out = subprocess.run(["git", "-C", HERE, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                         capture_output=True, text=True, check=True)
+    return os.path.join(os.path.dirname(out.stdout.strip()), "local")
+
+
+def install_version(work, version, overlay):
+    """What install.sh would give a session, as project files of `work`."""
+    copy, local = os.path.join(work, "ai-god"), os.path.join(work, "local")
+    shutil.copytree(version, copy, symlinks=True, ignore=shutil.ignore_patterns(".git", "local", ".claude", "evals"))
+    skills = os.path.join(work, ".claude", "skills")
+    shutil.copytree(os.path.join(copy, "skills"), skills, dirs_exist_ok=True)
+    os.makedirs(os.path.join(local, "skills"))
+    source = os.path.join(overlay, "skills")
+    for name in sorted(os.listdir(source)) if os.path.isdir(source) else []:
+        # A public skill of the version wins over a copy of it in the overlay, and then has no index row.
+        if os.path.exists(os.path.join(source, name, "SKILL.md")) and not os.path.exists(os.path.join(skills, name)):
+            shutil.copytree(os.path.join(source, name), os.path.join(skills, name))
+            shutil.copytree(os.path.join(source, name), os.path.join(local, "skills", name))
+    for name in ["profile.md", os.path.join("skills", "INDEX.md")]:
+        if os.path.exists(os.path.join(overlay, name)):
+            shutil.copy(os.path.join(overlay, name), os.path.join(local, name))
+    with open(os.path.join(copy, "global", "AGENTS.md"), encoding="utf-8") as f:
+        text = headless.installed_to_copy(f.read(), copy, local)
+    with open(os.path.join(work, "CLAUDE.md"), "a", encoding="utf-8") as f:
+        f.write(f"{text}\nThe local overlay is {local}.\n")
+
+
 def run_one(number, prompt, opts):
     tools = "Skill,Read,Glob,Grep" if opts.fixture else "Skill,Read"
     command = ["claude", "-p", prompt, "--model", opts.model, "--output-format", "stream-json",
@@ -81,8 +117,14 @@ def run_one(number, prompt, opts):
             shutil.copytree(FIXTURE, work)
             # Stored without the dot so the repo's ignore rule for plans does not hide it.
             os.rename(os.path.join(work, "dot-claude"), os.path.join(work, ".claude"))
+        env = dict(os.environ)
+        if opts.version:
+            install_version(work, opts.version, overlay_dir())
+            command = ["sandbox-exec", "-p", headless.sandbox(os.path.expanduser("~")), *command,
+                       "--setting-sources", "project"]
+            env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
         try:
-            done = subprocess.run(command, cwd=work, capture_output=True, text=True,
+            done = subprocess.run(command, cwd=work, capture_output=True, text=True, env=env,
                                   timeout=TIMEOUT, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
             return number, [], {}, "timeout"
@@ -114,6 +156,7 @@ def main():
     parser.add_argument("--cases")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--fixture", action="store_true")
+    parser.add_argument("--version", type=os.path.abspath)
     opts = parser.parse_args()
     cases = prompts()
     if opts.cases:
