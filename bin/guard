@@ -2,9 +2,9 @@
 """The limits of an agent that need code. adapters/claude/settings.base.json starts this as a hook.
 
 - Before a Bash command with git checkout, restore or switch, the changed tracked files of every repository the
-  command may be in are kept as git objects, one line each in ~/.ai-god/kept.tsv; the command then runs. The
-  developer is asked when that fails, takes too long or when only the shell knows the directory. git drops such
-  objects after about two weeks (gc.pruneExpire).
+  command may be in, and of its submodules, are kept as git objects, one line each in ~/.ai-god/kept.tsv; the
+  command then runs. The developer is asked when that fails, takes too long or when only the shell knows the
+  directory. git drops such objects after about two weeks (gc.pruneExpire).
 - The developer is asked before an edit of a file that limits the agent (LIMITS and the user settings), and
   before push-ai-god while one of LIMITS differs from its published version, whatever way it was changed.
 - A settings file that lost a rule or a hook of the base, or switches hooks off, is not loaded into a running
@@ -35,20 +35,22 @@ REFUSED = os.path.join(HOME, ".ai-god", "refused.tsv")  # session and settings f
 DEADLINE = 8  # seconds to check a command: the hook gets 10, and Claude Code runs the command when a hook is late
 SETTINGS = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude"), "settings.json")
 
-# Read loosely on purpose: a needless copy costs nothing, a missed one costs somebody's work. Also finds
-# the call inside a script in the command: ["git", "-C", repo, "checkout", …]. At most nine options before
-# the git command keep the search short on any text.
-VALUE = r"""(?:"[^"\n]*"|'[^'\n]*'|\$\((?:[^()\n]|\([^()\n]*\))*\)|\\.|[^\s;&|()<>'",\\])+"""
-OPTION = r"""['"]?[\s,(]+['"]?(?:-[Cc]['"]?[\s,]+""" + VALUE + "|-[\\w-]+(?:=" + VALUE + ")?)"
-DISCARD = re.compile(r"\bgit(?:" + OPTION + r"""){0,9}['"]?[\s,(]+['"]?(?:checkout|restore|switch)\b""")
-# What decides the directory: a variable (cwd= in a script, too), a loop, a cd or -C.
-STEP = re.compile(r"(?<![\w$-])([A-Za-z_]\w*)=(" + VALUE + r")|\bfor\s+(\w+)\s+in((?:[ \t]+" + VALUE + ")+)"
-                  r"""|(?:\b(?:cd|pushd)[ \t]+(?:-\S+[ \t]+)?|(?<![\w-])-C[ \t]*|['"]-C['"],\s*)(""" + VALUE + ")")
+# Read loosely on purpose: a needless copy costs nothing, a missed one costs somebody's work. One line with git, gh or a
+# variable before the word is enough, and so is a list over several lines. At most 999 characters between them keep the
+# search short on any text.
+DISCARD = re.compile(r"(?:\bg(?:it|h)\b|\$\{?\w)(?:[^\n]|[,(\[]\s*\n){0,999}?"
+                     r"(?<![\w./-])(?:checkout(?:-index)?|restore|switch)(?![\w./-])")
+SUBSHELL = r"\$\((?:[^()\n]|\([^()\n]*\))*\)"
+VALUE = r"""(?:"(?:[^"\n$]|\$(?!\()|""" + SUBSHELL + r""")*"|'[^'\n]*'|""" + SUBSHELL + r"""|\$\{[^}\n]*\}|\\.|[^\s;&|()<>'",\\\]}])+"""
+# What decides the directory: a cd or -C, in a script also cwd and chdir, a variable, a loop.
+STEP = re.compile(r"""(?:\b(?:cd|pushd)[ \t]+(?:-\S+[ \t]+)?|(?<![\w-])-C[ \t]*|['"]-C['"],\s*|\bcwd['"]?\s*[=:]\s*|\bchdir\(\s*)"""
+                  "(" + VALUE + r")|(?<![\w$-])([A-Za-z_]\w*)=(" + VALUE + r")|\bfor\s+(\w+)\s+in((?:[ \t]+" + VALUE + r")+)"
+                  r"|\bcd[ \t]*(?=$|[;&|)\n])")
 VARIABLE = re.compile(r"\$(?:(\w+)|\{(\w+)\})")
-SAME_REPO = re.compile(r"\$\{?(?:OLD)?PWD\b\}?|\$\(pwd(?: -P)?\)|\$\(git rev-parse --show-toplevel\)")
-UNKNOWN = re.compile(r"[$`{%]")  # still there once the variables are filled in: `$(…)`, `$1`, `{}` of xargs
+SAME_REPO = re.compile(r"""\$\{?(?:OLD)?PWD\b\}?|\$\(pwd(?: -P)?\)|\$\(git rev-parse --show-toplevel\)(?!["']?/)""")
+ODD = re.compile(r"[^\w\s./~@:+,=#*?-]")  # not a plain path once the variables are filled in: `$(…)`, `$1`, `{}` of xargs
 NEW = re.compile(r"mktemp|\$\$|\$RANDOM")  # a directory that the command makes holds no work yet
-ELSEWHERE = re.compile(r"--git-dir|--work-tree|\bGIT_(?:DIR|WORK_TREE)=|-execdir|\bsubmodule\b")
+ELSEWHERE = re.compile(r"(?<!rev-parse )--(?:git-dir|work-tree)\b|\bGIT_(?:DIR|WORK_TREE)=|-execdir")
 HERE_DOCUMENT = re.compile(r"(<<-?[ \t]*(['\"]?)(\w+)\2[^\n]*\n)(.*?^\t*\3)$", re.S | re.M)
 PUSH = re.compile(r"push-ai-god(?!\.sh)")
 
@@ -70,9 +72,9 @@ def git(place, *args, text=None):
 
 
 def places(command, cwd):
-    """Every directory the command may be in: each cd, -C and cwd= in it, from every earlier one. Raises OSError when only
+    """Every directory the command may be in: each cd, -C and cwd in it, from every earlier one. Raises OSError when only
     the shell knows it, but not for a here-document: most of them are just written to a file."""
-    shell = HERE_DOCUMENT.sub(lambda m: m[1] + " " * len(m[4]), command)
+    shell, documents = HERE_DOCUMENT.sub(r"\1", command), "\n".join(m[4] for m in HERE_DOCUMENT.finditer(command))
     elsewhere = ELSEWHERE.search(shell)
     if elsewhere:
         raise OSError(f"{elsewhere[0]} puts it in a directory that this check does not follow")
@@ -90,45 +92,55 @@ def places(command, cwd):
         """Adds to what a variable may hold: after an `if` or in a loop it can be any of them."""
         names[name] = list(dict.fromkeys([*names.get(name, []), *itertools.islice(values, 999)]))[-999:]
 
-    for step in STEP.finditer(command):
-        name, value, loop, words, place = step.groups()
-        if loop:
-            values = [v for word in re.findall(VALUE, words) for v in read(word)]
-            may_be(loop, values + [part for v in values for part in v.split()])
-        elif name:
-            may_be(name, read(value))
-        if name == "cwd":
-            place = value
-        for value in read(place) if place else ():
-            if UNKNOWN.search(value):
-                if NEW.search(value) or not shell[step.start():step.end()].strip():
-                    continue
-                raise OSError(f"only the shell knows which directory {value} is")
-            for base in list(dirs):
-                for path in [os.path.join(base, value), *glob.glob(os.path.join(glob.escape(base), value))]:
-                    path = os.path.normpath(path)
-                    if path not in dirs and os.path.isdir(path):
-                        dirs.append(path)
+    def enter(path):
+        """Adds the directories that a path can mean, from each earlier one; returns whether there is any."""
+        found = [os.path.normpath(p) for base in dirs
+                 for p in [os.path.join(base, path), *glob.glob(os.path.join(glob.escape(base), path))] if os.path.isdir(p)]
+        dirs.extend(p for p in dict.fromkeys(found) if p not in dirs)
+        return bool(found)
+
+    def follow(text, runs_now):
+        """Takes the steps of a text in order."""
+        for step in STEP.finditer(text):
+            place, name, value, loop, words = step.groups()
+            if loop:
+                values = [v for word in re.findall(VALUE, words) for v in read(word)]
+                may_be(loop, values + [part for v in values for part in v.split()])
+            elif name:
+                may_be(name, read(value))
+            else:
+                for path in read(place or "~"):  # a cd alone goes home
+                    if not enter(path) and runs_now and ODD.search(path) and not NEW.search(path):
+                        raise OSError(f"only the shell knows which directory {path} is")
+            follow((value or words or "")[1:], runs_now)  # a value can hold steps too: out=$(cd x && git checkout y)
+
+    follow(shell, runs_now=True)
+    follow(documents, runs_now=False)
     return dirs
 
 
 def keep(command, cwd):
     """Writes the changed tracked files as objects of their own repository, and what is staged of them when that differs;
     returns how many files per repository."""
-    kept = {}
-    for place in places(command, cwd):
+    kept, todo = {}, places(command, cwd)
+    for place in todo:
         try:
             root = git(place, "rev-parse", "--show-toplevel").rstrip("\n")
         except OSError:
             continue  # not in a repository
         if root in kept:
             continue
-        status = git(root, "status", "--porcelain=v2", "-z", "--untracked-files=no", "--no-renames")
+        status = git(root, "status", "--porcelain=v2", "-z", "--untracked-files=no", "--no-renames", "--ignore-submodules=none")
         files, lines = [], []
-        for entry in filter(None, status.split("\0")):
+        for entry in status.split("\0"):
+            if entry[:2] not in ("1 ", "u "):
+                continue  # not a change: some settings add lines such as `# stash 1`
             fields = entry.split(" ", 10 if entry[0] == "u" else 8)  # a conflict has three versions, any other change two
-            (in_index, on_disk), staged, name = fields[1], fields[7], fields[-1]
+            (in_index, on_disk), submodule, staged, name = fields[1], fields[2], fields[7], fields[-1]
             path = os.path.join(root, name)
+            if submodule != "N...":
+                todo.append(path)  # a repository of its own, which --recurse-submodules discards too
+                continue
             if os.path.islink(path):
                 lines.append((name, "", git(root, "hash-object", "-w", "--stdin", text=os.readlink(path)).strip()))
             elif os.path.isfile(path):
@@ -240,7 +252,7 @@ def answer(event):
             notes = [f"ai-god guard kept the {n} changed file(s) of {root} as they were before this command: "
                      f"`git -C {root} cat-file -p <id>`, ids in {LOG}." for root, n in keep(command, event["cwd"]).items()]
         changed = unpublished() if PUSH.search(command) else []
-    except (OSError, Late) as error:
+    except Exception as error:  # also one that nobody foresaw: Claude Code runs the command when a hook crashes
         return ask(event, f"the check of this command failed, so it may discard work or publish a changed limit: {error}")
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
@@ -308,9 +320,10 @@ def self_test():
                                                        **{f: "old\n" for f in ("a.ts", "app/b.ts", "gone.ts", "same.ts")}})
         os.symlink("a.ts", os.path.join(repo, "link"))
         run(repo, "add", "--", "link"), run(repo, "commit", "-qm", "two")
-        for part in ("-C a -c b=c --long=x ", "--a=1,--b=2,", '-C a" -C b" '):
-            check(f"many times {part!r} is read at once", bool(DISCARD.search("git " + part * 999)), False)
-        for command in ("git status", "git diff -- checkout.ts", 'git commit -m "restore it"', "git add -- app/restore.ts",
+        start = time.perf_counter()
+        check("a long line of variables is not a discard", bool(DISCARD.search("$a " * 9999)), False)
+        check("and is read at once", time.perf_counter() - start < 2, True)
+        for command in ("git status", "git diff -- checkout.ts", "git log\nls checkout", "git add -- app/restore.ts",
                         "git clone --no-checkout a b", "git log --oneline", "ls checkout"):
             check(f"not a discard: {command}", bool(DISCARD.search(command)), False)
 
@@ -330,16 +343,25 @@ def self_test():
                         f'R="{repo}"; git -C "$R" restore -SW a.ts', f'R="{repo}"\ncd "$R/app" && git checkout -- b.ts',
                         f'cd "{tmp}" && cd "my repo" && git checkout -f main', f'cd "{repo}" && git diff --name-only | xargs git checkout --',
                         f'cd "{repo}" && for f in a.ts; do git checkout -- "$f"; done', f'cd "{repo}" && git switch --discard-changes main',
-                        f"python3 - <<'E'\nimport subprocess\nsubprocess.run(['git','checkout','--','a.ts'], cwd='{repo}')\nE",
+                        f'bash -c "cd \'{repo}\' && git checkout -- a.ts"', f'G=(git -C "{repo}"); "${{G[@]}}" checkout -- a.ts',
+                        f"python3 - <<'E'\nimport subprocess\nsubprocess.run(['git',\n  'checkout','--','a.ts'], cwd='{repo}')\nE",
+                        f"""node -e "execFileSync('git', ['checkout', '--', 'a.ts'], {{cwd: '{repo}'}})\"""",
+                        f"""python3 -c "os.chdir('{repo}'); os.system('git checkout -- a.ts')\"""",
+                        f'out=$(git -C "{repo}" checkout -- . 2>&1)', f'out="$(cd "{repo}" && git checkout -- . 2>&1)" || echo "$out"',
+                        f'if ! err=$(git -C "{repo}" switch main 2>&1); then echo "$err"; fi',
+                        f'for l in $(cd "{repo}" && git restore . 2>&1); do echo "$l"; done', f'G="git -C \'{repo}\'"; eval "$G checkout -- a.ts"',
+                        f'G=git\ncd "{repo}" && $G checkout -- a.ts', f'cd "{repo}" && gh pr checkout 1 --force',
                         f'python3 -c "subprocess.run([\'git\', \'-C\', \'{repo}\', \'restore\', \'.\'])"',
                         f'cd "{repo}" && git -c core.quotepath=off checkout -- a.ts', f'(cd "{repo}" && git checkout -- .)',
-                        f'T={tmp}; git -C "$T"/my\\ repo --no-pager checkout -- a.ts', f'cd -P "{repo}" && git \\\n  checkout -- a.ts',
+                        f'T={tmp}; git -C ${{T}}/my\\ repo --no-pager checkout -- a.ts', f'cd -P "{repo}" && git \\\n  checkout -- a.ts',
                         f'for r in "{repo}" /nowhere; do git -C "$r" checkout -- .; done',
                         f'R="/nowhere {tmp}/my*"; for r in $R; do git -C "$r" checkout -- .; done', 'for r in my*; do (cd "$r" && git checkout -- .); done',
                         f'if true; then R="{repo}"; else R=/nowhere; fi; pushd "$R" && git checkout -- .',
                         f'cd "{repo}/app" && git -C $(git rev-parse --show-toplevel) checkout -- a.ts'):
             check(f"kept before: {command}", f"of {repo} as they were" in str(tool("Bash", tmp, command=command)), True)
         for command in (f'cd "$(dirname "{repo}/a.ts")" && git checkout -- a.ts', 'ls | xargs -I{} git -C {} checkout -- .',
+                        "ls | xargs -I% git -C % restore .", f'cd "{repo}/app" && git -C "$(git rev-parse --show-toplevel)/../x" checkout .',
+                        f'git --git-dir "{repo}/.git" --work-tree "{repo}" checkout -- a.ts', f'GIT_WORK_TREE="{repo}" git checkout -- a.ts',
                         'while read -r r; do git -C "$r" restore .; done < list', f'f() {{ (cd "$1" && git checkout -- .); }}; f "{repo}"',
                         f'cd `cat place` && git switch main', f'git --work-tree="{repo}" --git-dir="{repo}/.git" checkout -- a.ts',
                         "find . -name .git -execdir git checkout -- . \\;", "cat <<E | while read -r r; do git -C $r checkout .; done\nx\nE"):
@@ -347,9 +369,25 @@ def self_test():
         for command in (f'T=$(cd "$(mktemp -d)" && pwd -P); git clone -q "{repo}" "$T/r" && cd "$T/r" && git checkout -q main',
                         "cat > later.sh <<'E'\ncd \"$1\" && git checkout -- .\nE"):
             check(f"no work can be lost now, no question: {command}", tool("Bash", tmp, command=command), None)
+        for command in ("git rev-parse --git-dir && git checkout -b new", 'git checkout -b new && git commit -m "Bump the submodule"'):
+            check(f"kept without a question: {command}", "as they were" in str(tool("Bash", repo, command=command)), True)
+        lib, app = (new_repo(os.path.join(tmp, name), {"a.ts": "old\n"}) for name in ("lib", "app"))
+        run(app, "-c", "protocol.file.allow=always", "submodule", "add", "-q", lib, "sub"), run(app, "commit", "-qm", "two")
+        run(app, "config", "diff.ignoreSubmodules", "all")
+        write(os.path.join(app, "sub", "a.ts"), "mine\n")
+        check("a changed submodule is kept too", f"of {app}/sub as they were" in
+              str(tool("Bash", app, command="git checkout -f --recurse-submodules main")), True)
+        write(os.path.join(app, "a.ts"), "later\n"), run(app, "stash", "push", "-q"), run(app, "config", "status.showStash", "true")
+        write(os.path.join(app, "a.ts"), "mine\n")
+        check("a line of the status that is not a change is skipped", f"changed file(s) of {app} as" in str(tool("Bash", app, **discard)), True)
+        check("an error that nobody foresaw is the developer's call",
+              asks(answer({"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": discard})), True)
         odd = new_repo(os.path.join(tmp, "odd"), {"two\nlines": "old\n"})
         write(os.path.join(odd, "two\nlines"), "new\n")
         check("a name that the log cannot hold is the developer's call", asks(tool("Bash", odd, **discard)), True)
+        os.environ["HOME"], home = repo, os.environ["HOME"]
+        check("a cd alone goes home", f"of {repo} as they were" in str(tool("Bash", tmp, command="cd && git checkout -- a.ts")), True)
+        os.environ["HOME"] = home
         write(os.path.join(tmp, "slow", "git"), "#!/bin/sh\nexec sleep 9\n"), os.chmod(os.path.join(tmp, "slow", "git"), 0o755)
         path, enough = os.environ["PATH"], DEADLINE
         os.environ["PATH"], DEADLINE = os.path.join(tmp, "slow") + os.pathsep + path, 0.2
