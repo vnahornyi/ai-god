@@ -26,7 +26,8 @@ A meaning written in two homes is a bug: keep the one the table names and point 
   developer's yes this needs a new one only when you had to resolve a conflict.
 - A change that a user of this repo notices has its entry in `CHANGELOG.md` → Unreleased.
 - A change that adds or removes instruction text reports `bin/token-report` before and after.
-- After the merge `install.sh --check` passes.
+- After the yes, merge in the main checkout (how your runtime gets there: its adapter → Worktrees); then
+  `install.sh --check` passes.
 
 ## Changing a skill
 
