@@ -10,7 +10,7 @@ heading; write `—` where a section does not apply.
 Why: the user or business problem. Links: docs, design (frame name), epic.
 
 ## Scope
-- behaviour, screens, platforms included
+- behaviour and the parts of the product included
 
 ## Out of scope
 - …
@@ -26,7 +26,7 @@ Why: the user or business problem. Links: docs, design (frame name), epic.
 | 3 | Implementation: <part 1> | … | … | … |
 | 4 | Implementation: <part 2> | … | … | … |
 | 5 | Tests | scenarios covered | … | … |
-| 6 | Device testing | iOS (…), Android (…), browsers | device matrix | … |
+| 6 | Testing where it runs | platforms, environments, devices | the matrix | … |
 | 7 | Regression | existing flows using the changed code | … | … |
 | 8 | Review and rework | ~N rounds expected | … | … |
 | 9 | Release / docs | if applicable | … | … |

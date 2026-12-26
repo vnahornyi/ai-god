@@ -29,4 +29,4 @@ Inside that one review, check each slice against the slice below it:
   not run.
 
 For a stack built by hand, or one that drifted, verify every parent link first:
-`frontend-craft` → [stacked-branches.md](../../frontend-craft/references/stacked-branches.md).
+[stacked-branches.md](stacked-branches.md).

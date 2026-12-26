@@ -26,7 +26,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = re.compile(r"\b(?:wf-[a-z-]+|ai-workflow|frontend-craft|figma-inspect|design-patterns|seo"
-                   r"|worktree|react-native-animations|apple-neural-engine|realtime-vision-pipeline"
+                   r"|worktree|engineering|react-native-animations|apple-neural-engine|realtime-vision-pipeline"
                    r"|skill-creator|figma-design-to-code|design-in-figma|code-review)(?![\w-])")
 
 

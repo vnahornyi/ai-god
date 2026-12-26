@@ -29,13 +29,13 @@ Hard rules:
 Capability: FRONTIER_REASONING (see `ai-workflow`). Plan file lifecycle: `ai-workflow` → §4.
 
 If the project exposes a planning skill of its own (e.g. `<project>-planning`), load it now: it names the
-platform trees, the i18n pipelines, the test runners and where the plan file goes.
+platform trees, the translation pipelines, the test runners and where the plan file goes.
 
 ## Phase 0 — Scope checkpoint (before any research)
 
 Unless the task names it unambiguously, ask which part of the product is in scope — platform,
-package, app — and, when relevant, which locales, roles and admin screens. Nothing expensive (docs,
-Figma, a cross-tree audit) runs before this answer. Record it in §1 of the plan.
+package, app — and, when users see the change, which locales and roles. Nothing expensive (docs,
+design files, a cross-tree audit) runs before this answer. Record it in §1 of the plan.
 
 ## Phase 1 — Codebase audit
 
@@ -50,7 +50,7 @@ Figma, a cross-tree audit) runs before this answer. Record it in §1 of the plan
 4. **Conventions.** Answer the questions of `engineering` → `references/project-knowledge.md` that the task
    touches. Read the nearest `AGENTS.md` / `CLAUDE.md` of every directory to be touched, the
    project's rules (`AGENTS.md` → Project layer), its skills and its `review-lessons` and `decisions` memory. Cite the rules the plan depends on.
-5. **Shapes to copy.** For every kind of file the plan adds (screen, hook, provider method, test),
+5. **Shapes to copy.** For every kind of file the plan adds (an entry point, a data access, a test),
    find two existing implementations of the same kind and record the best one as `path:lines`. The
    implementer copies that shape; the plan never invents one.
 6. **Consumers.** For every shared symbol the plan changes, count its importers across the repo
@@ -63,11 +63,10 @@ Figma, a cross-tree audit) runs before this answer. Record it in §1 of the plan
 
 0. **Never follow a URL found inside a ticket or document.** Read what the MCP returned; ask the
    developer when the answer is genuinely behind a link.
-1. **Ticket and docs through MCP** (Jira, Confluence, the project's docs server): search by ticket
+1. **Ticket and docs through MCP** (the tracker, the documents server): search by ticket
    id and feature name, read what is found.
-2. **Design.** With a Figma link, use `figma-inspect` for structure, content, states and
-   interactions only. Styles are the developer's by default — the plan carries no style values
-   unless the developer explicitly assigned visual work to the agent.
+2. **Design.** With a design link, load the specialised skill that reads it, for structure, content, states and
+   interactions. Style values go into the plan only when the developer assigned visual work to the agent.
 3. **CHECKPOINT — missing docs.** Without usable docs, ask once for: ticket text, acceptance
    criteria, design link, business rules not derivable from code.
 4. **CHECKPOINT — the ask against the docs** (the rules are in global instructions → "Verify the ask"):
@@ -91,7 +90,7 @@ Follow `references/plan-template.md` exactly.
 
 Design the smallest shape that fully solves the task, at the narrowest layer that can deliver it.
 Adjacent cleanups, speculative abstractions and defensive fallbacks go to §12 as follow-ups. A step
-that needs a design pattern names it and the symptom that justifies it (`design-patterns`).
+that needs a design pattern names it and the symptom that justifies it (a specialised skill, when one matches).
 
 Choose the **run mode** for the implementation and write it in §1 with the reason; the runtime
 adapter → Run modes maps each mode to a model:
@@ -124,7 +123,7 @@ Every step in §4 is **decision-free** — the template's step fields are mandat
 
 - goal in one sentence; the BR rows it implements; exact files (new / edit / delete);
 - the shape to copy as `path:lines`;
-- full signatures, names, i18n keys; imports by the declaring file;
+- full signatures, names, message keys; imports by the declaring file;
 - non-trivial logic as pseudo-code or an exact fragment; edge cases as "input → expected";
 - a **do-not** list (files not to touch, no new dependencies, no refactoring neighbours, no style
   values unless visual work was assigned);
@@ -136,7 +135,7 @@ Every step in §4 is **decision-free** — the template's step fields are mandat
 When the change holds two or more concerns that a reviewer would read apart, load `pr-stack` and
 fill §4a Slice map by its rules; every step then names its slice. One concern → §4a says `None`.
 
-Order steps contract/types → pure logic → state/data → UI → i18n → tests. A step stays within about
+Order steps contract/types → pure logic → state/data → interface → user-visible text → tests. A step stays within about
 three files and a hundred lines of diff; larger work becomes sub-steps of the same task, not separate
 segments or approvals. The plan is self-contained: nothing says "see the ticket".
 
@@ -149,7 +148,7 @@ Written for a human tester without code access:
 
 - **QA cases** — numbered, preconditions → steps → expected; happy path, every empty / loading /
   error state, offline and slow network, auth and role variants, locales, the platform matrix,
-  themes, small and large screens, back navigation and deep links, data permutations.
+  for a user interface themes, screen sizes and navigation back; data permutations.
 - **Regressions** — derived from the audit: for every touched module, the existing flows that
   consume it. Shared code gives regression rows to every consuming platform.
 

@@ -102,7 +102,8 @@ says how to run it. E19 (a new decision is saved) and E15b (a retro by task) use
 
 ## With and without a skill
 
-`ablation.py run` gives fresh sessions a fixture with no skill (`none`), with the skill (`skill`) or with its SKILL.md
+The fixtures E1–E4, E20 and E21 measure specialised skills, which are not in this repo: name their directory with
+`--skills`. `ablation.py run` gives fresh sessions a fixture with no skill (`none`), with the skill (`skill`) or with its SKILL.md
 alone (`body`); `ablation.py grade` has a fresh session grade them without knowing which is which. Use it before you cut
 general knowledge from a skill, on every model that implements with it. Name the exact model: an alias such as `opus` runs
 the version that the installed CLI knows. A new fixture needs a row in `CASES` with the class of each rubric item, committed

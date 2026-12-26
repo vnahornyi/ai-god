@@ -49,7 +49,7 @@ runtime can do so cheaply (a subagent with a lower model) — otherwise it is do
 | IMPLEMENTING — mechanical steps | FAST_ROUTINE, or inline without a subagent | Do not delegate unless it saves more than it costs |
 | REVIEWING | FRONTIER_REASONING | Fresh, independent context; assigns severity and decides the fix for every finding |
 | FIXING | STRONG_GENERAL | Implements the fixes the review decided — section below |
-| JIRA TICKET TEXT | STRONG_GENERAL | Reads a plan or a lightly researched task; never writes code |
+| TICKET TEXT | STRONG_GENERAL | Reads a plan or a lightly researched task; never writes code |
 | PEER REVIEW (someone else's PR) | STRONG_GENERAL; FRONTIER_REASONING for security, data-loss or architectural PRs | Report only what deserves attention |
 
 ## Review → fix routing

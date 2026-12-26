@@ -23,8 +23,8 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
 2. `git status -sb` and the branch. Never work on `main`/`master`; leave unrelated changes alone and
    unstaged; no routine stash.
 3. Load once: `engineering` (the pages its table names for this stage), `AGENTS.md`/`CLAUDE.md` of the touched paths, the project's rules and skills, its
-   `review-lessons` and `decisions` memory, `frontend-craft` (Build mode) for React/RN. Precedence: project rules and skills → `frontend-craft`
-   → the plan. The plan says *what*; it has no authority over *how*.
+   `review-lessons` and `decisions` memory, the specialised skills the router matched (their Build page). Precedence: project rules and skills →
+   specialised skills → `engineering` → the plan. The plan says *what*; it has no authority over *how*.
 
 ## Phase 1 — Implement
 
@@ -39,11 +39,9 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
   compiling without deciding it — an explicit `throw` whose message names the open question, never a
   missing return or a silent default. Without a plan, a business choice the task text does not make
   is the same question.
-- **UI: logic and skeleton only by default.** Styles are the developer's: no spacing, sizes,
-  colours, fonts, radii, shadows, animations, inline styles, new style files, values copied from
-  neighbouring code, or placeholders. Build structure, states, handlers, navigation, data flow,
-  i18n'd text and accessibility from `figma-inspect`'s coverage table. Visual work only when the
-  developer assigned it for this task — then every value carries its source.
+- **A value with no source is not written** — a limit, a size, a timeout, a text, a style value: it comes from the
+  task, the plan, a document, the design or the developer's approval. No placeholders. How much of a user interface
+  is the agent's to style is the developer's preference (`local/profile.md`).
 - Work inline by default. Delegate only an independent piece when it clearly pays for its
   coordination: `references/delegation.md`.
 - **Slices.** When the plan's §4a Slice map is filled, load `pr-stack` and follow its
@@ -60,8 +58,8 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
 1. Run only the checks the developer and the repo authorize; batch them; read full output; report
    what ran and what did not. Do not write tests where the repo requires approval first.
 2. Pre-flight the whole diff: dev leftovers, hardcoded strings, unintended API/signature changes,
-   new `any`/casts, unrequested dependencies, unrelated formatting, behaviour absent from the
-   task/plan, style values in a developer-owned-styles task.
+   new type escapes, unrequested dependencies, unrelated formatting, behaviour absent from the
+   task/plan, values with no source.
 3. Compare each existing function the diff changes or moves with its old version. Where an outcome
    differs for some input, follow every caller to what its user sees now. Show each rule and
    ⚠️ UNVERIFIED fact by something that ran, the failure path included. A caller that is now wrong in

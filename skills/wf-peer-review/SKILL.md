@@ -23,14 +23,14 @@ learning loop once the developer has answered those comments.
 1. **Fetch the PR** read-only (`gh pr view`, `gh pr diff`, or the hosting MCP): title, description,
    base, head, file list, existing review threads. Never check out over the developer's work: use a
    separate worktree or read the diff remotely.
-2. **Intent.** Ticket through Jira MCP, docs through the docs MCP, the project's rules and skills
+2. **Intent.** The ticket and the documents through their tools, the project's rules and skills
    (local overlay `projects/<project>/`). The description is a claim to verify, not the requirement.
 3. **Bug hunt** with the runtime's built-in code-review command on the PR (runtime adapter → Review
    engine), report-only — nothing posted, nothing changed. Candidates only.
 4. **Contract pass** — what the engine does not know: acceptance criteria met, business rules,
    API/type contract and its other consumers (`rg` importers of every changed shared symbol), outcomes
    that changed for existing callers, missing
-   loading/empty/error states, i18n holes, tests that would pass on the old code, description vs diff.
+   loading/empty/error states, translation holes, tests that would pass on the old code, description vs diff.
 5. **Design pass** — the five questions of `engineering` → `references/solid.md` over the changed units; report a
    violation only with its change scenario.
 6. **Reader questions** — run `wf-review` → `references/reader-questions.md` over the whole diff, as a
@@ -43,7 +43,7 @@ learning loop once the developer has answered those comments.
 ## What counts as "deserves attention"
 
 A bug or regression · a broken API/type contract · a ticket rule not implemented · shared or core code
-changed without its consumers handled · security or data loss · a missing state · an i18n hole ·
+changed without its consumers handled · security or data loss · a missing state · a translation hole ·
 tests that do not test the change · the description claiming something the diff does not do · a
 violated project rule · a reader question that meets its trigger (in its own list). Nothing else is
 reported.

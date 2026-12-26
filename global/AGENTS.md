@@ -46,8 +46,8 @@ When relying on an exception, verify the exception's stated condition against th
 
 ## Browser use
 
-When opening any link or URL — including a local dev server on `localhost` — always use the user’s
-external browser (the signed-in one). Do not open links in the in-app browser.
+Open links, local servers included, where `~/Developer/ai-god/local/profile.md` says. When it says nothing and the
+choice matters (a sign-in, the developer's own session), ask.
 
 ## Runtime adapter
 
@@ -91,7 +91,7 @@ what reaches them in the session window is translated. Two private settings in
 
 - `session_language` — the language of your replies in the session. Missing file or key → reply in
   the language the developer writes in.
-- `ticket_language` — Jira text and Tempo worklog descriptions. A project's `rules.md` may override
+- `ticket_language` — tracker text and worklog descriptions. A project's `rules.md` may override
   it. Missing → `session_language`.
 
 Quote code, identifiers, commands and verbatim sources in their original language.

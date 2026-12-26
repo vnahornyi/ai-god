@@ -23,7 +23,7 @@ solve it, at the narrowest layer that can.
 
 ## What wins when two texts disagree
 
-The developer, then the project (its rules, its memory, the idiom of the code around the change), then a
+The developer (chat, then `local/profile.md`), then the project (its rules, its memory, the idiom of the code around the change), then a
 specialised skill, then this one. A rule here is the default where the project is silent.
 
 ## Before the first change

@@ -8,7 +8,7 @@ Checks per skill: frontmatter keys exactly `name` and `description`; `name` equa
 is lowercase-hyphenated (≤ 64); description non-empty, ≤ 1,024 chars, no angle brackets; body
 ≤ 500 lines and ≤ 20,000 chars (≈ 5,000 tokens); relative markdown links resolve; reference files
 over 100 lines open with `## Contents`; the `ai-workflow` router names the skill; no runtime tool
-or model names in skill text (README → "Writing agent-neutral skills"). Prints `file:line: message`;
+or model names in skill text (README → "Writing agent-neutral skills"); no name of a stack in Core. Prints `file:line: message`;
 exits 1 on any public error.
 """
 import glob
@@ -28,6 +28,13 @@ LEAK_ALLOWED = set()  # files allowed to name runtime tools; none today
 NON_ENGLISH = re.compile(r"[\u0400-\u04FF]")
 ENGLISH_DOCS = ["global/AGENTS.md", "AGENTS.md", "README.md", "INSTALL.md", "CHANGELOG.md", "adapters/**/*.md",
                 "docs/**/*.md", "decisions/**/*.md"]
+# Core names no stack: a framework, a UI library, a design tool, a tracker or a mobile platform belongs to a
+# specialised skill in the overlay (decision 0028). Names that are also English words count only as written.
+STACK = re.compile(r"(?<![A-Za-z])(?:(?i:reanimated|redux|figma|lottie|jira|confluence|jest|lingui|typescript|"
+                   r"javascript|ios|android|xcode|core ml|swiftui|jetpack compose|django|rails|angular|svelte)"
+                   r"|React|react-native|Expo|Tempo|Vue)(?![A-Za-z])")
+# Its files are owned by another session, which has the list; drop this entry when it is cleaned.
+STACK_EXEMPT = ("skills/pr-stack/",)
 MAX_DESC, MAX_LINES, MAX_CHARS, TOC_OVER = 1024, 500, 20000, 100
 
 
@@ -94,7 +101,31 @@ def lint_skill(skill_dir, router_text, root):
                 errors.append(f"{mrel}:{number}: runtime tool or model name '{LEAK.search(line).group(0)}'")
             if NON_ENGLISH.search(line):
                 errors.append(f"{mrel}:{number}: non-English text")
+            if STACK.search(line) and not mrel.startswith(STACK_EXEMPT):
+                errors.append(f"{mrel}:{number}: names a stack, '{STACK.search(line).group(0)}'")
     return errors
+
+
+def lint_stack(path, root):
+    if not os.path.exists(path):
+        return []
+    return [f"{os.path.relpath(path, root)}:{number}: names a stack, '{STACK.search(line).group(0)}'"
+            for number, line in enumerate(open(path, encoding="utf-8"), 1) if STACK.search(line)]
+
+
+def index_warnings(overlay):
+    """The router reads this index; a row without a skill, or a personal skill without a row, is named."""
+    path = os.path.join(overlay, "skills", "INDEX.md")
+    if not os.path.exists(path):
+        return []
+    named = set()
+    for line in open(path, encoding="utf-8"):
+        cells = line.split("|")
+        if len(cells) > 3:
+            named |= set(re.findall(r"`([a-z0-9-]+)`", cells[2]))
+    present = {os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(overlay, "skills", "*", "SKILL.md"))}
+    return ([f"local/skills/INDEX.md: names `{n}`, which is not there" for n in sorted(named - present)]
+            + [f"local/skills/INDEX.md: no row for `{n}`; it loads by its description alone" for n in sorted(present - named)])
 
 
 def lint_english(root):
@@ -119,8 +150,10 @@ def run(root):
                         + glob.glob(os.path.join(overlay, "skills", "*", ""))):
         if os.path.exists(os.path.join(skill, "SKILL.md")):
             warnings += [w for w in lint_skill(skill.rstrip("/"), None, root)
-                         if "tool or model name" not in w and "non-English" not in w]
+                         if not any(m in w for m in ("tool or model name", "non-English", "names a stack"))]
+    errors += lint_stack(os.path.join(root, "global", "AGENTS.md"), root)
     errors += lint_english(root)
+    warnings += index_warnings(overlay)
     if router is not None:
         for name in sorted(set(re.findall(r"`(wf-[a-z0-9-]+)`", router))):
             if not os.path.exists(os.path.join(root, "skills", name, "SKILL.md")):
@@ -171,6 +204,26 @@ def self_test():
         good = lint_skill(os.path.join(tmp, "skills", "good"), router, tmp)
         if good:
             failures.append(f"good: clean skill flagged {good}")
+        with tempfile.TemporaryDirectory() as place:
+            path = os.path.join(place, "AGENTS.md")
+            for line, named in [("Figma", True), ('a "jira" ticket', True), ("see skills/react-native/x.md", True),
+                                ("iOS-only", True), ("`Jest`", True), ("React.", True),
+                                ("they react to it", False), ("the tempo of work", False), ("a gesture, a suggestion", False)]:
+                open(path, "w").write(line + "\n")
+                if bool(lint_stack(path, place)) != named:
+                    failures.append(f"stack name in {line!r}: expected {named}")
+            os.makedirs(os.path.join(place, "skills", "kept"))
+            open(os.path.join(place, "skills", "kept", "SKILL.md"), "w").write("x")
+            os.makedirs(os.path.join(place, "skills", "unlisted"))
+            open(os.path.join(place, "skills", "unlisted", "SKILL.md"), "w").write("x")
+            open(os.path.join(place, "skills", "INDEX.md"), "w").write("| T | Skill |x|\n| a | `kept` |x|\n| b | `gone` |x|\n")
+            found = " ".join(index_warnings(place))
+            if not ("`gone`" in found and "`unlisted`" in found and "`kept`" not in found):
+                failures.append(f"index warnings: {found}")
+        stacked = os.path.join(tmp, "skills", "good", "references", "r.md")
+        open(stacked, "w").write("# R\nUse Figma.\n")
+        if not any("names a stack" in e for e in lint_skill(os.path.join(tmp, "skills", "good"), router, tmp)):
+            failures.append("a stack name in a skill passes")
     for f in failures:
         print("FAIL", f)
     print(f"self-test: {len(failures)} failure(s)")

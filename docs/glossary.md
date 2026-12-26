@@ -10,7 +10,7 @@ of defining the term again.
 |---|---|---|
 | stage skill | The one `wf-*` skill that decides what a task may do: plan, implement, debug, review, ticket, retro | `ai-workflow` → routing table |
 | engineering practice | What holds in any language: framing, consumers, data and contracts, tests, SOLID, project knowledge | `engineering` |
-| domain skill | A skill about a technology or area (`frontend-craft`, `react-native-animations`, `seo`…) loaded beside the stage skill when its trigger matches | `ai-workflow` → routing table |
+| specialised skill | A developer's own skill about a framework, tool, platform or field, loaded beside the stage skill when its row in the index matches | `docs/local-skills.md`; decision 0028 |
 | capability class | A model tier named by what it must do — FRONTIER_REASONING, STRONG_GENERAL, FAST_ROUTINE — mapped to concrete models only in the adapters | `ai-workflow/references/model-policy.md` |
 | run mode | `interactive` (the developer is waiting or the work needs a device or back-and-forth) or `background` (independent, command-verified, decision-free) | `wf-plan` → Phase 3; adapter → Run modes |
 | adapter | The one file per runtime that maps capabilities, models, subagents and the browser to that runtime's tools | `adapters/<runtime>/runtime.md` |

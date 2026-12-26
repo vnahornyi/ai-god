@@ -45,7 +45,7 @@ Check the edges: empty list, `null`/missing field, error response, double call.
 Components and screens: every state (loading, empty, error, disabled, offline), navigation in and
 out, back behaviour, accessibility labels. Compare with the sibling platform when one exists.
 
-## 7. i18n
+## 7. User-visible text
 
 New strings → present in every catalog that extracts that path; no hardcoded user-facing text;
 count-dependent grammar handled the project's way.

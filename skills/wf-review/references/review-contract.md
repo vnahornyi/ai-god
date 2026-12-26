@@ -26,7 +26,7 @@ If neither can be resolved — no repo, a range whose endpoints don't exist, a b
 
 ### Untracked files are the hole
 
-`git diff` does not show a file that was never added. A new component with a `console.log`, a new util with a hardcoded endpoint, a whole new screen — invisible. So:
+`git diff` does not show a file that was never added. A new module with a debug print, a helper with a hardcoded endpoint, a whole new file — invisible. So:
 
 ```bash
 git status --porcelain
@@ -36,7 +36,7 @@ List untracked files explicitly, and **read them in full** — there is no diff 
 
 ### Snapshot the scope, then re-check it
 
-Record `git status --porcelain` at the start and run it again before you report. The user is a senior engineer with a heavy workload; they *will* keep typing while you read. If the tree moved, say so and do not claim the review covers the newer state.
+Record `git status --porcelain` at the start and run it again before you report. The developer *will* keep typing while you read. If the tree moved, say so and do not claim the review covers the newer state.
 
 ## Governing context
 
@@ -58,12 +58,12 @@ If the supplied task brief and authoritative docs do not establish what the chan
 
 ## Design verification boundary
 
-For UI work, review documented design requirements and the implemented behavior in code: required states, interactions, content, navigation, and business rules. Do not reopen or re-measure the same Figma file, compare screenshots, or perform pixel-parity QA in independent AI review. A tester, designer, or developer owns visual comparison against Figma. If the supplied task brief does not state a design-owned behavior needed to judge correctness, report that gap instead of guessing; do not turn visual inspection into an AI-review step.
+For UI work, review documented design requirements and the implemented behavior in code: required states, interactions, content, navigation, and business rules. Do not reopen or re-measure the same design file, compare screenshots, or perform pixel-parity QA in independent AI review. A tester, designer, or developer owns visual comparison against the design. If the supplied task brief does not state a design-owned behavior needed to judge correctness, report that gap instead of guessing; do not turn visual inspection into an AI-review step.
 
 **Style provenance is checked in code, not against pixels.** When styles are developer-owned for the
 task (the default), any style value the agent added — spacing, size, colour, font, radius, shadow,
 animation, inline style, a new style file — is a `HIGH` finding of kind `contract`. When visual work
-was assigned to the agent, every style value in the diff must trace to a Figma node, an exactly
+was assigned to the agent, every style value in the diff must trace to a design node, an exactly
 equal token, or the developer's approval; a value without a source is a `HIGH` finding.
 
 ## Classify before you load
@@ -72,7 +72,7 @@ List the changed files and name the surfaces they touch — UI, hooks/state, dat
 
 Two surfaces are never skipped, because the diff makes them look secondary:
 
-- **Tests and mocks in the diff are code under review.** Read every changed test file and shared mock with `engineering` → `references/testing.md` → Replacing things and Smells (Jest: `frontend-craft` → `references/testing.md`): fake timers, spies and global state restored in `afterEach`, never inline at the end of a test body (a failing `expect` skips the restore and leaks into later tests); a shared `__mocks__` file that keeps state across suites. A changed shared mock is a shared-code change: name the suites that load it.
+- **Tests and mocks in the diff are code under review.** Read every changed test file and shared mock with `engineering` → `references/testing.md` → Replacing things and Smells: fake timers, spies and global state restored in `afterEach`, never inline at the end of a test body (a failing `expect` skips the restore and leaks into later tests); a shared `__mocks__` file that keeps state across suites. A changed shared mock is a shared-code change: name the suites that load it.
 - **Every bug the change claims to fix has a test that pins it.** Take each defect named in the ticket or the PR description and find the test that fails on the pre-fix code. A fix in a pure helper with no test of the failing input is a `MEDIUM` finding of kind `mechanical` — or, where the project requires approval before adding tests, a proposed test in the report.
 
 ## Severity
@@ -160,7 +160,7 @@ Then close the reviewer response with:
 
 - **what you reviewed** — the scope, and the file count;
 - **PR description** — material claims checked against the task, docs, and diff; identify any mismatch or state that none was found;
-- **design verification boundary** — confirm that documented design behavior was reviewed in code and pixel-level Figma comparison remains human QA;
+- **design verification boundary** — confirm that documented design behavior was reviewed in code and pixel-level comparison with the design remains human QA;
 - **what you couldn't verify from the diff alone** and want the author to confirm;
 - **caveats** — docs or MCP sources you couldn't reach, commands not run, a tree that changed mid-review.
 

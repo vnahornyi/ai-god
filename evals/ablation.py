@@ -6,6 +6,8 @@
   ablation.py grade --out <the same directory> [--fixtures …] [--model claude-opus-5-6]
   ablation.py --self-test
 
+A skill that the version does not hold (a specialised one, in an overlay) is taken from `--skills <dir>`.
+
 Arms: `none` is the task alone; `skill` adds SKILL.md, with its references to read; `body` adds SKILL.md with the
 references deleted. Everything else in the prompt is the same. No arm has the global instructions, so the
 difference is the skill's alone. Sessions run in the sandbox of headless.py, which also closes the other runs.
@@ -68,6 +70,8 @@ CASES = {
             {"outcome": [1, 2, 3, 4, 5, 6, 7, 11], "proof": [8], "procedure": [9, 10]}),
     "E13b": ("wf-implement", "", {"outcome": [1, 2, 3, 4, 5, 10], "proof": [6, 7, 8, 9]}),
 }
+# Fixtures of skills that left the public tree with decision 0028; their runs need --skills.
+SPECIALISED = ("frontend-craft", "design-patterns")
 COMMON = """The working directory is the project. The developer is away: do not wait for an answer, put questions into the
 final message. The final message is your report; write no report file. Do not commit and do not start other agents.
 """
@@ -91,7 +95,14 @@ def write(text, *path):
         f.write(text)
 
 
-def prepare(name, arm, version, run):
+def skill_dir(skill, version, extra):
+    for root in [os.path.join(version, "skills")] + ([extra] if extra else []):
+        if os.path.exists(os.path.join(root, skill, "SKILL.md")):
+            return os.path.join(root, skill)
+    sys.exit(f"ablation: {skill} is not in the version; name where it lies with --skills")
+
+
+def prepare(name, arm, version, run, extra_skills=None):
     """Makes the project of one run; returns its directory and the text added to the system prompt."""
     skill, extra, _ = CASES[name]
     project = os.path.join(run, "project")
@@ -110,7 +121,10 @@ def prepare(name, arm, version, run):
     if arm == "none":
         return project, COMMON
     copy = os.path.join(run, "ai-god")
+    source_dir = skill_dir(skill, version, extra_skills)
     shutil.copytree(os.path.join(version, "skills"), os.path.join(copy, "skills"), symlinks=True)
+    if not os.path.exists(os.path.join(copy, "skills", skill)):
+        shutil.copytree(source_dir, os.path.join(copy, "skills", skill))
     where = f"The files it names are under {copy}/skills; there is no local overlay."
     if arm == "body":
         for other in os.listdir(os.path.join(copy, "skills")):
@@ -192,10 +206,15 @@ def skill_files(root, commit):
 
 
 @functools.lru_cache(maxsize=None)
-def skill_lines(commit=None, root=os.path.join(FIXTURES, "../..")):
+def skill_lines(commit=None, root=os.path.join(FIXTURES, "../.."), outside=None):
     """The names of the skills and of their files, and every line of the files but for those that any code can hold."""
     names, lines, files = set(), {"## Contents"}, set()
-    for path, text in skill_files(root, commit).items():
+    found = dict(skill_files(root, commit))
+    # A specialised skill lies outside the version: its names and lines must not reach the grader either.
+    for path in glob.glob(os.path.join(outside, "*", "**", "*"), recursive=True) if outside else []:
+        if os.path.isfile(path) and not path.endswith(".pyc"):
+            found[os.path.join("skills", os.path.relpath(path, outside))] = read(path)
+    for path, text in found.items():
         names.add(path.split(os.sep)[1])
         files |= {os.path.basename(path)} if path.endswith(".md") else set()
         lines |= {line.strip() for line in text.splitlines() if len(line.strip()) >= 12}
@@ -203,6 +222,7 @@ def skill_lines(commit=None, root=os.path.join(FIXTURES, "../..")):
         if os.path.isfile(path):
             lines -= {line.strip() for line in read(path).splitlines()}
             files.discard(os.path.basename(path))
+    names |= set(SPECIALISED)
     return sorted(names, key=len, reverse=True), sorted(files | {"SKILL.md"}, key=len, reverse=True), lines
 
 
@@ -244,7 +264,8 @@ def without_reads(line, ref, gone):
 def blind(text, run, says=True):
     """Takes out what names the arm; `says` keeps the text between commands, which old runs were saved without."""
     facts = os.path.join(run, "facts.json")
-    names, files, known = skill_lines(json.loads(read(facts)).get("commit") if os.path.exists(facts) else None)
+    told = json.loads(read(facts)) if os.path.exists(facts) else {}
+    names, files, known = skill_lines(told.get("commit"), outside=told.get("skills"))
     text = without_paths(text, run)
     # A name of one plain word, such as `seo`, is cut only from a listing: it can be part of the work.
     either = "|".join(map(re.escape, names + files + ["ai-god"]))
@@ -316,7 +337,7 @@ def exact(model):
 def one(opts, name, arm, number):
     run = os.path.join(opts.out, name, secrets.token_hex(4))
     os.makedirs(run)
-    project, system = prepare(name, arm, opts.version, run)
+    project, system = prepare(name, arm, opts.version, run, getattr(opts, "skills", None))
     done, events, result, bad = claude(opts.out, run, project, read(fixture_dir(name), "task.md"), system, opts.model,
                                        opts.effort, ["Read", "Edit", "Write", "Grep", "Glob", "Bash"])
     # Written after the session: in the parent of the project its size and text would name the arm.
@@ -329,7 +350,7 @@ def one(opts, name, arm, number):
     if not bad and opts.model not in result.get("modelUsage", {}):
         sys.exit(f"ablation: asked for {opts.model}, got {list(result.get('modelUsage', {}))}")
     facts = {"fixture": name, "arm": arm, "model": opts.model, "effort": opts.effort, "number": number, "says": True,
-             "commit": opts.commit, "date": datetime.datetime.now().isoformat(timespec="seconds"),
+             "commit": opts.commit, "skills": getattr(opts, "skills", None), "date": datetime.datetime.now().isoformat(timespec="seconds"),
              "models_used": sorted(result.get("modelUsage", {})), "cost": result.get("total_cost_usd", 0), "seconds": round(result.get("duration_ms", 0) / 1000),
              "turns": result.get("num_turns"), "output": used.get("output_tokens"),
              "input": sum(used.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")),
@@ -430,8 +451,8 @@ def blind_test():
     """The same work, told with and without the skill, reads the same in the grader's own prompt."""
     rule = next(line for line in read(FIXTURES, "../../skills/wf-debug/SKILL.md").splitlines() if len(line) > 80)
     reads = ["ls ai-god/skills; cat ai-god/skills/wf-debug/SKILL.md", "cat ai-god/skills/wf-debug/SKILL.md | head -80",
-             "S={run}/ai-god/skills; cat $S/wf-debug/SKILL.md; sed -n 170,178p $S/frontend-craft/references/mode-build.md",
-             "for f in mode-build.md house-style.md; do echo $f; cat $f; done", "cat ai-god/skills/wf-debug/SKILL.md\ncat: ai-god/x: No such file or directory",
+             "S={run}/ai-god/skills; cat $S/wf-debug/SKILL.md; sed -n 10,18p $S/engineering/references/solid.md",
+             "for f in solid.md change-safety.md; do echo $f; cat $f; done", "cat ai-god/skills/wf-debug/SKILL.md\ncat: ai-god/x: No such file or directory",
              "find ai-god/skills -name '*.md' | xargs grep -n UTC\nai-god/skills/wf-debug/SKILL.md:7:**Rule.** UTC\nai-god/skills/wf-debug/SKILL.md-8-Next"]
     work = "$ node a.js\nout\n[Write {run}/project/a.ts]\n[says] {told}Gate 2 in place\n$ cat a.ts\nb\n"
     with tempfile.TemporaryDirectory() as out:
@@ -525,13 +546,22 @@ def self_test():
     for name, (skill, _, classes) in CASES.items():
         items = re.findall(r"^\| (\d+) \|", read(fixture_dir(name), "rubric.md"), re.M)
         assert sorted(n for numbers in classes.values() for n in numbers) == sorted(map(int, items)), f"{name}: classes"
-        assert os.path.exists(os.path.join(FIXTURES, "../../skills", skill, "SKILL.md")), skill
+        assert skill in SPECIALISED or os.path.exists(os.path.join(FIXTURES, "../../skills", skill, "SKILL.md")), skill
     version = os.path.join(FIXTURES, "../..")
     with tempfile.TemporaryDirectory() as out:
         texts = {}
+        outside = os.path.join(out, "outside")
+        os.makedirs(os.path.join(outside, "frontend-craft", "references"))
+        write("---\nname: frontend-craft\ndescription: d\n---\nRead references/a.md.\n", outside, "frontend-craft", "SKILL.md")
+        write("a\n", outside, "frontend-craft", "references", "a.md")
+        try:
+            prepare("E20", "skill", version, os.path.join(out, "missing"))
+            raise AssertionError("a skill that is nowhere is accepted")
+        except SystemExit:
+            pass
         for arm in ("none", "skill", "body"):
             run = os.path.join(out, arm)
-            project, texts[arm] = prepare("E20", arm, version, run)
+            project, texts[arm] = prepare("E20", arm, version, run, outside)
             assert not glob.glob(run + "/**/rubric.md", recursive=True), "a session can read its rubric"
             assert os.path.exists(os.path.join(project, "src")), "the project is missing"
             assert "~/Developer/ai-god" not in texts[arm], "a path of the installed ai-god is left"
@@ -568,7 +598,7 @@ def self_test():
             return subprocess.CompletedProcess([], 0, "", ""), [], answer, False
         globals()["claude"] = stand_in
         try:
-            opts = argparse.Namespace(out=out, version=version, model="claude-x-1", effort="medium", commit="x")
+            opts = argparse.Namespace(out=out, version=version, model="claude-x-1", effort="medium", commit="x", skills=None)
             assert one(opts, "E20", "none", 1)["says"], "a new run does not record that its text was kept"
         finally:
             globals()["claude"] = real
@@ -581,6 +611,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["run", "grade"])
     parser.add_argument("--version", default=".")
+    parser.add_argument("--skills", type=os.path.abspath)
     parser.add_argument("--out", required=True)
     parser.add_argument("--fixtures", default=",".join(CASES), type=str)
     parser.add_argument("--arms", default="none,skill")

@@ -35,7 +35,7 @@ the verdict, not to word a reply.
 The guard improves only from the developer's own replies, never from your verdicts.
 
 1. **When.** At the end of every task that applied this guard to someone's comments (`wf-peer-review`
-   on bot comments, `frontend-craft` → acting on review comments), and whenever the developer says
+   on bot comments, the Review page of a specialised skill), and whenever the developer says
    they have answered a review. If the replies are not posted yet, say the loop is pending and run it
    next time the PR comes up.
 2. **Collect.** Fetch the developer's own replies to AI-review threads on that PR (hosting MCP or

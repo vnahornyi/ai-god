@@ -38,7 +38,7 @@ expect "the first file survives a second install" holds "FIRST own rules"
 expect "so does the second" holds "SECOND own rules"
 
 fresh skill
-mkdir -p "$H/.claude/skills/seo"; echo "own skill" > "$H/.claude/skills/seo/SKILL.md"; run --agent claude >/dev/null
+mkdir -p "$H/.claude/skills/worktree"; echo "own skill" > "$H/.claude/skills/worktree/SKILL.md"; run --agent claude >/dev/null
 expect "a replaced skill is kept" holds "own skill"
 expect "and not where the runtime scans for skills" test -z "$(find "$H/.claude/skills" -maxdepth 1 ! -type l ! -path "$H/.claude/skills")"
 
@@ -77,13 +77,19 @@ expect "for the check too" run --agent all --check
 
 fresh update
 run --agent claude >/dev/null
-mkdir "$R/skills/added"; echo new > "$R/skills/added/SKILL.md"; rm -r "$R/skills/seo"; run --agent claude >/dev/null
+mkdir "$R/skills/added"; echo new > "$R/skills/added/SKILL.md"; rm -r "$R/skills/worktree"; run --agent claude >/dev/null
 expect "an update links a new skill" test -f "$H/.claude/skills/added/SKILL.md"
-expect "and drops a removed one" test ! -L "$H/.claude/skills/seo"
+expect "and drops a removed one" test ! -L "$H/.claude/skills/worktree"
+
+fresh overlaid
+run --agent claude >/dev/null
+mkdir -p "$R/local/skills"; mv "$R/skills/worktree" "$R/local/skills/worktree"; run --agent claude >/dev/null
+expect "a skill that moved to the overlay is linked from there" test "$(readlink "$H/.claude/skills/worktree")" = "$R/local/skills/worktree"
+expect "and the check finds no drift" run --agent claude --check
 
 fresh moved
 run --agent all >/dev/null
-mv "$R" "$R-new"; R="$R-new"; rm -r "$R/skills/seo"; run --agent all > "$TMP/output"
+mv "$R" "$R-new"; R="$R-new"; rm -r "$R/skills/worktree"; run --agent all > "$TMP/output"
 expect "after a move every link leads to the new place" test -z "$(find "$H" -type l -exec readlink {} + | grep -v "^$R/")"
 expect "and the settings with the former path are named" grep -q "^DRIFT .*settings.json lacks hooks.PreToolUse: .*$R/bin/guard" "$TMP/output"
 

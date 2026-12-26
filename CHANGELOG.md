@@ -9,12 +9,23 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### ai-god holds engineering practice only; specialised skills are yours
+
+- What: `frontend-craft`, `react-native-animations`, `figma-inspect`, `figma-to-lottie`, `design-patterns`, `seo`,
+  `apple-neural-engine` and `realtime-vision-pipeline` left the public tree. `wf-jira-task` is now `wf-ticket` and
+  names no tracker. The router reads your `local/skills/INDEX.md` (`docs/local-skills.md`). Core no longer says who
+  styles a user interface or which browser opens a link: `local/profile.md` does.
+- For: everybody who used one of those skills, or the Jira calls.
+- To do: before you update, copy what you use: `git -C ~/Developer/ai-god archive v1.1.0 skills/<name> | tar -x -C
+  ~/Developer/ai-god/local`, add its row to the index, describe your tracker in `local/company/tracker.md`, then run
+  `install.sh`.
+
 ### An engineering practice for any language, with SOLID checked
 
 - What: a new skill, `engineering`, holds what does not depend on a stack: framing the problem, consumers of a change,
   data and contracts, tests, SOLID as five checks with evidence, and a map of project knowledge. A plan now has a
   Design check, which `plan-check` requires; review has a design pass and reports a violation only with the change it
-  would hurt. `frontend-craft` keeps what is about React and Jest.
+  would hurt. What is about one stack is not in it.
 - For: everybody.
 - To do: run `install.sh`. A plan written before this version fails `plan-check` on the new section only.
 

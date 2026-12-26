@@ -9,9 +9,9 @@ Sections of the template below:
 - §3 Problem framing & architecture decision
 - §4a Slice map
 - §4 Implementation steps
-- §5 i18n
+- §5 User-visible text and locales
 - §6 Unit tests
-- §7 Snapshot tests
+- §7 Other checks
 - §8 Manual QA cases
 - §9 Regression checklist
 - §10 Scope of work (no hours)
@@ -36,12 +36,12 @@ their original language.
 
 ## 1. Task
 
-**Scope:** <platform / package / app> — confirmed with the developer, not assumed.
-Locales: … · Roles: … · Admin screens: yes/no
+**Scope:** <platform / package / service> — confirmed with the developer, not assumed.
+Locales: … · Roles: … · Other: …
 
 **Goal (one paragraph):** …
 
-**Source of truth:** <ticket> · <docs> · <Figma link + frame name>
+**Source of truth:** <ticket> · <docs> · <design link>
 
 **Acceptance criteria**
 - [ ] …
@@ -91,7 +91,7 @@ else.
 | ID | Condition (input / state) | Expected (output / behaviour) | Source |
 |----|---------------------------|-------------------------------|--------|
 | BR-1 | `items.length === 0` | empty state with retry hidden | ticket AC-2 |
-| BR-2 | `price === null` | row hidden, not "0" | Figma frame "Card / no price" |
+| BR-2 | `price === null` | row hidden, not "0" | design "Card / no price" |
 
 Invariants: … (what must hold in every state, e.g. "label and action come from the same branch")
 
@@ -154,24 +154,23 @@ Every field is filled. The implementer decides nothing that is not written here.
 **Goal:** <one sentence about behaviour>
 **Rules:** BR-1, BR-3 (or `none` for a step with no business branch)
 **Slice:** `<n>-<slug>` from §4a (or `none` when §4a is None)
-**Files:** `path/a.tsx` (new) · `path/b.ts` (edit)
-**Copy the shape of:** `path/existing.tsx:40-85`
+**Files:** `path/a.ext` (new) · `path/b.ext` (edit)
+**Copy the shape of:** `path/existing.ext:40-85`
 **Signatures / names:**
-```ts
-type FooPropsType = { … };
-export function useFoo(id: number): FooStateType
 ```
-**Imports:** `useBar` from `path/declaring-file` (by the declaring file, never a barrel)
+<signatures, type and message names in the project's language>
+```
+**Imports:** each new name with the file that declares it
 **Logic:** pseudo-code or exact fragment for anything non-trivial
 **Edge cases:** `[]` → empty state (BR-1) · `null` price → hide row (BR-2) · 403 → …
-**Do not:** touch `path/x` · add dependencies · refactor neighbours · add style values · add comments
+**Do not:** touch `path/x` · add dependencies · refactor neighbours · add a value with no source
 **Stop if:** <each ⚠️ UNVERIFIED fact or place where the code may differ> → stop, report, do not improvise
 **Done when:** `<command>` passes · <observable behaviour>
-**Scope:** type `new logic | port | mechanical | contract` · files new/edit/delete `2/3/0` · diff `~60–100` lines · contract change `no` · consumers `7 (web 3, mobile 4)` · check on `iOS, Android` · unknowns `…` · depends on `backend: …` · tests `1 file, ~6 cases | on request`
+**Scope:** type `new logic | port | mechanical | contract` · files new/edit/delete `2/3/0` · diff `~60–100` lines · contract change `no` · consumers `7 (2 modules)` · check on `every place it runs` · unknowns `…` · depends on `backend: …` · tests `1 file, ~6 cases | on request`
 
 ### Step 2 — …
 
-## 5. i18n
+## 5. User-visible text and locales
 
 New/changed strings, where each lives, every catalog it lands in, and the exact extract/compile
 commands (from the project's planning skill, verified in its package scripts). Name which locale
@@ -183,17 +182,17 @@ needs human translation.
 
 | Test file | Subject | Cases |
 |-----------|---------|-------|
-| `…/__tests__/foo.test.ts` | `useFoo` | happy path; empty; API error; unauthorized |
+| `<test file>` | `<unit>` | happy path; empty; API error; unauthorized |
 
 Mocks needed and the existing mock helper to reuse. **Run:** `<verified command>`
 
-## 7. Snapshot tests
+## 7. Other checks (contract, snapshot, migration, load)
 
-| Component | States | Snapshot dir |
+| Subject | Cases | Where the expected output lives |
 |-----------|--------|--------------|
-| `<Foo/>` | default; loading; empty; error; long title | `…/__snapshots__/` |
+| `<subject>` | default; empty; error; large input | `<path>` |
 
-**Run / update:** `<command>` · `<command> -u`
+**Run / update:** `<command to run>` · `<command to update>`
 
 ## 8. Manual QA cases
 
@@ -210,7 +209,7 @@ platform matrix from §1 · themes · small/large screens · back navigation, de
 |----------------|----------------------|---------------|
 
 Also: persisted/cached data and migrations · analytics events · deep links and push · back
-navigation. Shared code → rows for every consuming platform, including its i18n catalogs.
+navigation. Shared code → rows for every consuming platform, including its translation catalogs.
 
 ## 10. Scope of work (no hours)
 

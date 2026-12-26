@@ -24,12 +24,12 @@ that carry the signal. When the redacted output is not enough, say so and ask.
 
 This phase is the skill; everything after it consumes the loop. Spend the effort here.
 
-Ways in, roughly in this order (React Native specifics: `references/loops-rn.md`):
+Ways in, roughly in this order (a matching specialised skill's Debug page names the loops of its stack):
 
 1. A failing test at the seam that reaches the bug, with the project's own test command.
 2. A script that calls the function with the captured input and asserts the symptom.
 3. A replay of a captured request, response or event log through the code path in isolation.
-4. A device or simulator loop: a scripted trigger (deep link, launch argument) plus a filtered log.
+4. A device or simulator loop: a scripted trigger (a link, a launch argument) plus a filtered log.
 5. For a crash: the symbolicated stack frame and the input that reaches that frame.
 6. A bisect harness when the bug appeared between two known states (`git bisect run <loop>`).
 7. A differential loop: the same input through the old and the new version, outputs compared.
@@ -101,4 +101,4 @@ ones, the fix with `file:line`, the test, before/after numbers for performance, 
 verified. The commit message names the root cause. Then hand the fix over through `wf-implement`
 Phase 2.
 
-Adapted from mattpocock/skills `diagnosing-bugs` (MIT) for this workflow and React Native.
+Adapted from mattpocock/skills `diagnosing-bugs` (MIT) for this workflow.

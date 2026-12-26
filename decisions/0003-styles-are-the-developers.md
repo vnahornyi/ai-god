@@ -16,3 +16,5 @@ developer's approval and is listed with its source. Motion the developer asks fo
 
 **Source.** `frontend-craft` → `mode-build` Gate 2 Styles; `figma-inspect`; `ai-workflow` §5;
 `wf-review` → `review-contract` → Design verification boundary.
+
+**Since 0028** this is the developer's preference in `local/profile.md`, not a rule of Core.

@@ -15,8 +15,8 @@ works without it; `bin/check-public` keeps the overlay's material out of public 
                          SHARED — what, when, why
    global/AGENTS.md (invariants: git, facts, memory, overrides)
    skills/ai-workflow   (router: stage → skill, domain triggers, capability classes, plan lifecycle)
-   skills/wf-*          (stages: plan, implement, debug, review, peer-review, retro, jira-task)
-   skills/*             (engineering: every language; domain: frontend-craft, figma-inspect, …)
+   skills/wf-*          (stages: plan, implement, debug, review, peer-review, retro, ticket)
+   skills/*             (engineering, worktree, pr-stack: any language; specialised skills: local/skills)
    local/ (private overlay, git-ignored): memory/<project>, projects/<project> (rules.md + project
           skills, linked only into that project), company/, claude/settings.json, public-denylist.txt
                                    │
@@ -41,8 +41,8 @@ other, using the task conversation and repository state. A planned task has one 
 the developer deletes it; no state, handoff, segment, review, or escalation files exist.
 
 `global/AGENTS.md` tells every runtime to load `ai-workflow` first. The router names one stage skill and
-only the domain skills its triggers allow — "review this PR" loads `wf-review` (+ `frontend-craft`
-review mode for React), not planning or ticket skills. Skill descriptions are always in
+only the other skills its triggers allow — "review this PR" loads `wf-review`, `engineering` and your own
+matching skills (`docs/local-skills.md`), not planning or ticket skills. Skill descriptions are always in
 context, so they stay short and say only when to use the skill, never how it works; routing between
 neighbouring skills lives in the router's table (`docs/writing-for-agents.md` → Pointers and
 descriptions). The routing eval in `evals/routing/` measures it.
@@ -88,7 +88,7 @@ PLANNING ─▶ IMPLEMENTING ─▶ INDEPENDENT REVIEW ─▶ APPROVED FIXES (if
 | `local/projects/<project>/worktree-include` | Git-ignored paths `wt setup` clones into a new worktree (`skills/worktree`) | read by the script | same | same |
 | `local/memory/<project>/` | Project memory, `MEMORY.md` index | `~/.claude/projects/<slug>/memory` (auto-loaded) | not linked — `AGENTS.md` tells the runtime to read it | not linked — `AGENTS.md` tells the runtime to read it |
 | `local/company/` | Company standards the skills read when present (implementation standard, PR guide) | read via `AGENTS.md` → Local overlay | same | same |
-| `local/skills/<name>/` | Personal skills (e.g. the worklog skill): private, linked next to the public skills | `~/.claude/skills/<name>` | `~/.codex/skills/<name>` | `~/.copilot/skills/<name>` |
+| `local/skills/<name>/` | Your specialised and personal skills, indexed by `INDEX.md` (`docs/local-skills.md`): private, linked next to the public skills | `~/.claude/skills/<name>` | `~/.codex/skills/<name>` | `~/.copilot/skills/<name>` |
 | `local/profile.md` | Private settings: `session_language`, `ticket_language` (`global/AGENTS.md` → Language) | read via `AGENTS.md` → Language | same | same |
 | `local/style/` | The developer's code-style examples and locale data the public skills read when present | read via the skills that name it | same | same |
 | `local/public-denylist.txt` | Private regexes for `bin/check-public` (names, orgs, ticket prefixes, internal domains) | — | — | — |

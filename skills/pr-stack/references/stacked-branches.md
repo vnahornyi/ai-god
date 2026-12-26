@@ -1,6 +1,6 @@
 # Stacked branches — a feature split across a chain of PRs
 
-Read before writing code, answering review or judging a defect claim on any branch in a stack, in Build or Review mode.
+Read before writing code, answering review or judging a defect claim on any branch in a stack.
 
 A stack is one feature; a branch in it is only a checkpoint. Two failure modes, both invisible inside a single diff:
 

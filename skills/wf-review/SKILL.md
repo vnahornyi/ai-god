@@ -30,7 +30,7 @@ The review never runs in the context that implemented the change. Launch a fresh
 subagent (runtime adapter → Cold reviewer) whose prompt holds only:
 
 - the developer's request and acceptance criteria, stated neutrally;
-- ticket and documentation identifiers (Jira / docs MCP) — the reviewer retrieves them itself;
+- ticket and documentation identifiers — the reviewer retrieves them itself;
 - the exact scope: working tree, `<base>..<head>`, or the PR number/URL;
 - the project (so its rules and skills under the local overlay's `projects/<project>/` apply) and whether styles
   were developer-owned or assigned to the agent.
@@ -64,10 +64,10 @@ runs the Steps.
    - existing functions whose outcome changed for some input, read from the diff and not from the
      report: a change nobody asked for, or a caller that now shows the wrong thing, is a finding;
    - the PR description's claims against the diff;
-   - the project's rules and skills (barrels, data-access layering, i18n pipelines…);
+   - the project's rules and skills (layering, imports, translation pipelines…);
    - style provenance (contract → "Style provenance");
    - "after this merges, who still has the problem?" (`engineering` → `references/problem-framing.md`);
-   - for React/RN, the review checks in `frontend-craft` (Review mode);
+   - the Review page of each specialised skill the router matched;
    - for a change with a Slice map or a stack of PRs, the per-slice checks in `pr-stack` → `references/review.md`.
 6. **Reader questions** — run `references/reader-questions.md` over the whole diff, as a pass of its
    own after the bug hunt. The main reviewer owns it; the Spec reviewer skips it.

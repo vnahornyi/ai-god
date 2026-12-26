@@ -91,7 +91,7 @@ At session start, from what this session actually has — never from memory:
 | Current model | The system prompt states the model; effort is not visible — assume the developer's default (`settings.json` → `effortLevel`) |
 | Review engine | The built-in `code-review` skill (`/code-review`), report-only: never `--comment`, `--fix` or `--post` |
 | Jira / Confluence | Atlassian MCP (`getAccessibleAtlassianResources` once for the cloud id, then `getJiraIssue`, `searchJiraIssuesUsingJql`, `createJiraIssue`) |
-| Figma | Figma's Dev Mode MCP server (read tools only, see `figma-inspect`), or the source the overlay's `figma-source.md` names; third-party Figma-to-code and design-in-Figma skills are not used |
+| Figma | Figma's Dev Mode MCP server (read tools only), or the source the overlay's `figma-source.md` names; third-party Figma-to-code and design-in-Figma skills are not used |
 | Subagents | `Agent` tool present; its `model` enum lists the aliases available |
 | Deferred tools (browser, MCP) | Listed by name in system reminders; load schemas in one batch with `ToolSearch` before calling |
 | Browser, signed-in | `mcp__claude-in-chrome__*` (real Chrome, logged-in sessions) |

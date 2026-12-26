@@ -49,7 +49,7 @@ a reproducible path is a question to the author, never a blocking label.
 name them. Two callers in the same module is not "several screens".
 
 **6. Project rules beat generic advice.** Check the project's `AGENTS.md` and skills before accepting a
-"best practice": React Compiler memoization rules, `useState` only for render state, no opportunistic
+"best practice": its own rules on caching and state, no opportunistic
 refactors, the ticket's scope. Advice that contradicts a project rule is cut and the rule is cited.
 
 **7. Neighbouring code read before naming or structure claims.** "The name misleads", "this is not the
