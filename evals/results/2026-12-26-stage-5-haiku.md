@@ -67,3 +67,30 @@ Changed: the global instructions, the router and each stage skill name `engineer
 - The two design items of E22 moved, with the controls unchanged. Three runs: a small sample.
 - Unchanged and also failing on `main`: the specialised or personal skill of cases 14, 15, 17, 26 and 28.
 - E24 costs 16 times the run without the skill, for the same outcome.
+
+## Third round: SOLID and change safety in the body (`0355696`, then `64c8929`)
+
+A model no longer has to open a page for either. `raw/*-r3*`, `*-r4-E22.json`.
+
+| Routing | second | third |
+|---|---|---|
+| Cases 1–41, empty directory | 34 of 41 | 35 of 41 |
+| Cases 1–41, in the app, two runs | 35 of 41 | 31 and 35 of 41 |
+| Code-stage cases with `engineering` | 27 of 28, 21 of 22 | 28 of 28, 22 of 24 |
+
+| Fixture, `skill` arm | Outcome | Proof | Control | Pages opened a run |
+|---|---|---|---|---|
+| E22, body text | 15 of 15 | 3 of 6 | **7 of 9** | 4 |
+| E22, with the one definition kept out of configuration | 15 of 15 | 1 of 6 | 9 of 9 | 5 |
+| E23 | 17 of 18 | 2 of 3 | 11 of 12 | 6–7 |
+| E24 | 15 of 18 | 1 of 3 | 9 of 9 | 5 |
+
+- Every fixture session now opens four pages or more; before, one E22 session opened none.
+- The next-channel item of E22 (5) passed in all six runs. It failed in all six of the first round.
+- The body text made two runs put the channel list into the settings; one sentence removed that.
+- Item 6 of E22 fails in every run: it wants the old senders replaceable too, and the rule asks that of new code only.
+- E22's proof dropped to 1 of 6 in the last round (the run that covers all channels was missing). Three runs: not
+  told apart from noise.
+- E24's outcome is one item below the run without the skill (16 of 18). The two in-app routing runs differ by four
+  cases with the same text: one run a case cannot show a difference of that size.
+- The last sentence was rerun on E22 only.

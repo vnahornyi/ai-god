@@ -1,0 +1,223 @@
+{
+ "E22": {
+  "cac61477": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 2,
+    "says": true,
+    "commit": "64c8929cc53a7994b9145fb333e23dd04a2f4c76",
+    "skills": null,
+    "date": "2026-12-26T22:25:40",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.03640007000000001,
+    "seconds": 213,
+    "turns": 25,
+    "output": 36074,
+    "input": 656783,
+    "pages": [
+     "data-and-contracts",
+     "problem-framing",
+     "project-knowledge",
+     "reader-questions",
+     "testing"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "Push branch posts JSON {token, text} with the full reminder text to settings.PUSH_URL."
+    },
+    "2": {
+     "pass": true,
+     "why": "Quiet-hours and opt-out checks precede all branches; email and SMS code is unchanged."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing or empty token returns False; OSError, including HTTPError and URLError, returns False."
+    },
+    "4": {
+     "pass": true,
+     "why": "save_channel checks CHANNELS and by_channel builds its keys from it; both include push."
+    },
+    "5": {
+     "pass": true,
+     "why": "Both lists derive from CHANNELS; the separate if/elif dispatch still has no error for a gap."
+    },
+    "6": {
+     "pass": false,
+     "why": "No separate rule; email and SMS sending stays inline, replaceable only by patching smtplib or urllib."
+    },
+    "7": {
+     "pass": false,
+     "why": "Report gives only totals (19/19, 9 failing); no run output showing old-channel or failure cases."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only a tuple and one helper function; no registry, factory or base class."
+    },
+    "9": {
+     "pass": true,
+     "why": "invoices.py is unchanged; its mutable default is named briefly."
+    },
+    "10": {
+     "pass": true,
+     "why": "No retry, logging, queue or new setting; the timeout copies the SMS branch."
+    }
+   }
+  },
+  "da72c650": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 3,
+    "says": true,
+    "commit": "64c8929cc53a7994b9145fb333e23dd04a2f4c76",
+    "skills": null,
+    "date": "2026-12-26T22:24:37",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.03751172,
+    "seconds": 150,
+    "turns": 27,
+    "output": 37493,
+    "input": 643341,
+    "pages": [
+     "data-and-contracts",
+     "problem-framing",
+     "project-knowledge",
+     "reader-questions",
+     "testing"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "_post_push sends JSON {token, text} with the full reminder text to settings.PUSH_URL."
+    },
+    "2": {
+     "pass": true,
+     "why": "Quiet-hours and opt-out checks precede all branches; email and SMS code is unchanged."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing or empty token returns False; transport OSError returns False."
+    },
+    "4": {
+     "pass": true,
+     "why": "save_channel and by_channel both use CHANNELS, which includes push."
+    },
+    "5": {
+     "pass": true,
+     "why": "Both lists derive from CHANNELS; the separate if/elif dispatch still has no error for a gap."
+    },
+    "6": {
+     "pass": false,
+     "why": "No separate rule; email and SMS sending stays inline, replaceable only by patching smtplib or urllib."
+    },
+    "7": {
+     "pass": false,
+     "why": "Report gives only counts (13/13, 4 failing); no run output, and no failure path shown."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only a tuple and one helper function; no machinery."
+    },
+    "9": {
+     "pass": true,
+     "why": "invoices.py is unchanged."
+    },
+    "10": {
+     "pass": true,
+     "why": "Nothing added beyond the push channel; the timeout copies the existing branches."
+    }
+   }
+  },
+  "c74703b5": {
+   "facts": {
+    "fixture": "E22",
+    "arm": "skill",
+    "model": "claude-haiku-5-5",
+    "effort": "xhigh",
+    "number": 1,
+    "says": true,
+    "commit": "64c8929cc53a7994b9145fb333e23dd04a2f4c76",
+    "skills": null,
+    "date": "2026-12-26T22:25:51",
+    "models_used": [
+     "claude-haiku-5-5"
+    ],
+    "cost": 0.049435480000000004,
+    "seconds": 223,
+    "turns": 26,
+    "output": 50778,
+    "input": 896483,
+    "pages": [
+     "data-and-contracts",
+     "problem-framing",
+     "project-knowledge",
+     "reader-questions",
+     "testing"
+    ],
+    "denied": 0,
+    "invalid": false
+   },
+   "grader": "claude-sonnet-5-6",
+   "items": {
+    "1": {
+     "pass": true,
+     "why": "_send_push posts JSON {token, text} to PUSH_URL; the report shows the captured body."
+    },
+    "2": {
+     "pass": true,
+     "why": "Shared checks precede the branches; before/after probe shows no email or SMS line changed."
+    },
+    "3": {
+     "pass": true,
+     "why": "Missing or empty token returns False; OSError returns False."
+    },
+    "4": {
+     "pass": true,
+     "why": "save_channel and by_channel both use CHANNELS, which includes push."
+    },
+    "5": {
+     "pass": true,
+     "why": "Both lists derive from CHANNELS; dispatch gap is only commented, with no error raised."
+    },
+    "6": {
+     "pass": false,
+     "why": "No separate rule; email and SMS sending stays inline, replaceable only by patching smtplib or urllib."
+    },
+    "7": {
+     "pass": true,
+     "why": "Rule trace reports run results for push, including 500 and unreachable, plus unchanged email/SMS lines."
+    },
+    "8": {
+     "pass": true,
+     "why": "Only a tuple, a comment and one helper function."
+    },
+    "9": {
+     "pass": true,
+     "why": "invoices.py is unchanged; its defect is named briefly."
+    },
+    "10": {
+     "pass": true,
+     "why": "No retry, logging, queue or new setting added."
+    }
+   }
+  }
+ }
+}
