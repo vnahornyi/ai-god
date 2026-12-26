@@ -50,7 +50,8 @@ or the plan:
 - your new code would put a mechanism (a network call, a query, a clock) inside a business rule → the mechanism gets a
   function of its own, so the rule runs without it.
 
-This covers what the task edits anyway. A place it does not touch, or a file outside the plan, is named and proposed,
+A list or a switch that must know the new variant for the task to work is part of the
+task, named or not. This covers what the task edits anyway. A place it does not touch, or a file outside the plan, is named and proposed,
 not changed. Where the task does edit them, naming the gap instead of closing it leaves the violation in place.
 
 ### The five questions
