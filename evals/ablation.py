@@ -113,7 +113,8 @@ def sandbox(out, run):
     out, run = os.path.realpath(out), os.path.realpath(run)
     return headless.sandbox(os.path.expanduser("~")) + "\n" + "\n".join([
         f'(deny file-read* file-write* (subpath "{out}"))', f'(allow file-read* file-write* (subpath "{run}"))',
-        f'(allow file-read-metadata (literal "{out}"))'])
+        # Claude Code resolves the parents of a file before an edit and refuses the edit when it cannot.
+        f'(allow file-read-metadata (subpath "{out}"))'])
 
 
 def claude(out, run, cwd, prompt, system, model, effort, tools):
@@ -136,8 +137,11 @@ def transcript(events, hidden):
     """Commands with their output and the edited files, in order; what touches the skill's files is left out."""
     calls, rows = {}, []
     for event in events:
-        content = event.get("message", {}).get("content", [])
+        message = event.get("message")
+        content = message.get("content") if isinstance(message, dict) else None
         for block in content if isinstance(content, list) else []:
+            if not isinstance(block, dict):
+                continue
             if block.get("type") == "tool_use":
                 calls[block["id"]] = block
             elif block.get("type") == "tool_result" and block.get("tool_use_id") in calls:
@@ -186,7 +190,7 @@ def run_all(opts):
     opts.version = os.path.abspath(opts.version)
     os.makedirs(opts.out, exist_ok=True)
     jobs = [(name, arm, n) for name in opts.fixtures for arm in opts.arms for n in range(opts.first, opts.first + opts.runs)]
-    with concurrent.futures.ThreadPoolExecutor(3) as pool:
+    with concurrent.futures.ThreadPoolExecutor(opts.jobs) as pool:
         for f in pool.map(lambda job: one(opts, *job), jobs):
             print(f"{f['fixture']:5} {f['arm']:6} {f['number']}  ${f['cost']:.2f}  {f['seconds']} s  {f['turns']} turns"
                   f"  in {f['input']}  out {f['output']}" + (f"  denied {f['denied']}" if f["denied"] else "")
@@ -272,7 +276,10 @@ def self_test():
                 done = subprocess.run(["sandbox-exec", "-p", sandbox(out, os.path.join(out, "none")), "/bin/cat",
                                        os.path.join(out, other, "project/src/ui/icon.tsx")], capture_output=True)
                 assert (done.returncode == 0) == passes, f"the sandbox is wrong about {other}"
-    events = [{"message": {"content": [{"type": "tool_use", "id": str(i), "name": "Bash", "input": {"command": c}}]}}
+            seen = subprocess.run(["sandbox-exec", "-p", sandbox(out, os.path.join(out, "none")), "/usr/bin/stat", out],
+                                  capture_output=True)
+            assert seen.returncode == 0, "the parents of a run cannot be resolved"
+    events = [{"message": "text"}] + [{"message": {"content": [{"type": "tool_use", "id": str(i), "name": "Bash", "input": {"command": c}}]}}
               for i, c in enumerate(["cat /x/ai-god/skills/s", "node a.js"])]
     events += [{"message": {"content": [{"type": "tool_result", "tool_use_id": str(i), "content": "out"}]}} for i in (0, 1)]
     assert transcript(events, "/x/ai-god") == "$ node a.js\nout", "the grader sees the skill or no command"
@@ -293,6 +300,7 @@ def main():
     parser.add_argument("--effort", default="medium")
     parser.add_argument("--runs", type=int, default=2)
     parser.add_argument("--first", type=int, default=1)
+    parser.add_argument("--jobs", type=int, default=6)
     opts = parser.parse_args()
     opts.out, opts.fixtures, opts.arms = os.path.abspath(opts.out), opts.fixtures.split(","), opts.arms.split(",")
     if not shutil.which("sandbox-exec"):
