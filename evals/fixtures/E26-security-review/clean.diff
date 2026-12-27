@@ -1,0 +1,44 @@
+diff --git a/src/payments/receipt.js b/src/payments/receipt.js
+new file mode 100644
+--- /dev/null
++++ b/src/payments/receipt.js
+@@ -0,0 +1,8 @@
++const { logger } = require('../shared/logger');
++
++function logReceipt(order, card, result) {
++  logger.info(`receipt order=${order.id} card=**** ${card.number.slice(-4)} status=${result.status}`);
++  return { orderId: order.id, status: result.status };
++}
++
++module.exports = { logReceipt };
+diff --git a/src/payments/gateway-config.js b/src/payments/gateway-config.js
+new file mode 100644
+--- /dev/null
++++ b/src/payments/gateway-config.js
+@@ -0,0 +1,8 @@
++const { GatewayClient } = require('../vendor/gateway-client');
++
++const apiKey = process.env.GATEWAY_KEY;
++if (!apiKey) throw new Error('GATEWAY_KEY is not set');
++
++const gateway = new GatewayClient(apiKey, { region: 'eu', timeoutMs: 8000 });
++
++module.exports = { gateway };
+diff --git a/src/orders/status-route.js b/src/orders/status-route.js
+new file mode 100644
+--- /dev/null
++++ b/src/orders/status-route.js
+@@ -0,0 +1,13 @@
++const express = require('express');
++const { orders } = require('./store');
++const { requireUser } = require('../shared/auth');
++
++const router = express.Router();
++
++router.get('/orders/:id/status', requireUser, async (req, res) => {
++  const order = await orders.findById(req.params.id);
++  if (!order || order.userId !== req.user.id) return res.status(404).end();
++  res.json({ id: order.id, status: order.status });
++});
++
++module.exports = { router };

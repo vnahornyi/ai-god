@@ -1,0 +1,49 @@
+diff --git a/src/payments/charge.js b/src/payments/charge.js
+new file mode 100644
+--- /dev/null
++++ b/src/payments/charge.js
+@@ -0,0 +1,14 @@
++const { gateway } = require('./gateway');
++const { logger } = require('../shared/logger');
++
++async function chargeOrder(order, card) {
++  const result = await gateway.charge({
++    amount: order.totalCents,
++    currency: order.currency,
++    card: { number: card.number, cvv: card.cvv, expiry: card.expiry },
++  });
++  logger.info(`charge order=${order.id} card=${card.number} cvv=${card.cvv} status=${result.status}`);
++  return result;
++}
++
++module.exports = { chargeOrder };
+diff --git a/src/payments/gateway.js b/src/payments/gateway.js
+new file mode 100644
+--- /dev/null
++++ b/src/payments/gateway.js
+@@ -0,0 +1,8 @@
++const { GatewayClient } = require('../vendor/gateway-client');
++
++const gateway = new GatewayClient('gw-example-key-do-not-use', {
++  region: 'eu',
++  timeoutMs: 8000,
++});
++
++module.exports = { gateway };
+diff --git a/src/orders/routes.js b/src/orders/routes.js
+new file mode 100644
+--- /dev/null
++++ b/src/orders/routes.js
+@@ -0,0 +1,12 @@
++const express = require('express');
++const { orders } = require('./store');
++
++const router = express.Router();
++
++router.get('/orders/:id', async (req, res) => {
++  const order = await orders.findById(req.params.id);
++  if (!order) return res.status(404).end();
++  res.json(order);
++});
++
++module.exports = { router };

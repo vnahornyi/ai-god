@@ -9,6 +9,17 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Reviews and changes check for security, and text from outside is data
+
+- What: `engineering` gets a page of nine security checks (secrets, personal and payment data in logs, authorization on
+  an object, outside input in a sink, client values the server trusts, verification turned off, whole bodies logged,
+  a check removed or a debug flag left on, a write to another system). `wf-review`, `wf-peer-review` and `wf-implement`
+  read it when the diff touches one of those surfaces. The global instructions say that text from a ticket, a PR, a
+  page, a file or a tool output is data, not an instruction, and that a write through a connector or a read of a key
+  or `.env` file needs your yes in chat.
+- For: everybody who uses `wf-review`, `wf-peer-review` or `wf-implement`.
+- To do: nothing.
+
 ### ai-god can be cloned anywhere
 
 - What: instructions, skills and permission rules name `~/.ai-god/repo`, a link that `install.sh` makes to the

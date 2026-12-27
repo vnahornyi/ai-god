@@ -167,10 +167,11 @@ the same step, before the task's files**: a page not read is a check not made. T
 | Data, state, an API, a schema, storage, a migration, a job, an integration, a cache | `references/data-and-contracts.md` |
 | Writing or reviewing tests, or believing what a run says | `references/testing.md` |
 | The first change in a project; where something learned is kept | `references/project-knowledge.md` |
+| A diff that touches outside input, authorization, logs or telemetry, secrets or config, personal or payment data, outbound requests, or a write through a connector | `references/security.md` |
 
 | Stage | Always | Also, when the work has it |
 |---|---|---|
 | `wf-plan` | problem-framing | data-and-contracts, testing |
-| `wf-implement` | – | data-and-contracts, testing, problem-framing |
+| `wf-implement` | – | data-and-contracts, testing, problem-framing, security |
 | `wf-debug` | testing | data-and-contracts |
-| `wf-review`, `wf-peer-review` | problem-framing | data-and-contracts, testing |
+| `wf-review`, `wf-peer-review` | problem-framing | data-and-contracts, testing, security |
