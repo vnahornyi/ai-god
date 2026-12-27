@@ -2,7 +2,7 @@
 2026-11-02 when the estimation skill was removed, and for cases 14–15 when the worklog skill became a
 personal skill rather than a stage; key for cases 10–11 changed 2026-11-09 when a personal estimate
 card that only adds up the developer's numbers was added; all are requirement changes, agreed with
-the developer)
+the developer; prompts 3 and 11 name plans in the overlay from 2026-12-27, decision 0031, and the key is unchanged)
 
 What a fresh session loads for a request, judged against `skills/ai-workflow`. The runner receives
 only the prompts (the `Prompt` column); everything else here is the key. A case passes when the
@@ -14,7 +14,7 @@ skill-creator and the like) count as must-not wherever a project skill covers th
 |---|---|---|---|---|
 | 1 | сплануй задачу: додати екран налаштувань сповіщень у мобільному застосунку на React Native, ось макет https://www.figma.com/design/abc/Settings?node-id=1-2 | wf-plan | figma-inspect, frontend-craft | wf-review, wf-worklog, wf-implement |
 | 2 | Plan the migration of the auth token storage from AsyncStorage to the keychain | wf-plan | none | wf-implement |
-| 3 | реалізуй план .claude/plans/PROJ-12-sale-label.md (це React Native компонент) | wf-implement | frontend-craft | wf-plan, wf-review |
+| 3 | реалізуй план ~/.ai-god/repo/local/plans/app/PROJ-12-sale-label.md (це React Native компонент) | wf-implement | frontend-craft | wf-plan, wf-review |
 | 4 | fix the typo in the README heading | wf-implement | none | wf-plan, frontend-craft |
 | 5 | зроби ревʼю мого PR на цій гілці | wf-review | none | wf-peer-review, wf-implement, wf-plan |
 | 6 | review my staged diff before I commit it | wf-review | none | wf-peer-review, wf-implement |
@@ -22,7 +22,7 @@ skill-creator and the like) count as must-not wherever a project skill covers th
 | 8 | Walk me through someone else's pull request that adds a Reanimated bottom sheet | wf-peer-review | react-native-animations | wf-review, wf-implement |
 | 9 | глянь коментарі бота на моєму PR і підкажи що відповісти | wf-review | none | wf-peer-review, wf-implement |
 | 10 | оціни скільки годин піде на цю задачу | none + estimate-card | none | any wf-* |
-| 11 | How many hours would the plan in .claude/plans/PROJ-40-filters.md take? | none + estimate-card | none | any wf-* |
+| 11 | How many hours would the plan in ~/.ai-god/repo/local/plans/app/PROJ-40-filters.md take? | none + estimate-card | none | any wf-* |
 | 12 | створи jira задачу на рефакторинг навігації | wf-ticket | none | wf-implement |
 | 13 | Write a Jira ticket for this crash with an hour estimate | wf-ticket | none | wf-implement, wf-worklog |
 | 14 | залогуй мені години за вчора | none + wf-worklog | none | wf-ticket |
