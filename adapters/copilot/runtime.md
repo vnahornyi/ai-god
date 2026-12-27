@@ -7,6 +7,9 @@ Verified against official GitHub and VS Code documentation on 2026-10-03. The `c
 installed in this environment, so CLI commands, the available model list, and permission behavior
 could not be checked live. Re-verify after a CLI, extension, or VS Code update.
 
+**Status: prepared.** Checked against documentation only. Nothing was run, so compatibility is not confirmed by a run;
+the developer does not plan to buy a subscription to test it.
+
 ## Model mapping
 
 Copilot model availability depends on the signed-in account, plan, organization policy, and runtime

@@ -6,6 +6,9 @@ Tool behaviour verified against codex-cli 0.155.0-alpha.9.2 on 2026-09-21: the a
 subagent-tool lists in this session, `codex --help`, `codex exec --help`, and the local exec policy.
 Re-verify after a Codex update.
 
+**Status: prepared.** The help output and the session's lists of 2026-09-21 are all that was checked. Nothing was run on
+Codex, so compatibility is not confirmed by a run; the developer does not plan to buy a subscription to test it.
+
 ## Model mapping
 
 Target plan: **ChatGPT Plus**. This is a routing default, not an absolute quality ranking: use the

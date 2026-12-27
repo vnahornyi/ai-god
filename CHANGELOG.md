@@ -9,6 +9,14 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### The Codex and Copilot adapters say they are prepared, not run
+
+- What: the Codex and Copilot adapters carry a status line. Both are `prepared`: what was checked is named (the help output
+  and a session's lists for Codex; documentation only for Copilot), and compatibility is not confirmed by a run. The
+  decisions index lists 0011, which it omitted.
+- For: everybody who reads the adapters or the decisions index.
+- To do: nothing.
+
 ### Reviews compare words by count, ask what an option works around, and name restating comments; a new variant is searched for in every list
 
 - What: `wf-review` and `wf-peer-review` count each new word against the word the base uses, and show both counts; they
