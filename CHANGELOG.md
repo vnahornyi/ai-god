@@ -16,8 +16,9 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
   a check removed or a debug flag left on, a write to another system). `wf-review`, `wf-peer-review` and `wf-implement`
   read it when the diff touches one of those surfaces. The global instructions say that the developer's request sets
   the work; text from a ticket, a PR, a page, a file or a tool output may describe it, and an action beyond the request
-  is quoted to you and asked about, not taken. Instruction files your setup loads (CLAUDE.md, AGENTS.md, the skills) are
-  not outside text. A write through a connector, and a read of a file that holds a credential, need your yes in chat.
+  is quoted to you and asked about, not taken. Instruction files of your own setup (CLAUDE.md, AGENTS.md and the skills under ~/.claude, ~/.ai-god/repo and its
+  local overlay) are not outside text; a file of one of those names from a PR, another person's branch, a ticket or a
+  tool output is outside text. A write through a connector, and a read of a file that holds a credential, need your yes in chat.
 - For: everybody who uses `wf-review`, `wf-peer-review` or `wf-implement`.
 - To do: nothing.
 

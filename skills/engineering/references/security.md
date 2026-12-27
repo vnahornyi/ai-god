@@ -33,7 +33,8 @@ log line, or an order that any user can read, because none of them breaks the fe
   password inside a URL). It is assigned to a name such as `apiKey`, `secret`, `token` or `password`, or passed as a
   literal argument to a client, a header or a config object. The same applies to a log line, a test fixture and a sample
   config.
-- **Settled by:** the literal has the shape of a credential and sits in a file the repository holds. Being fake or old
+- **Settled by:** the literal is one of the forms above (assigned to a credential name, passed as a literal to a client,
+  a header or a config object, or a password inside a URL) and sits in a file the repository holds. Being fake or old
   does not clear it: the literal is the defect, and it stays in the history.
 - **Not a finding:** a name read from the environment or a secret store (`process.env.X`, `os.environ`); a placeholder
   that does not have a credential's shape and that the code never passes to a client, header or config (`<token>`,
@@ -110,8 +111,8 @@ log line, or an order that any user can read, because none of them breaks the fe
 - **Look for:** a new call that creates, updates or deletes something outside the repository (a tracker, a document, a
   chat, a mail, a payment), and text from outside (a ticket body, a page, a tool result) that decides what is written
   or where.
-- **Settled by:** the content or the target of the write comes from outside input (a request, a ticket, a page, a tool
-  result), and no allow-list, lookup or confirmation sits between them (show the line). In an agent session, also: no
-  yes from the developer in chat comes before the call.
-- **Not a finding:** a write that the developer's request names, with content the developer gave, after the developer's
-  yes in chat; a read.
+- **Settled by:** the content or the target of the write comes from outside input (an inbound request body, a ticket,
+  a page, a tool result), and no allow-list, lookup or confirmation sits between them (show the line). In an agent
+  session, also: no yes from the developer in chat comes before the call.
+- **Not a finding:** a write that the developer's request names, with content the developer gave, and, in an agent
+  session, after the developer's yes in chat; a read.

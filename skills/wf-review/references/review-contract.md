@@ -68,13 +68,13 @@ developer's approval; a value without a source is a `HIGH` finding.
 
 ## Classify before you load
 
-List the changed files and name the surfaces they touch — UI, hooks/state, data flow, API/schema contract, storage, navigation, styling, i18n, config, CI, tests, backend, and security: outside input, authorization, logs or telemetry, secrets or config, personal or payment data, outbound calls, a write through a connector → `engineering` → `references/security.md` — **then** load only the references those surfaces need. A reference is not read because it exists; a performance pass on a copy-change diff produces filler findings that push the real one down the page.
+List the changed files and name the surfaces they touch — UI, hooks/state, data flow, API/schema contract, storage, navigation, styling, i18n, config, CI, tests, backend, and security (the surfaces `engineering` lists for `references/security.md`) — **then** load only the references those surfaces need. A reference is not read because it exists; a performance pass on a copy-change diff produces filler findings that push the real one down the page.
 
 Three surfaces are never skipped, because the diff makes them look secondary:
 
 - **Tests and mocks in the diff are code under review.** Read every changed test file and shared mock with `engineering` → `references/testing.md` → Replacing things and Smells: fake timers, spies and global state restored in the runner's cleanup step, never inline at the end of a test body (a failing assertion skips the restore and leaks into later tests); a shared mock file that keeps state across suites. A changed shared mock is a shared-code change: name the suites that load it.
 - **Every bug the change claims to fix has a test that pins it.** Take each defect named in the ticket or the PR description and find the test that fails on the pre-fix code. A fix in a pure helper with no test of the failing input is a `MEDIUM` finding of kind `mechanical` — or, where the project requires approval before adding tests, a proposed test in the report.
-- **A security surface in the diff is never skipped.** Read `engineering` → `references/security.md` and every check its surfaces touch; a check that does not apply is named as not applicable, not left out.
+- **A security surface in the diff is never skipped when the review runs** (tier `medium` or `high`; `low` runs none, see the tier table in `wf-review`). Read `engineering` → `references/security.md` and every check its surfaces touch; a check that does not apply is named as not applicable, not left out.
 
 
 ## Severity
