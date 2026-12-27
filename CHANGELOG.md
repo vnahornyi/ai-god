@@ -15,8 +15,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
   ask why a new option exists and whether the owner of the behaviour should change for every caller; they list each doc
   comment with its verdict, and a comment that only restates the name is reported. `engineering` finds every list that
   holds the existing variants (by searching one variant's name) and gives them one definition, or updates each, in the
-  same change when the ticket says more variants are expected; a defect beside the task is named in the report with its
-  location and effect.
+  same change when the ticket says more variants are expected; a defect beside the task is named in one line in the report,
+  as a separate task, with its location and effect.
 - For: everybody who uses `wf-review`, `wf-peer-review` or `engineering`.
 - To do: nothing.
 

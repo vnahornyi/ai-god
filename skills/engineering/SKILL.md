@@ -19,7 +19,7 @@ solve it, at the narrowest layer that can.
 - Keep the existing contracts unless the task asks to change them.
 - No abstraction, option, fallback or retry that the task did not ask for. Duplication costs less than the wrong
   abstraction.
-- A problem beside the task is named to the developer, not fixed: in the report, with `file:line` and its effect in one line.
+- A problem beside the task is not fixed and is not a finding of this change: the report names it in one line as a separate task, with `file:line` and its effect.
 
 ## What wins when two texts disagree
 
