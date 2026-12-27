@@ -9,6 +9,17 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Reviews compare words by count, ask what an option works around, and name restating comments; a new variant is searched for in every list
+
+- What: `wf-review` and `wf-peer-review` count each new word against the word the base uses, and show both counts; they
+  ask why a new option exists and whether the owner of the behaviour should change for every caller; they list each doc
+  comment with its verdict, and a comment that only restates the name is reported. `engineering` finds every list that
+  holds the existing variants (by searching one variant's name) and gives them one definition, or updates each, in the
+  same change when the ticket says more variants are expected; a defect beside the task is named in the report with its
+  location and effect.
+- For: everybody who uses `wf-review`, `wf-peer-review` or `engineering`.
+- To do: nothing.
+
 ### Reviews and changes check for security, and the developer's request sets the work
 
 - What: `engineering` gets a page of nine security checks (secrets, personal and payment data in logs, authorization on

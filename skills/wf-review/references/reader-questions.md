@@ -20,8 +20,9 @@ as a colleague who knows the product and the raw API data but not this task.
 **Word list first.** A second word for a known thing looks normal inside the diff, so it is never noticed
 by reading. Write down every noun the change introduces in file names, exported names, types and
 comments — a compound name is split, so `loadUserCard` gives "user" and "card" — and beside each the
-word the base code, the types and the ticket use for the same thing. Two words in one row is question 7.
-In a review, show the rows that differ, or say that none do.
+word the base code, the types and the ticket use for the same thing. Take that word by count, not by memory: `rg -ci`
+each candidate over the base branch's source, and write both counts in the row. Two words in one row is question 7.
+In a review, show the rows that differ, with both counts, or say that none do.
 
 Ask each one of every new or changed item it names. "Ask when" is the trigger; without it, move on.
 
@@ -31,13 +32,17 @@ Ask each one of every new or changed item it names. "Ask when" is the trigger; w
 | 2 | Condition | Which real input makes this part of the condition decide the result? | a condition has two or more parts, or compares with a stored value | drop the part nothing reaches; otherwise name the condition after the case, or write the case beside it |
 | 3 | Guard, key | Which event in this app changes the guarded value while this code is mounted? | a guard, a cache key or a comparison protects from a change (session, user, id, language) | no such event → remove the guard; otherwise name the event |
 | 4 | Parameter | Do two callers, or a test, pass different values? | a parameter gets the same value or expression everywhere | read it inside, or inline the constant |
-| 5 | Option | Is the old behaviour still right for the other callers? | a shared function gains an option that keeps its default | fix the owner of the behaviour, one rule for every caller (`engineering` → The primary bias) |
+| 5 | Option | Why does the option exist: what does the function do without it, for the input it is meant for, and should it do that for every caller? | a shared function gains an option or a flag, or a caller passes a value that makes the function skip one of its inputs (`bypassCache`, `force`) | fix the owner of the behaviour, one rule for every caller; the option stays only where callers really differ (`engineering` → The primary bias) |
 | 6 | Layer | What raw data is this built from, who writes it, when is it true? | a new type, flag or phase stands between API, SDK or event data and the decision | normalise once, where the data arrives, or decide from the raw data (`engineering` → `references/data-and-contracts.md` → Who owns the fact) |
 | 7 | Name | Does the codebase already have a word for this? Does the name agree with the value? | a new noun names an existing concept, or the name contradicts its value or its neighbour | the existing word (`rg -ci` it on the base); a name that says what the value holds |
 | 8 | Comment | Is each claim true of the code, and does it say more than the name? | the diff adds or keeps a comment or a doc comment | delete what restates; correct what is false; for code whose reason is not visible: why it exists, when it acts, what ends it, one example situation |
 | 9 | Owner | Which rule decides that this happens here and not there? | one event, request or effect is triggered from two places | one owner, or a split whose names state the rule |
 | 10 | Source | Which sentence of the document requires this? | code, a comment or a description cites a document or ticket | quote the sentence; a link alone proves nothing |
 | 11 | Extraction | What does the caller gain by not seeing this body? | a new helper, variable or constant has one use | inline it, unless it names a decision or hides a detail the caller should not know |
+
+**Comment list.** Like the word list, a review shows each doc comment the diff adds or keeps, with its verdict: *true* or
+*false* of the code (question 8), or *restates* when it says the name again and adds no rule, unit, side effect or
+caller. A restating comment is an entry, not a pass.
 
 A project rule or a recorded lesson decides where it speaks: read
 `memory/<project>/review-lessons.md` and `decisions.md` in the local overlay (global instructions →

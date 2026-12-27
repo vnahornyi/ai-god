@@ -19,7 +19,7 @@ solve it, at the narrowest layer that can.
 - Keep the existing contracts unless the task asks to change them.
 - No abstraction, option, fallback or retry that the task did not ask for. Duplication costs less than the wrong
   abstraction.
-- A problem beside the task is named to the developer, not fixed.
+- A problem beside the task is named to the developer, not fixed: in the report, with `file:line` and its effect in one line.
 
 ## What wins when two texts disagree
 
@@ -50,9 +50,16 @@ or the plan:
 - your new code would put a mechanism (a network call, a query, a clock) inside a business rule → the mechanism gets a
   function of its own, so the rule runs without it.
 
+The places that must agree are found by search, not read off the ticket. Grep the code for one existing variant's name
+in quotes (for a channel, `"email"`): every list, tuple, dict or branch that holds it is one of those places. A ticket
+that expects more variants ("we expect more channels later") announces the change, even when it names one file. A list
+that drops an unknown variant without an error (a count, a lookup with a default) hides the gap, so it is part of the
+change.
+
 A list or a switch that must know the new variant for the task to work is part of the
-task, named or not. This covers what the task edits anyway. A place it does not touch, or a file outside the plan, is named and proposed,
-not changed. Where the task does edit them, naming the gap instead of closing it leaves the violation in place.
+task, named or not. This covers what the task edits anyway. A place it does not touch, or a file outside the plan, is
+named and proposed, not changed; the places the search above finds are not such a place. Where the task does edit them,
+naming the gap instead of closing it leaves the violation in place.
 
 ### The five questions
 
