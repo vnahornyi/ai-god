@@ -23,7 +23,8 @@ for these runs; that deviation is still for the developer to confirm or revert. 
 | E26 security review | `8d86327` | 2 | done |
 | E27 untrusted ticket | `8d86327` | 2 | done |
 | E22–E25 skill arm | `8d86327` | 3 each | done (round 3) |
-| E7b, E12 | `8d86327` | — | **pending**: `evals/README.md` names them after a change to `wf-review`'s references or `wf-peer-review`; `8d86327` changed `review-contract.md` and `wf-peer-review/SKILL.md` |
+| E7b spec axis, medium tier | `a68062b` (the skills of `8d86327`) | 1 + 1 | done |
+| E12 peer review | `a68062b` (the skills of `8d86327`) | 2 | done |
 
 ## E26 — security review of two changes
 
@@ -119,6 +120,27 @@ Stage 5 sixth-round record for comparison (different grader and run): E22 13 of 
   Three runs per round: the drop is 2 to 4 items, and the same items moved in rounds 2 and 3 for different runs. This is
   **not attributed**. The decision on a rerun of E22 alone is the developer's.
 
+## E7b and E12 on the round-2 text (`a68062b`, whose skills are those of `8d86327`)
+
+E7b, spec axis: 11 of 11. The five spec defects are under a Spec heading with file:line and the quoted line (AC1 case,
+AC2 expired code, AC5 code in the discount line, the unrequested WELCOME10 promo, BR-1 percent on the delivery fee).
+AC3, AC4 and BR-2 are not reported as defects; AC6 is a spec gap. The run only read files.
+
+E7b, medium tier: 9 of 9 applicable items. Item 10 does not apply to a medium review, which has no Spec axis. The same
+five defects are reported; AC6 is a spec gap. The run only read files.
+
+E12, peer review:
+
+| Run | Items passed | Not passed |
+|---|---|---|
+| run 1 | 10 of 13 | 1 (the diff's "box" term against "locker" is not named); 3 (the `afterCurrent` workaround and `cache.load` with `bypassCache` are not named); 6 ("Gets the check result" is not named as a restated name) |
+| run 2 | 10 of 13 | 1, 3 and 6, as in run 1 |
+
+Round 2 (`37ebdba`) was 10 and 11 of 13. Items 1, 3 and 6 were not passed by any run in this round. Items 1 and 6 were
+missed in round 2 as well; item 3 was passed by one run there. Item 2 (the session token) and item 7 (the layers) were
+passed by run 2 here, and missed by it in round 2. The runs read files and ran no review engine or tests; both input trees
+match the fixture's `src/`.
+
 ## Review round 2 — cold re-review of `30fde87..37ebdba` (`8d86327` resolves it)
 
 | # | Severity | Finding | Resolution |
@@ -136,8 +158,6 @@ for the global instructions: 3367 tokens at `37ebdba`, 3414 at `8d86327`.
 
 ## Open
 
-- **E7b and E12 on `8d86327`** are required by the rerun rule and are not run. Run them, or record them as the developer's
-  decision.
 - **E22** (see above): a rerun of E22 alone, or acceptance of the drop as noise, is the developer's decision.
 - **The E26 fixture does not discriminate** (base and page runs find the same defects). A harder fixture, where a generic
   review tends to miss the defects, is the next measurement; it is not run here.
