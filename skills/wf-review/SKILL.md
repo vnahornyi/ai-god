@@ -70,6 +70,7 @@ runs the Steps.
    - style provenance (contract → "Style provenance");
    - "after this merges, who still has the problem?" (`engineering` → `references/problem-framing.md`);
    - the Review page of each specialised skill the router matched;
+   - a diff that touches a security surface: `engineering` → `references/security.md`, every check its surfaces touch;
    - for a change with a Slice map or a stack of PRs, the per-slice checks in `pr-stack` → `references/review.md`.
 6. **Reader questions** — run `references/reader-questions.md` over the whole diff, as a pass of its
    own after the bug hunt. The main reviewer owns it; the Spec reviewer skips it.

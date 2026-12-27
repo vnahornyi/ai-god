@@ -61,7 +61,8 @@ Capability: STRONG_GENERAL (the runtime adapter may map it to a trial model; the
    what ran and what did not. Do not write tests where the repo requires approval first.
 2. Pre-flight the whole diff: dev leftovers, hardcoded strings, unintended API/signature changes,
    new type escapes, unrequested dependencies, unrelated formatting, behaviour absent from the
-   task/plan, values with no source.
+   task/plan, values with no source. A diff that touches a security surface: `engineering` →
+   `references/security.md`, every check its surfaces touch.
 3. Compare each existing function the diff changes or moves with its old version. Where an outcome
    differs for some input, follow every caller to what its user sees now. Show each rule and
    ⚠️ UNVERIFIED fact by something that ran, the failure path included. A caller that is now wrong in

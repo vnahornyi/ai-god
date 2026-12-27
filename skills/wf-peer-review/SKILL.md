@@ -18,7 +18,9 @@ and `references/ai-review-guard.md` — run it on your own candidates and on eve
 on the PR.
 
 **Load `engineering` first, in the same step as this skill**, and read the pages its stage table lists under Always for
-this stage.
+this stage. When the PR touches a security surface (outside input, authorization, logs or telemetry, secrets or config,
+personal or payment data, outbound calls, a write through a connector), also read `engineering` →
+`references/security.md` and every check its surfaces touch.
 
 ## Steps
 
