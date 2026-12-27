@@ -11,7 +11,7 @@ These global instructions, every skill and the runtime adapters are symlinks int
 wherever it is). The checkout acts in every
 running session, so a change to any of them is made on a branch in your own worktree of that repo (Git rule
 7). A new skill goes to `skills/<name>/`, then run `install.sh`. Never replace a symlink with a real file.
-Skills stay agent-neutral — see the repo's `README.md` → "Writing agent-neutral skills" before adding one.
+Skills stay agent-neutral — see the repo's `docs/writing-for-agents.md` → "Agent-neutral skills" before adding one.
 
 ## Local overlay
 

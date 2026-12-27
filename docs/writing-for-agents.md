@@ -20,6 +20,7 @@ agents", and Claude Code's skills and memory documentation.
 - Primary bias to correct
 - Rule classes
 - What it costs
+- Agent-neutral skills
 - Changing a skill
 
 ## Pointers and descriptions
@@ -161,6 +162,38 @@ Editing the global instructions mid-session rebuilds the cached prefix once. Mea
 
 Sources: Anthropic "Effective context engineering" (smallest set of high-signal tokens, context rot);
 prefix-cache mechanics.
+
+## Agent-neutral skills
+
+All supported runtimes read the same `SKILL.md` format: YAML frontmatter with `name` and `description`, a
+markdown body, relative links into `references/` and `scripts/`.
+
+1. **Frontmatter:** only `name` (kebab-case, matches the dir) and `description`. Keep `description`
+   **≤ 1024 characters** — the stricter limit wins.
+2. **Name the capability, not the tool.** "Spawn a subagent and wait for it", "load the
+   `frontend-craft` skill", "run JS in the signed-in browser tab" — not `Agent`,
+   `subagent_type`, `SendMessage`, `mcp__claude-in-chrome__*`, `spawn_agent`.
+3. **When the tool call genuinely matters, put it in both adapters**, not in the skill: the skill
+   names the operation ("spawn a cold reviewer"), each `adapters/<runtime>/runtime.md` says how, and
+   what to fall back to when the capability is missing.
+4. **Capability classes, never model names.** A stage "requires FRONTIER_REASONING"; the adapters'
+   "Model mapping" says which model that is today. Updating a model touches two tables, no skill.
+5. **Instruction files:** say `AGENTS.md` / `CLAUDE.md` (projects may have either), and "global
+   agent instructions" for this repo's `global/AGENTS.md`.
+6. **Context that must survive a session** goes into one compact prompt in the conversation (or the
+   task's single plan file) per `ai-workflow` → Moving context — never "the next agent will know",
+   never a handoff file.
+7. **Scripts** are plain POSIX-ish bash/python with no agent dependency.
+
+Check a skill change mechanically (the pre-commit hook runs it too):
+
+```bash
+~/.ai-god/repo/bin/lint-skills
+```
+
+It enforces the frontmatter, size and link rules from the root `AGENTS.md` → "Changing a skill", the
+router coverage, the leak scan for runtime tool and model names, and English-only text in the public
+tree (`global/AGENTS.md` → Language; test inputs under `evals/` are exempt).
 
 ## Changing a skill
 

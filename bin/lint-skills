@@ -8,7 +8,7 @@ Checks per skill: frontmatter keys exactly `name` and `description`; `name` equa
 is lowercase-hyphenated (≤ 64); description non-empty, ≤ 1,024 chars, no angle brackets; body
 ≤ 500 lines and ≤ 20,000 chars (≈ 5,000 tokens); relative markdown links resolve; reference files
 over 100 lines open with `## Contents`; the `ai-workflow` router names the skill; no runtime tool
-or model names in skill text (README → "Writing agent-neutral skills"); no name of a stack in Core. Prints `file:line: message`;
+or model names in skill text (docs/writing-for-agents.md → "Agent-neutral skills"); no name of a stack in Core. Prints `file:line: message`;
 exits 1 on any public error.
 """
 import contextlib

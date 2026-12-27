@@ -53,4 +53,4 @@ A meaning written in two homes is a bug: keep the one the table names and point 
   keeps only the first 5,000 tokens of an invoked skill after compaction. Reference files over 100
   lines open with `## Contents`. Put the rules that matter most at the top of a body.
 - How to write and change anything an agent reads: `docs/writing-for-agents.md`. Agent-neutral
-  wording: `README.md` → "Writing agent-neutral skills".
+  wording: `docs/writing-for-agents.md` → "Agent-neutral skills".

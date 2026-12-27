@@ -9,6 +9,16 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### The docs are split by reader: a first task, architecture, troubleshooting, contributing and security
+
+- What: the README keeps what a new reader needs: the status, the install, the check and the first task. The layout,
+  the layers, switching the runtime and the paths the skills write moved to `docs/architecture.md`. The writing rules
+  for skills moved to `docs/writing-for-agents.md` → "Agent-neutral skills". What the installer's messages mean is in
+  `docs/troubleshooting.md`. `docs/first-task.md`, `CONTRIBUTING.md` and `SECURITY.md` are new.
+- For: anybody who reads the repository for the first time, and anybody who linked a section of the old README.
+- To do: if you link "Writing agent-neutral skills" in the README, link `docs/writing-for-agents.md` → "Agent-neutral
+  skills" instead. Run `install.sh` after pulling, so the instructions it links carry the new path.
+
 ### The install shows a settings.json before it sets it aside, and --check names one it set aside
 
 - What: when `~/.claude/settings.json` is a real file, `install.sh` prints the difference between it and the file that
