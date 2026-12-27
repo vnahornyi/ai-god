@@ -9,6 +9,14 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### The install shows a settings.json before it sets it aside, and --check names one it set aside
+
+- What: when `~/.claude/settings.json` is a real file, `install.sh` prints the difference between it and the file that
+  replaces it, in the preview and before the move. The file it sets aside stays in `~/.ai-god-backup`. `--check` names a settings.json
+  that an earlier install set aside, with its copy; that is a note, and it does not change the result of the check.
+- For: everybody who installs on a machine that already had Claude settings of its own.
+- To do: merge the rules you keep into `local/claude/settings.json` by hand. The install does not merge them yet.
+
 ### The Codex and Copilot adapters say they are prepared, not run
 
 - What: the Codex and Copilot adapters carry a status line. Both are `prepared`: what was checked is named (the help output

@@ -209,6 +209,32 @@ link_project_skills_flat() {
   done
 }
 
+# A real settings.json is set aside by the link below, and then its rules stop working. Its difference from the file
+# that replaces it is printed first, in the preview and in the install, so the developer sees what is moved.
+settings_diff() {
+  local dst="$1" own="$2" base="$3" out
+  [ "$MODE" = check ] && return 0
+  [ -f "$dst" ] && [ ! -L "$dst" ] || return 0
+  if [ -f "$own" ]; then out="$(diff -u "$dst" "$own" || true)"
+  else out="$(diff -u "$dst" <(sed "s#@AI_GOD_REPO@#$REPO#g" "$base") || true)"; fi
+  [ -n "$out" ] || return 0
+  echo "diff    $dst -> $own (the first is set aside):"
+  printf '%s\n' "$out"
+}
+
+# An earlier install set a settings.json aside, and its rules are not in effect. Nothing else says so, so --check names it.
+settings_set_aside() {
+  local dst="$1" manifest kind path copy
+  for manifest in "$BACKUP_ROOT"/*/manifest.tsv; do
+    [ -f "$manifest" ] || continue
+    while IFS=$'\t' read -r kind path copy; do
+      if [ "$kind" = file ] && [ "$path" = "$dst" ]; then
+        echo "NOTE    $dst was set aside in ${manifest%/manifest.tsv}; its rules are not in effect (the copy: $copy)"
+      fi
+    done < "$manifest"
+  done
+}
+
 # ~/.claude/settings.json is the overlay's full file (base policy + personal keys such as autoMode,
 # which Claude Code reads only from user settings). First install copies the public base, with
 # @AI_GOD_REPO@ replaced by this checkout's absolute path.
@@ -221,7 +247,9 @@ install_claude_settings() {
       *) mkdir -p "$(dirname "$own")"; sed "s#@AI_GOD_REPO@#$REPO#g" "$base" > "$own"; echo "created $own from $base" ;;
     esac
   fi
+  settings_diff "$CLAUDE_DIR/settings.json" "$own" "$base"
   link "$own" "$CLAUDE_DIR/settings.json"
+  if [ "$MODE" = check ]; then settings_set_aside "$CLAUDE_DIR/settings.json"; fi
   [ -f "$own" ] || return 0
   # Every rule and hook of the base must survive in the personal file.
   local lost line

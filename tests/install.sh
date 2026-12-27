@@ -30,6 +30,7 @@ refuses() { # refuses <text> <install arguments...>: exit 2 with that text, and 
 fresh clean
 expect "a clean install succeeds for every runtime" run --agent all
 expect "its check finds no drift" run --agent all --check
+expect "and names no file set aside" test "$(run --agent all --check 2>&1 | grep -c NOTE || true)" -eq 0
 expect "a second install succeeds" run --agent all
 expect "they keep nothing aside" test ! -e "$H/.ai-god-backup"
 
@@ -151,6 +152,17 @@ run --agent claude --check > "$TMP/check" 2>&1 || true
 expect "a lost base rule is drift" grep -qF "settings.json lacks permissions.deny: Bash(git clean*)" "$TMP/check"
 expect "so is a lost hook" grep -q "^DRIFT .*settings.json lacks hooks.ConfigChange" "$TMP/check"
 expect "with the way to repair it" grep -q "by hand: install.sh never edits that file" "$TMP/check"
+
+fresh own-settings
+echo '{"model": "own", "hooks": {"Mine": []}}' > "$H/.claude/settings.json"
+run --agent claude --dry-run > "$TMP/preview"
+expect "the preview shows the own settings.json that would be set aside" grep -q '^-{"model": "own"' "$TMP/preview"
+run --agent claude > "$TMP/output"
+expect "the install shows the difference before the file is moved" test "$(grep -n '^-{"model": "own"' "$TMP/output" | cut -d: -f1)" -lt "$(grep -n '^moved ' "$TMP/output" | cut -d: -f1)"
+expect "the own file is kept in the backup" grep -rq '"model": "own"' "$H/.ai-god-backup"
+run --agent claude --check > "$TMP/check" 2>&1 || true
+expect "a check names the set-aside file, with its place in the backup" grep -qF "NOTE    $H/.claude/settings.json was set aside in $H/.ai-god-backup/" "$TMP/check"
+expect "and a set-aside file is no drift" run --agent claude --check
 
 fresh refusals
 mkdir "$TMP/few"; for tool in bash dirname git python3; do ln -s "$(command -v "$tool")" "$TMP/few/$tool"; done
