@@ -88,8 +88,9 @@ that lives outside this repo or team is a dependency and a risk.
 
 ## Phase 3 — Write the plan
 
-Write to the project's plan location (its planning skill says where; otherwise
-`.claude/plans/<TASK-ID>-<slug>.md`). If that directory is not git-ignored, say so before writing.
+Write the plan to `~/.ai-god/repo/local/plans/<project>/<TASK-ID>-<slug>.md`, where `<project>` is the directory name
+of the repository's main checkout (`ai-workflow` → §4). The folder is outside the project repository, whatever runtime
+does the planning; a project's rules or planning skill do not move it. Create the folder when it is missing.
 Follow `references/plan-template.md` exactly.
 
 Design the smallest shape that fully solves the task, at the narrowest layer that can deliver it.

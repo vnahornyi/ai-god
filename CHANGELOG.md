@@ -9,6 +9,15 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Plans and drafts go to the overlay, not to the project repository
+
+- What: `wf-plan` writes the plan to `local/plans/<project>/<TASK-ID>-<slug>.md` in the overlay, not to `.claude/plans/`
+  in the project. Any other draft a skill keeps for a task goes to the same folder. The folder is untracked, and the
+  developer deletes its files.
+- For: anybody who runs a planning skill, in any runtime.
+- To do: plans kept under `.claude/plans/` stay where they are. Nothing reads them after this change; move one by hand
+  if you still need it.
+
 ### The docs are split by reader: a first task, architecture, troubleshooting, contributing and security
 
 - What: the README keeps what a new reader needs: the status, the install, the check and the first task. The layout,

@@ -46,6 +46,7 @@ them. Before proposing one of those again, read its file.
 | [0028](0028-core-is-practice-narrow-is-local.md) | Core is general engineering practice; specialised skills live in `local/` |
 | [0029](0029-evals-run-on-the-cheapest-class.md) | Evals run on the cheapest class only |
 | [0030](0030-one-address-for-the-checkout.md) | Every text names the checkout by one link that `install.sh` makes |
+| [0031](0031-plans-live-in-the-overlay.md) | Plans and drafts live in the overlay's untracked `local/plans/`, not in a project repository |
 
 | Out of scope | Reopen when |
 |---|---|

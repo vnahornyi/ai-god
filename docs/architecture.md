@@ -79,6 +79,7 @@ PLANNING ─▶ IMPLEMENTING ─▶ INDEPENDENT REVIEW ─▶ APPROVED FIXES (if
 | `local/projects/<project>/checkout` | Path of the project checkout; `bin/check-public` reads its identifiers | — | — | — |
 | `local/projects/<project>/worktree-include` | Git-ignored paths `wt setup` clones into a new worktree (`skills/worktree`) | read by the script | same | same |
 | `local/memory/<project>/` | Project memory, `MEMORY.md` index | `~/.claude/projects/<slug>/memory` (auto-loaded) | not linked — `AGENTS.md` tells the runtime to read it | not linked — `AGENTS.md` tells the runtime to read it |
+| `local/plans/<project>/` | Plans and drafts a skill keeps for a task; untracked, the developer deletes them | read by the planning skills | same | same |
 | `local/company/` | Company standards the skills read when present (implementation standard, PR guide) | read via `AGENTS.md` → Local overlay | same | same |
 | `local/skills/<name>/` | Your specialised and personal skills, indexed by `INDEX.md` (`docs/local-skills.md`): private, linked next to the public skills | `~/.claude/skills/<name>` | `~/.codex/skills/<name>` | `~/.copilot/skills/<name>` |
 | `local/profile.md` | Private settings: `session_language`, `ticket_language` (`global/AGENTS.md` → Language) | read via `AGENTS.md` → Language | same | same |
@@ -108,10 +109,9 @@ mirrored here.
    actually offers; update the table if it drifted (a change like any other).
 4. Continue each open task from its task conversation and its one plan file, if it is still being implemented.
 
-## Project-local paths the skills write
+## Paths the skills write
 
-`wf-plan` writes one plan per planned task under the project's `.claude/plans/`, which only the developer deletes (a
-project's planning skill may name another git-ignored path, e.g. `app/.claude/plans/` in a monorepo). No
-workflow state, segment, handoff, review or escalation files exist. Personal skills in the overlay
-may keep their own config there. `.claude/` is a directory name, not a Claude dependency — all
-supported runtimes share it.
+Plans and drafts a skill keeps for a task go to the overlay: `local/plans/<project>/<TASK-ID>-<slug>.md`, reached as
+`~/.ai-god/repo/local/plans/<project>/`. The overlay and the public tree both leave the folder untracked, so nothing in
+it is committed; the developer deletes its files. Projects keep no plan folder of their own. No workflow state, segment,
+handoff, review or escalation files exist. Personal skills in the overlay may keep their own config there.

@@ -71,6 +71,10 @@ Escalation, de-escalation, review→fix routing and fallbacks: `references/model
 - A direct, small request gets no plan file.
 - A planned task gets exactly one plan file, written by `wf-plan` after planning. An epic gets one
   plan per task the developer asks to plan, never an epic overview.
+- Where: `~/.ai-god/repo/local/plans/<project>/<TASK-ID>-<slug>.md`, in the overlay, which the public tree and the
+  overlay both leave untracked. `<project>` is the directory name of the repository's main checkout. The same path
+  works from every worktree and every runtime. Any other draft a skill keeps for the task goes to the same folder.
+  Nothing deletes these files; the developer does.
 - One task is one implementation segment. Correct the same plan in place after agreement; never a
   `-v2`, a handoff, a fixes plan, a state, segment, review or escalation file.
 - Never delete a plan — the developer deletes plans themselves. After implementation, authorized

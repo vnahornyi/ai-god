@@ -59,7 +59,7 @@ Agent tool:
   effort: "xhigh"
   run_in_background: true
   prompt: <wf-implement → references/delegation.md prompt, with "work only inside <absolute worktree
-           path>", the plan's absolute path in the main checkout, and "follow wf-implement →
+           path>", the plan's absolute path, and "follow wf-implement →
            references/background.md">
 ```
 

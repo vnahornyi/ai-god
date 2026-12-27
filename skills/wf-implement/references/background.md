@@ -10,8 +10,8 @@ every runtime.
   when asked, never the developer's checkout — two writers in one tree corrupt each other's diffs and
   staging. Create and prepare it with the `worktree` skill (`wt new <branch> --from <base> --no-open`; `wt setup` inside a
   worktree the runtime created) before the first verification command.
-- **The plan travels by absolute path.** Plans live in a git-ignored directory, so a new worktree
-  does not contain them. Name the plan's absolute path in the main checkout in the start prompt.
+- **The plan travels by absolute path.** Plans live in the overlay (`ai-workflow` → §4), not in the worktree, so
+  every worktree reaches them by the same path. Name the plan's absolute path in the start prompt.
 - **Hands off the plan's files.** §2 and the steps list every file the run touches; the developer
   does not edit those files meanwhile. Needing a file outside that list is a stop condition.
 - **No shared devices or servers.** A background run verifies with commands — typecheck, lint,

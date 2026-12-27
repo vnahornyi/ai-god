@@ -47,7 +47,8 @@ seconds and no space until changed. No list → nothing is cloned.
 - **Set up before verifying.** A worktree without its dependencies fails typecheck and tests for the
   wrong reason. Run `wt setup` inside any worktree the runtime created, and reinstall dependencies
   when `setup` warns that a lock file differs.
-- **Plans travel by absolute path** — plan directories are git-ignored and absent from new worktrees.
+- **Plans travel by absolute path** — they live in the overlay (`ai-workflow` → §4), so every worktree of the project
+  sees the same path.
 - **One dev server per port.** Two bundlers or dev servers from different worktrees collide on the
   same port; only the worktree the developer is testing runs one, or the second gets another port.
 - **Hand back, do not integrate.** The run ends with its commits on the worktree's branch, shown as a whole

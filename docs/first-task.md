@@ -12,7 +12,7 @@ runtime is restarted. It takes one small task from start to finish.
 
 ## 2. What you will see
 
-- **The plan.** One markdown file in the project's `.claude/plans/` folder, unless the project names another place. Its
+- **The plan.** One markdown file in the overlay, `local/plans/<project>/`, the same for every runtime. Its
   questions marked `[BLOCKING]` must be answered before the implementation starts.
 - **The stop after staging.** The implementation stages the changed files and shows them with `git diff --cached`. It
   commits nothing until you approve the staged set.
