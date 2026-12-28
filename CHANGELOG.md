@@ -36,13 +36,12 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 - For: everybody who installs on a machine that already had Claude settings of its own.
 - To do: merge the rules you keep into `local/claude/settings.json` by hand. The install does not merge them yet.
 
-### The Codex and Copilot adapters say they are prepared, not run
+### Codex uses the available model inventory
 
-- What: the Codex and Copilot adapters carry a status line. Both are `prepared`: what was checked is named (the help output
-  and a session's lists for Codex; documentation only for Copilot), and compatibility is not confirmed by a run. The
-  decisions index lists 0011, which it omitted.
-- For: everybody who reads the adapters or the decisions index.
-- To do: nothing.
+- What: refreshed the Codex defaults, delegation and review instructions. The adapter records which
+  checks ran locally. Copilot remains prepared. The decisions index now includes 0011.
+- For: Codex users and readers of the adapters and decisions index.
+- To do: check any manually configured model IDs against your session. No profile changes are automatic.
 
 ### Reviews compare words by count, ask what an option works around, and name restating comments; a new variant is searched for in every list
 

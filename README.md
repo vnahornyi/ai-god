@@ -13,9 +13,9 @@ works without it; `bin/check-public` keeps the overlay's material out of public 
 
 - **Verified:** Claude Code on macOS with Apple Silicon. Linux and other systems are not verified yet. Windows outside
   WSL2 is not supported.
-- **Prepared, not run:** Codex and GitHub Copilot. Their adapters are written from the runtimes' documentation, and
-  nothing has been run on them: [`adapters/codex/runtime.md`](adapters/codex/runtime.md) and
-  [`adapters/copilot/runtime.md`](adapters/copilot/runtime.md) say what was checked.
+- **Partially verified:** [Codex](adapters/codex/runtime.md) on macOS. Installation, skill discovery,
+  model inventory and local push policy checked. Background runs and cold reviews remain unverified.
+- **Prepared, not run:** [GitHub Copilot](adapters/copilot/runtime.md).
 
 ## Install on a new machine
 
