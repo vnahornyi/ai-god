@@ -14,7 +14,8 @@ works without it; `bin/check-public` keeps the overlay's material out of public 
 - **Verified:** Claude Code on macOS with Apple Silicon. Linux and other systems are not verified yet. Windows outside
   WSL2 is not supported.
 - **Partially verified:** [Codex](adapters/codex/runtime.md) on macOS. Installation, skill discovery,
-  model inventory and local push policy checked. Background runs and cold reviews remain unverified.
+  model inventory and local push policy checked. Delegation, cold agent review and a concurrent CLI
+  worktree run passed practical probes. The adapter records remaining limits.
 - **Prepared, not run:** [GitHub Copilot](adapters/copilot/runtime.md).
 
 ## Install on a new machine

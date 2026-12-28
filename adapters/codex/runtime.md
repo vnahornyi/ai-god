@@ -4,7 +4,33 @@ HOW the shared workflow (`skills/ai-workflow`) runs in Codex. Shared rules are n
 
 **Status: partially verified.** On macOS, 2026-12-28, checked installation, instruction and skill
 discovery, session tool schemas, model inventory, CLI help and local push policy with
-codex-cli 0.180.0-alpha.5.1. Background runs and cold reviews still need end-to-end verification.
+codex-cli 0.180.0-alpha.5.1. Practical probes also completed delegated implementation, cold agent
+review and a concurrent CLI run in a separate Git worktree. See Verification limits below.
+
+## Verification limits
+
+On 2026-12-28 an isolated page-counting fixture exercised these paths:
+
+- A child with `fork_turns: "none"` wrote a function and passed four boundary assertions.
+  The parent independently reran the assertions against the resulting file.
+- A separate cold reviewer reproduced the planted partial-page defect against the supplied contract.
+  The first attempt stopped without Git context; a Git fixture let the working-tree review proceed.
+  Detection passed. Its P1/BLOCKER rating was excessive for this synthetic fixture, so severity
+  calibration remains unverified.
+- A separate `codex exec` session ran concurrently with the parent in its own branch and worktree.
+  It wrote the function, returned exit 0 and emitted `turn.completed`. Four assertions passed again
+  in the parent. This establishes concurrency within the active tool session.
+
+The delegated agents inherited the parent model. The CLI used no explicit model override; its
+exact model and effort were not verified. Model and reasoning-effort overrides were not exercised,
+and child reports exposed no exact model ID or effort. Background survival after desktop closure,
+restart/resume, cancellation and crash recovery remain untested. The supplementary built-in review
+command could not initialize because app-server access was denied by the sandbox; the independent
+agent completed its own code inspection and executable reproduction.
+
+The CLI reported 129989 input tokens, including 108780 cached, and 978 output tokens for this small
+probe. These are one run's usage, without a cost estimate or general performance claim. Startup
+warnings about plugin icons and state database fallback did not prevent completion.
 
 ## Model mapping
 
@@ -30,6 +56,13 @@ Both run modes (`wf-plan`) use the STRONG_GENERAL row until a cheaper implemente
 `evals/`. A `background` run follows `wf-implement` → `references/background.md`: create its worktree with the `worktree` skill
 (`wt new <branch> --from <base> --no-open`, use the agreed base and follow sandbox permissions) and start a new Codex session in
 `<repo>.worktrees/<branch>` beside the main checkout with the plan's absolute path.
+
+The practical probe used `codex exec --ephemeral --no-subagents --sandbox workspace-write --json
+-C <worktree> -o <result-file> <prompt>` through the shell tool, which returned a running session ID.
+Keep stdout as JSONL and stderr separate. Poll that session while doing independent work, then check
+exit status, `turn.completed`, the worktree diff and executable results. Supply closed stdin
+(`< /dev/null`) when no additional prompt input is intended. Apply the active sandbox approval
+policy to launching the CLI. A process-session ID does not establish durability after app closure.
 
 ## Capability discovery
 

@@ -9,6 +9,14 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Codex practical probes confirm delegation, cold review and concurrent CLI execution
+
+- What: the adapter records successful isolated probes, a usable background CLI invocation and its
+  remaining verification limits, including sandbox-blocked built-in review, untested overrides and
+  lifecycle recovery, severity calibration and observed context usage.
+- For: Codex users.
+- To do: read the adapter's Verification limits before relying on process durability or override behavior.
+
 ### Plans and drafts go to the overlay, not to the project repository
 
 - What: `wf-plan` writes the plan to `local/plans/<project>/<TASK-ID>-<slug>.md` in the overlay, not to `.claude/plans/`
