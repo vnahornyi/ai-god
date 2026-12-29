@@ -9,6 +9,12 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Merge approved stacks atomically
+
+From the top branch, developers select the entire native stack with `gh stack merge --squash`.
+Each PR contributes one commit. Verify migrations across all slices and check the deployment
+at the resulting trunk revision.
+
 ### Stack integrity checks
 
 Publish checks existing PR positions before writing. Status flags incomplete stacks.

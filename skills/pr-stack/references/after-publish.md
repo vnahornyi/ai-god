@@ -53,10 +53,8 @@ stack ready; a project's AI reviewer that skips drafts runs only from then on, o
   whether its own diff (against the slice below) changed from the published one: only those slices go back to their reviewer and the AI reviewer;
   a slice that was only merged up keeps its review. Report that list at the stop. The stop is the
   same as step 7, with the same one `slice publish` command: a rerun pushes fast-forwards only and
-  retitles the open PRs. Merging, not rebasing, keeps every
-  published commit and needs no force. Never rerun `slice build` on a published stack: it would
-  replace every branch. The **Rebase stack** button on github.com commits unsigned, as whoever
-  clicked it.
+  retitles the open PRs. Never rerun `slice build` on a published stack. A successful restack
+  verifies the tips. Check GitHub's linearity requirement again before merge.
 - **Manifest safety.** Run one writer per manifest on a filesystem with advisory locking.
   Writers share a persistent empty `<manifest>.lock` file. Leave it in place.
   Keep the manifest unchanged until the command exits. On a conflict, check the reported branch
@@ -65,8 +63,7 @@ stack ready; a project's AI reviewer that skips drafts runs only from then on, o
 - **Stack coverage.** An incomplete status exits with an error. Compare the manifest with the
   active stack, accounting for already merged PRs. Resolve missing PRs or inconsistent positions
   before publishing.
-- **Merging** belongs to the developer. Merge bottom first after full stack approval.
-  After a squash merge the developer runs `gh stack sync` to rebase the remaining slices.
+- **Merging** follows [Atomic merge](atomic-merge.md). Only the developer merges.
   Before republishing, preview and publish check each recorded PR by number, head and base.
   If a PR closed, merged or changed branches, stop and reconcile the remaining stack with
   the developer before preparing a new manifest. Never recreate a merged slice.
@@ -84,4 +81,4 @@ stack ready; a project's AI reviewer that skips drafts runs only from then on, o
 - **Reading stack state** without a terminal UI: `slice status` or `gh stack view --json` only. Exit
   code 9 means stacked PRs are not enabled for the repository: tell the developer.
 - Not supported: forks, and hosts without stacked PRs. There the slicer's branches are still a
-  valid chain of PRs, each based on the branch below.
+  valid chain for review only. Stop before merge and report that atomic merge is unavailable.

@@ -39,14 +39,15 @@ cover. The stack is a review device: the feature merges whole.
   `refactor`, behaviour unchanged, and the old file leaves in the same slice (`--allow-destructive`);
   `business` then shows only what changed in the new files. Added there and deleted in `cleanup`,
   moved code reads as new. This is worth one intermediate version of the component (§2 Bridges).
-- **The feature merges whole.** Merge bottom up only after the entire stack is approved.
-  A refactor that must ship earlier belongs in a separate PR outside the stack.
+- **Merge the whole stack.** After approval the developer runs `gh stack merge --squash`
+  on the full native stack. Never merge a prefix.
+  Ship early work separately. Defer destructive migrations to a later deployment.
 - **Every slice is atomic** — one logical change that is *whole* (the trunk with it and nothing above
   is correct), *single* (one review level and audience), *indivisible* (no part of it belongs to
   another level or audience) and *revertible* on its own.
 - **Every slice is merge-safe alone.** The trunk with slices 1..k and nothing above stays correct for
   every k. The slicer proves it per slice with the project's verification command.
-- **Destructive changes go last**, in the `cleanup` slice (Expand → migrate → contract). Beside a
+- **Destructive code changes go last**, in the `cleanup` slice (Expand → migrate → contract). Beside a
   move (above), the one
   exception is a replacement whose old and new cannot coexist (a context retyped while its old
   methods stay): the removal goes in the replacing slice, with the developer's `--allow-destructive`,
@@ -100,7 +101,7 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
    same SHA for seams, hunks, rebuild and build. The manifest's
    `base` stays the branch name. When the branch lags the base so far that its diff carries other
    work, stop: merging the base in is the developer's commit.
-2. **Map.**
+2. **Map.** For data changes apply [Migration checks](references/atomic-merge.md#migration-checks).
    1. Run `slice seams --base <merge base> --source pr/<n>`: the new-module units in import
       order, the additive hunks of changed files, the catalogues, and the author's commits.
    2. **Intents first.** Name the intent of each group of hunks in a few words, using the author's
@@ -169,9 +170,9 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
    then marks it ready, which is when a project's AI reviewer that skips drafts runs. When the
    developer says it ran, run `slice status --manifest <manifest>` (read-only): every PR's stack
    position and its CI checks. Report the stack link and, per slice, the checks that fail or are
-   still running. A failing slice is fixed as a review fix (after-publish). Merge only after full
-   stack approval. The original PR stays open until the developer closes it. When `slice status` shows every slice merged, write the stack
-   retro row.
+   still running. Fix failures via after-publish. Follow [Atomic merge](references/atomic-merge.md).
+   The original PR stays open until the developer closes it.
+   Write the stack retro row once all PRs are confirmed merged.
 
 Done when the developer has the stack link, or the stop is open with a verified build.
 
@@ -213,7 +214,7 @@ Each slice declares how users see it:
 
 - A slice is `live` only when everything users reach through it is complete; a slice below the one
   that wires a new feature for users is `dark` or `flagged`. The feature still merges whole (hard
-  rules): exposure proves the trunk is correct between merges, it does not license merging early.
+  rules). Each prefix must pass verification even though the stack lands together.
 - `flagged` uses the project's own flag mechanism (its project layer names it). Without one, the
   slice is `dark`.
 - Each slice carries one line **Safe alone because** — why the trunk is correct with it and without

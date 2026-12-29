@@ -50,6 +50,9 @@ plan's Slice map (plan template → §4a) and gives every step a `Slice:` field.
   `scripts/slice check --base <base> --contract-from <n>` and report its table. It reads commits
   only. Resolve errors before continuing.
 - The Slice map changes only in the plan, with the developer's agreement — like any plan deviation.
+- For schema or data changes, record each migration and its compatibility evidence in the
+  owning slice. Apply [Migration checks](atomic-merge.md#migration-checks) before building
+  and check the resulting tips again after the build.
 
 ## Building the stack
 
@@ -78,3 +81,5 @@ After the last slice is committed and the developer said to build the stack:
 - Use `--dry-run` to check without creating branches. Existing branch names are refused. Never
   delete them to rebuild: pick a new prefix.
 - Report the stack table, what each slice was verified with, and what was not verified.
+
+After publication follow [Atomic merge](atomic-merge.md) for the entire approved stack.

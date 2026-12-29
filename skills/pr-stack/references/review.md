@@ -7,6 +7,9 @@ sentence, kind, audience, review level, exposure and Safe alone because. Every f
 reviewer per slice starts again from the shared code each time, so the tokens grow with the number of
 slices.
 
+Check the combined tree against [Migration checks](atomic-merge.md#migration-checks).
+Flag a missing migration or an incompatible rollout even if every slice compiles.
+
 Inside that one review, check each slice against the slice below it:
 
 - the diff matches its one sentence; a hunk that serves another slice's purpose is a finding naming
