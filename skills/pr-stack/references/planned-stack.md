@@ -41,7 +41,9 @@ plan's Slice map (plan template → §4a) and gives every step a `Slice:` field.
   PRs are filled (`references/after-publish.md`).
 - **Generated files** — i18n catalogues, snapshots, generated clients — are regenerated in each slice
   whose sources change them, never carried whole into one slice. New strings take their translations
-  from the finished branch; a changed translation goes in the slice of the screen that shows it.
+  from the finished branch. A changed translation goes in the slice of the screen that shows it.
+  For standalone catalogue cleanup, assign each obsolete entry to its cleanup commit and run
+  extraction there even without code changes. Stop if the entry is still used.
 - A change that belongs to a lower slice — a fix, a missing type — is its own commit with that
   lower slice's trailer, even after later slices exist. The slicer moves it into place.
 - A deletion or rename is committed under the `cleanup` slice, never under the slice being worked on,

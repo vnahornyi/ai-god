@@ -1,7 +1,7 @@
 # Atomic merge of a native GitHub stack
 
-Use the agreed target branch as the stack trunk. Keep one PR per slice for review. The developer
-lands the whole stack in one [atomic operation](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests#merge-methods).
+Use the agreed target branch as the stack trunk. Keep one PR per slice for review. For direct merges only,
+the developer lands the whole stack in one [atomic operation](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests#merge-methods).
 Squash produces one commit per PR on the trunk. No integration branch or extra PR is needed.
 
 ## Migration checks
@@ -44,10 +44,9 @@ readers and writers are gone and required data has been migrated. This also appl
    Require an explicit null for each. An existing [auto-merge request](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests#auto-merge)
    can land a prefix or race the manual merge. Stop if any request exists or cannot be verified.
    Flag this risk as soon as the stack is published, before marking drafts ready.
-5. Inspect the branch protection and rulesets applying to the trunk. If a
-   [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)
-   applies, confirm its configured merge method is squash. The CLI flag alone cannot establish
-   the queue method. Stop if queue applicability or method is unknown, conflicting or incompatible.
+5. Inspect the branch protection and rulesets applying to the trunk. Stop unless you can confirm
+   that no merge queue applies. Even a squash queue can land PRs in separate groups and
+   [ignores the CLI merge method](https://docs.github.com/en/pull-requests/reference/stacked-prs-cli-commands#gh-stack-merge).
    Report the blocker to the developer. Never change settings, disable auto-merge or bypass rules.
    Recheck all conditions after the developer resolves a blocker.
 
@@ -59,7 +58,8 @@ gh stack merge --squash
 
 The agent never runs it. Confirm the entire stack through the top PR and the squash method in
 the prompt. Cancel on any mismatch. Never merge a prefix or fall back to individual PR merges.
-If queued, wait for GitHub to confirm the outcome before reporting a merge.
+Cancel if the prompt offers queueing. If GitHub unexpectedly queues the stack, report the
+risk of partial deployment immediately and check which PRs and revisions have landed.
 
 ## After merge
 

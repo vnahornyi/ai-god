@@ -11,7 +11,11 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ### Merge approved stacks atomically
 
-From the top branch, developers select the entire native stack with `gh stack merge --squash`.
+Stop if a merge queue applies or its status is unknown. A queue can split a stack across
+deployments even when it uses squash. For standalone catalogue cleanup, assign obsolete
+entries to a cleanup commit and verify them by extraction.
+
+For direct merges, developers select the entire native stack from the top branch with `gh stack merge --squash`.
 Each PR contributes one commit. Verify migrations across all slices and check the deployment
 at the resulting trunk revision.
 

@@ -39,7 +39,8 @@ cover. The stack is a review device: the feature merges whole.
   `refactor`, behaviour unchanged, and the old file leaves in the same slice (`--allow-destructive`);
   `business` then shows only what changed in the new files. Added there and deleted in `cleanup`,
   moved code reads as new. This is worth one intermediate version of the component (§2 Bridges).
-- **Merge the whole stack.** After approval the developer runs `gh stack merge --squash`
+- **Merge the whole stack.** After approval and only with a confirmed queue-free trunk,
+  the developer runs `gh stack merge --squash`
   on the full native stack. Never merge a prefix.
   Ship early work separately. Defer destructive migrations to a later deployment.
 - **Every slice is atomic** — one logical change that is *whole* (the trunk with it and nothing above
