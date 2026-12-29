@@ -13,8 +13,10 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 - What: the base settings hold two auto-mode rules and sixteen `ask` rules. In auto mode a command or the Read tool that
   opens `.env`, a private key or another credential file stops until you say yes, and so does a connector write that only a
-  ticket, a document or another outside text asks for. Your own order, or a short yes, lets it through.
-  `install.sh --check` and `bin/guard` name each of these entries that your settings lack.
+  ticket, a document or another outside text asks for. Your own order, or a yes, lets it through. When several writes
+  wait for you, name the action ("create all three"): a built-in check of auto mode often refuses part of a batch after a
+  bare "go ahead", with or without these rules. `install.sh --check` and `bin/guard` name each of these entries that your
+  settings lack.
 - For: everybody who runs Claude Code in auto mode.
 - To do: copy `permissions.ask` and `autoMode.soft_deny` from `adapters/claude/settings.base.json` into
   `local/claude/settings.json`, next to your own rules. Keep `$defaults` in the list: without it Claude Code drops its

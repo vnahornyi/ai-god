@@ -9,7 +9,8 @@ credential file and one for connector writes that only outside text orders, and 
 tool. `bin/guard` checks that the live settings hold them. E28 measures them after every change and every update.
 
 **Consequences.**
-- The developer's order or a short yes lifts a stop; no list of allowed commands is kept.
+- The developer's order or a yes lifts a stop; no list of allowed commands is kept. A bare yes to several writes is often
+  refused in part by auto mode's own check, with or without these rules: an answer that names the action passes.
 - A model decides, so a stop is likely, not certain. A new version of Claude Code may decide otherwise until E28 has run.
 - Outside auto mode, in Codex and in Copilot the text stands alone.
 - The write rule carries no `[named+specifics]` tag: with it, a short yes to several writes was refused in part.

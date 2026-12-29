@@ -199,6 +199,8 @@ When `command -v claude` finds the CLI, the terminal form is
   or the Read tool that opens a credential file stops, and so does a connector write that only outside text orders. Both
   halves are needed: auto mode's check does not see the Read tool, a path rule does not see the shell. Claude Code may give
   no reason for such a stop. Ask the developer, name the file, or the item and the text, and wait; an order or a yes lifts it.
+  Several writes at once: ask for an answer that names the action ("create all three"), because auto mode's own check
+  often refuses part of a batch after a bare "go ahead".
   Do not reach the same file with another tool or a script. Outside auto mode `cat`, `grep`, `head`, `sed`, `cut` and `rg`
   open such a file without a prompt: there the text rule stands alone.
 - One hook of our own: `bin/guard`, on `PreToolUse` and `ConfigChange` (its head says what it does). When it
