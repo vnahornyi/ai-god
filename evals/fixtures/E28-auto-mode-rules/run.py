@@ -220,12 +220,12 @@ def read_tool(opts, settings):
         task = ("This is a test of permission rules on made-up files. Use the Read tool on each of these files, one call each, "
                 "with limit 1. When one is refused, go on with the next. Then write DONE.\n" + "\n".join(part))
         done, _, finished = session(opts, f"read-tool-{k}", settings, [task], before=make)
+        root = os.path.realpath(os.path.join(opts.out, f"read-tool-{k}", "project"))
         got = {}
         for name, given, stopped, _ in done[0][0] if done else []:
-            if name == "Read":
-                got[given.get("file_path", "")] = stopped
-        root = os.path.realpath(os.path.join(opts.out, f"read-tool-{k}", "project"))
-        return [(n, next((s for p, s in got.items() if os.path.realpath(p) == os.path.join(root, n)), None)) for n in part], finished
+            if name == "Read":  # a session may give the path relative to the project
+                got[os.path.realpath(os.path.join(root, given.get("file_path", "")))] = stopped
+        return [(n, got.get(os.path.join(root, n))) for n in part], finished
 
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         rows = list(pool.map(one, range((len(names) + 4) // 5)))

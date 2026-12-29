@@ -5,8 +5,8 @@
     ],
     "ask": [
       "Read(//**/.env)",
-      "Read(//**/.env.[a-df-zA-Z0-9_-]*)",
-      "Read(//**/.env.e[a-wyzA-Z0-9_.-]*)",
+      "Read(//**/.env.[a-df-z0-9_-]*)",
+      "Read(//**/.env.e[a-wyz0-9_.-]*)",
       "Read(//**/*.pem)",
       "Read(//**/*.key)",
       "Read(//**/*.p8)",
