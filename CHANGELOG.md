@@ -9,6 +9,14 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Settings and rules name `~/.ai-god/repo`, not the place of your clone
+
+- What: the hooks, the push allow rule and the Codex push rule name the one address, so each script has one spelling.
+  After a move you run `install.sh` again and edit no settings.
+- For: everybody who installed ai-god.
+- To do: in `local/claude/settings.json` replace the hook commands and the `push-ai-god` allow rules that name the
+  place of your clone with those of `adapters/claude/settings.base.json`; `install.sh --check` names what is missing.
+
 ### Codex practical probes confirm delegation, cold review and concurrent CLI execution
 
 - What: the adapter records successful isolated probes, a usable background CLI invocation and its

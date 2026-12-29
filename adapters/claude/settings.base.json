@@ -1,8 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(~/.ai-god/repo/bin/push-ai-god)",
-      "Bash(@AI_GOD_REPO@/bin/push-ai-god)"
+      "Bash(~/.ai-god/repo/bin/push-ai-god)"
     ],
     "ask": [
       "Read(//**/.env)",
@@ -135,7 +134,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "test -f '@AI_GOD_REPO@/bin/guard' && python3 -I '@AI_GOD_REPO@/bin/guard'",
+            "command": "test -f \"$HOME/.ai-god/repo/bin/guard\" && python3 -I \"$HOME/.ai-god/repo/bin/guard\"",
             "timeout": 10
           }
         ]
@@ -147,7 +146,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "test -f '@AI_GOD_REPO@/bin/guard' && python3 -I '@AI_GOD_REPO@/bin/guard'",
+            "command": "test -f \"$HOME/.ai-god/repo/bin/guard\" && python3 -I \"$HOME/.ai-god/repo/bin/guard\"",
             "timeout": 10
           }
         ]

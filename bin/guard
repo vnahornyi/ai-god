@@ -187,7 +187,7 @@ def unpublished():
 
 def load(path):
     with open(path, encoding="utf-8") as f:
-        return json.loads(f.read().replace("@AI_GOD_REPO@", REPO))
+        return json.load(f)
 
 
 def missing(settings):
@@ -311,9 +311,11 @@ def self_test():
     check("no rule mixes `*` with `:*`: Claude Code never matches such a rule",
           [r for kind in base["permissions"].values() for r in kind if r.endswith(":*)") and "*" in r[:-3]], [])
     commands = [hook["command"] for entries in base["hooks"].values() for entry in entries for hook in entry["hooks"]]
-    codes = {subprocess.run(c.replace(REPO, "/nowhere"), shell=True, stdin=subprocess.DEVNULL).returncode for c in commands}
+    codes = {subprocess.run(c.replace("$HOME/.ai-god/repo", "/nowhere"), shell=True, stdin=subprocess.DEVNULL).returncode for c in commands}
     check("a missing guard stops nothing: a hook that exits with 2 refuses every command", codes, {1})
     limits = [hook["timeout"] for entries in base["hooks"].values() for entry in entries for hook in entry["hooks"]]
+    check("the settings name the checkout by its one address only: a moved checkout needs no new settings",
+          [c for c in commands if c.count("/bin/guard") != c.count("$HOME/.ai-god/repo/bin/guard")], [])
     check("the guard answers before Claude Code stops waiting for it", min(limits) > DEADLINE, True)
 
     with tempfile.TemporaryDirectory() as tmp:
