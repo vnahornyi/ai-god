@@ -57,6 +57,14 @@ stack ready; a project's AI reviewer that skips drafts runs only from then on, o
   published commit and needs no force. Never rerun `slice build` on a published stack: it would
   replace every branch. The **Rebase stack** button on github.com commits unsigned, as whoever
   clicked it.
+- **Manifest safety.** Run one writer per manifest on a filesystem with advisory locking.
+  Writers share a persistent empty `<manifest>.lock` file. Leave it in place.
+  Keep the manifest unchanged until the command exits. On a conflict, check the reported branch
+  and PR changes against GitHub and the local clone before retrying. Saving the result cannot
+  roll back a push, PR edit or branch move.
+- **Stack coverage.** An incomplete status exits with an error. Compare the manifest with the
+  active stack, accounting for already merged PRs. Resolve missing PRs or inconsistent positions
+  before publishing.
 - **Merging** belongs to the developer. Merge bottom first after full stack approval.
   After a squash merge the developer runs `gh stack sync` to rebase the remaining slices.
   Before republishing, preview and publish check each recorded PR by number, head and base.

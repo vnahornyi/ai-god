@@ -39,7 +39,7 @@ remote's push URL in the checkout `publish` runs from.
 (clean, cut from the stack's base). The map file holds one header line per commit, `<n>|<slug>|<commit
 subject>`, followed by that slice's paths, one per line; `-<path>` deletes the path. For each slice
 it takes the paths from `--source`, runs `--after-each` (cwd = repository root, env SLICE_N,
-SLICE_SLUG, SLICE_LAST, SLICE_SOURCE) to regenerate derived files such as i18n catalogues, stages the
+SLICE_SLUG, SLICE_LAST, SLICE_SOURCE, SLICE_MAP, SLICE_MAP_SHA256, SLICE_COMMIT) to regenerate derived files such as i18n catalogues, stages the
 mapped paths and every tracked file the command changed, and commits with the `Slice:` trailer. It
 fails when a path is mapped twice, and at the end when the tree differs from `--source`.
 A file two slices share is mapped as `<path>#<hunks>` (`app.ts#1,3-4`): the numbered hunks of
@@ -65,7 +65,7 @@ when one must move onto another base while it sits in a GitHub stack (a slice in
 published stack), it stops — GitHub refuses that base change — and says to unstack first.
 
 `status` reads, for every slice branch of the manifest, its PR, the PR's stack position and its CI
-checks; it exits 1 when a check fails or the stack is out of order. It changes nothing.
+checks. Failed checks, incomplete coverage and invalid positions exit 1. It changes nothing.
 
 `restack` takes review fixes up the stack without rewriting history, in the clone that holds the
 slice branches (the manifest's `source`). It fetches the published branches (read-only), moves a
@@ -79,9 +79,12 @@ the new commits as fast-forwards.
 Exit codes: 0 ok · 1 a check failed · 2 usage error.
 """
 import argparse
+import contextlib
+import fcntl
 import collections
 import difflib
 import fnmatch
+import hashlib
 import json
 import os
 import re
@@ -169,8 +172,68 @@ def at_base(base, path, cwd):
     return git("cat-file", "-e", f"{base}:{path}", cwd=cwd, check=False).returncode == 0
 
 
+PHP_TOKENS = re.compile(
+    r"""//[^\n]*|/\*.*?\*/|\#(?!\[)[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\$?\w+|::|[^\s]""", re.S)
+
+
+def php_properties(lines):
+    """Named class and trait fields, including constructor promotion. A lexical check, not a PHP parser."""
+    fields = set()
+    owner = pending = namespace = ""
+    depth = level = parens = brackets = 0
+    public = constructor = False
+    previous = ""
+    text = "".join(lines)
+    for match in PHP_TOKENS.finditer(text):
+        token = match.group()
+        if token.startswith(("//", "/*", "'", '"')) or (token.startswith("#") and token != "#"):
+            continue
+        word = token.lower()
+        if word == "namespace" and not owner:
+            ns = re.match(r"\s*([\w\\]*)\s*[;{]", text[match.end():])
+            if ns:
+                namespace = ns[1] + "\\" if ns[1] else ""
+        if not owner and previous in ("class", "trait") and re.fullmatch(r"\w+", token):
+            pending = namespace + token
+        if token == "{":
+            depth += 1
+            if pending:
+                owner, level, pending = pending, depth, ""
+            public = constructor = False
+        elif token == "}":
+            if depth == level:
+                owner = ""
+            depth -= 1
+        elif owner and depth == level:
+            if token == "[":
+                brackets += 1
+            elif token == "]":
+                brackets -= 1
+            elif brackets:
+                continue
+            elif token == "(":
+                parens += 1
+            elif token == ")":
+                parens -= 1
+            elif word == "function" or token == ";":
+                public = constructor = False
+            elif word == "__construct" and previous == "function":
+                constructor = True
+            elif constructor and parens == 1 and token == ",":
+                public = False
+            elif parens == int(constructor):
+                if word in ("public", "var"):
+                    public = True
+                elif public and token.startswith("$"):
+                    fields.add(f"{owner}::{token}")
+        previous = word
+    return fields
+
+
 def base_exports(base, path, cwd):
-    return set().union(*[exported_names(l, path) for l in file_lines(base, path, cwd)])
+    lines = file_lines(base, path, cwd)
+    names = set().union(*(exported_names(line, path) for line in lines))
+    return names | php_properties(lines) if path.endswith(".php") else names
 
 
 def analyse(slice_, cwd, base):
@@ -184,13 +247,22 @@ def analyse(slice_, cwd, base):
             added += int(a) if a.isdigit() else 0
             removed += int(r) if r.isdigit() else 0
             sizes[path] += (int(a) if a.isdigit() else 0) + (int(r) if r.isdigit() else 0)
+        php_paths = set()
         for line in out("show", "--name-status", "--format=", "-M", c["sha"], cwd=cwd).splitlines():
             parts = line.split("\t")
+            php_paths.update(p for p in parts[1:] if p.endswith(".php"))
             if parts[0].startswith("D"):
                 (deleted if CODE.search(parts[1]) and at_base(base, parts[1], cwd) else dropped).append(parts[1])
             elif parts[0].startswith("R") and CODE.search(parts[1]) and at_base(base, parts[1], cwd):
                 renamed.append(f"{parts[1]} -> {parts[2]}")
         current, gone, new = "", set(), set()
+        for path in php_paths:
+            old = php_properties(file_lines(c["sha"] + "^", path, cwd))
+            now = php_properties(file_lines(c["sha"], path, cwd))
+            for name in old - now:
+                exports_out.setdefault(name, set()).add(path)
+                gone.add((name, path))
+            new.update((name, path) for name in now - old)
         for line in out("show", "-U0", "--format=", c["sha"], cwd=cwd).splitlines():
             if line.startswith("diff --git "):
                 current = line.rsplit(" b/", 1)[-1]
@@ -206,10 +278,11 @@ def analyse(slice_, cwd, base):
             exports_in[name].discard(path)
         for name, path in new:
             exports_in[name].add(path)
+    original = {path: base_exports(base, path, cwd) for path in set().union(*exports_out.values())}
     slice_.update(files=sorted(files), added=added, removed=removed, deleted=deleted, renamed=renamed,
                   dropped=dropped, sizes=sizes,
                   removed_exports=sorted(n for n, paths in exports_out.items()
-                                         if any(n in base_exports(base, p, cwd)
+                                         if any(n in original[p]
                                                 for p in paths - exports_in.get(n, set()))))
     destructive = [f"deletes {p}" for p in deleted] + [f"renames {p}" for p in renamed]
     destructive += [f"removes export {n}" for n in slice_["removed_exports"]]
@@ -408,12 +481,12 @@ def parse_hunks(spec):
     return numbers
 
 
-def read_map(path):
+def read_map(path, lines):
     """Slices with their entries (deleted, path, hunks, bridge file). A bridge `<path>=<file>` sets the path to
     the file's content at that slice; a later plain `<path>` or `-<path>` finishes it."""
     slices, whole, hunks, errors, bridged = [], {}, {}, [], {}
     here = os.path.dirname(os.path.abspath(path))
-    for number, raw in enumerate(open(path, encoding="utf-8"), 1):
+    for number, raw in enumerate(lines, 1):
         line = raw.rstrip("\n")
         if not line.strip() or line.startswith("#"):
             continue
@@ -648,7 +721,10 @@ def tree_target(root, path):
 
 
 def run_rebuild(args, cwd):
-    slices, errors = read_map(args.map)
+    with open(args.map, "rb") as f:
+        contents = f.read()
+    revision = hashlib.sha256(contents).hexdigest()
+    slices, errors = read_map(args.map, contents.decode("utf-8").splitlines())
     if errors:
         return errors
     if out("status", "--porcelain", "--untracked-files=no", cwd=cwd).strip():
@@ -683,6 +759,7 @@ def run_rebuild(args, cwd):
                 mapped.append(path)
         if args.after_each:
             env = dict(os.environ, SLICE_N=str(s["n"]), SLICE_SLUG=s["slug"], SLICE_SOURCE=args.source,
+                       SLICE_MAP=os.path.abspath(args.map), SLICE_MAP_SHA256=revision, SLICE_COMMIT=str(i + 1),
                        SLICE_LAST="1" if i == len(slices) - 1 else "0")
             p = subprocess.run(args.after_each, shell=True, cwd=root, env=env, capture_output=True, text=True)
             if p.returncode:
@@ -709,15 +786,61 @@ def gh_bin():
     return os.environ.get("SLICE_GH", "gh")
 
 
-def read_manifest(path, texts=False):
+def snapshot(f):
+    st = os.fstat(f.fileno())
+    return (st.st_dev, st.st_ino, st.st_mtime_ns, f.read())
+
+
+def require_current(path, version):
     try:
-        manifest = json.load(open(path, encoding="utf-8"))
+        with open(path, "rb") as f:
+            if snapshot(f) == version:
+                return
+    except OSError as e:
+        raise Fail(f"cannot recheck {path}: {e}") from e
+    raise Fail(f"{path} changed during this operation. Reconcile the manifest before retrying.")
+
+
+def run_locked(args, cwd, command):
+    # A stable sibling stays locked even when an editor replaces the manifest inode.
+    # Never unlink the lock: another writer may already have opened it.
+    args.manifest = os.path.realpath(args.manifest)
+    with open(args.manifest + ".lock", "a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as e:
+            raise Fail(f"{args.manifest} is in use by another operation") from e
+        with open(args.manifest, "rb") as f:
+            args.version = snapshot(f)
+        return command(args, cwd)
+
+
+def read_manifest(path, texts=False, version=None):
+    try:
+        if version is None:
+            with open(path, "rb") as f:
+                version = snapshot(f)
+        manifest = json.loads(version[-1])
     except (OSError, ValueError) as e:
         raise Fail(f"cannot read the manifest {path}: {e}")
     errors = []
-    if not manifest.get("source") or not manifest.get("base") or not manifest.get("slices"):
-        errors.append("the manifest needs `source`, `base` and a non-empty `slices` list")
-    for i, s in enumerate(manifest.get("slices") or [], 1):
+    if (not isinstance(manifest, dict) or not manifest.get("source") or not manifest.get("base")
+            or not isinstance(manifest.get("slices"), list) or not manifest["slices"]):
+        raise Fail("the manifest needs `source`, `base` and a non-empty `slices` list")
+    branches, numbers = set(), set()
+    for i, s in enumerate(manifest["slices"], 1):
+        if not isinstance(s, dict) or not isinstance(s.get("branch"), str):
+            raise Fail(f"slice {i}: expected a branch name")
+        if s["branch"] in branches:
+            errors.append(f"slice {i}: duplicate branch {s['branch']}")
+        branches.add(s["branch"])
+        if "pr" in s:
+            if type(s["pr"]) is not int or s["pr"] <= 0:
+                errors.append(f"slice {i}: invalid PR number")
+            elif s["pr"] in numbers:
+                errors.append(f"slice {i}: duplicate PR #{s['pr']}")
+            else:
+                numbers.add(s["pr"])
         for key in ("branch", "title", "body_file") if texts else ("branch",):
             if not s.get(key):
                 errors.append(f"slice {i}: `{key}` is missing")
@@ -729,20 +852,28 @@ def read_manifest(path, texts=False):
     return manifest, errors
 
 
-def update_manifest(path, slice_values, done, **values):
-    """Write what a command established (shas, PR numbers, the remote's URL) into the manifest file. `done` tells the
-    developer what has already happened when the file cannot be written."""
-    with open(path, encoding="utf-8") as f:
-        manifest = json.load(f)
-    manifest.update(values)
-    for s in manifest["slices"]:
-        s.update(slice_values[s["branch"]])
+def update_manifest(path, version, slice_values, done, **values):
+    """Only save results to the manifest that authorised them."""
     try:
-        with open(f"{path}.new", "w", encoding="utf-8") as f:
-            json.dump(manifest, f, ensure_ascii=False, indent=2)
-        os.replace(f"{path}.new", path)
-    except OSError as e:
-        raise Fail(f"cannot write {path}: {e.strerror}. {done}")
+        manifest = json.loads(version[-1])
+        manifest.update(values)
+        for s in manifest["slices"]:
+            s.update(slice_values[s["branch"]])
+        tmp = tempfile.NamedTemporaryFile(dir=os.path.dirname(os.path.abspath(path)), delete=False)
+        try:
+            with tmp:
+                tmp.write(json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8"))
+                tmp.flush()
+                tmp.seek(0)
+                saved = snapshot(tmp)
+                require_current(path, version)
+                os.replace(tmp.name, path)
+                return saved
+        finally:
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(tmp.name)
+    except (OSError, ValueError, KeyError, TypeError, Fail) as e:
+        raise Fail(f"cannot write {path}: {e}. {done}") from e
 
 
 def is_ancestor(old, new, cwd):
@@ -804,7 +935,7 @@ def open_local_pr(repo, branch, cwd):
     return found[0] if found else None
 
 
-def checked_stack(repo, number, branch, base, cwd):
+def checked_stack(repo, number, branch, base, cwd, state="OPEN"):
     """Use the same response for PR identity and stack membership."""
     pr = gh_json(["api", f"repos/{repo}/pulls/{number}"], repo, cwd)
 
@@ -815,10 +946,15 @@ def checked_stack(repo, number, branch, base, cwd):
         name = project.get("full_name") if isinstance(project, dict) else None
         return isinstance(name, str) and name.casefold() == repo.casefold()
 
-    if (not isinstance(pr, dict) or type(pr.get("number")) is not int or pr["number"] != number
-            or pr.get("state") != "open" or not matches(pr.get("head"), branch)
+    if not isinstance(pr, dict):
+        raise Fail(f"Invalid PR #{number} response")
+    actual = pr.get("state")
+    if actual == "closed" and pr.get("merged") is True:
+        actual = "merged"
+    if (type(pr.get("number")) is not int or pr["number"] != number
+            or actual != state.lower() or not matches(pr.get("head"), branch)
             or not matches(pr.get("base"), base)):
-        raise Fail(f"Cannot confirm open PR #{number} from {branch} into {base} in {repo}. Check the manifest.")
+        raise Fail(f"Cannot confirm {state.lower()} PR #{number} from {branch} into {base} in {repo}. Check the manifest.")
     stack = pr.get("stack")
     if stack is None:
         return {}
@@ -827,8 +963,28 @@ def checked_stack(repo, number, branch, base, cwd):
     return stack
 
 
+def stack_errors(members):
+    """Members arrive in manifest order. Each existing stack must be complete in that order."""
+    errors = []
+    for number, rows in members.items():
+        if number <= 0 or len({pr for pr, _ in rows}) != len(rows):
+            errors.append(f"invalid stack number or duplicate PR in stack #{number}")
+        names = ", ".join(f"#{pr}" for pr, _ in rows)
+        sizes = {stack["size"] for _, stack in rows}
+        if sizes != {len(rows)}:
+            if len(sizes) == 1:
+                size = next(iter(sizes))
+                errors.append(f"stack #{number} holds {size} PRs, but only {names} of them belong to this manifest")
+            else:
+                errors.append(f"stack #{number} reports inconsistent sizes for {names}")
+        positions = [stack["position"] for _, stack in rows]
+        if positions != list(range(1, len(rows) + 1)):
+            errors.append(f"stack #{number} positions {positions} do not match the order of {names}")
+    return errors
+
+
 def run_publish(args, cwd):
-    manifest, errors = read_manifest(args.manifest, texts=True)
+    manifest, errors = read_manifest(args.manifest, texts=True, version=getattr(args, "version", None))
     if errors:
         return errors
     source, remote, base, slices = manifest["source"], manifest["remote"], manifest["base"], manifest["slices"]
@@ -873,13 +1029,17 @@ def run_publish(args, cwd):
     if errors:
         return errors
 
+    completed = []
+
     def step(label, argv):
         print(f"$ {' '.join(argv)}" if args.dry_run else f"- {label}")
         if args.dry_run:
             return ""
+        require_current(args.manifest, args.version)
         p = subprocess.run(argv, cwd=root, env=gh_env(repo), capture_output=True, text=True)
         if p.returncode:
             raise Fail(f"{label} failed: {(p.stderr or p.stdout).strip()}")
+        completed.append(label)
         return p.stdout
 
     gh, repo = gh_bin(), url_repo(url)
@@ -907,16 +1067,14 @@ def run_publish(args, cwd):
                 continue
             stack = checked_stack(repo, pr["number"], s["branch"], pr["baseRefName"], root)
             if stack:
-                members[(stack["number"], stack["size"])].append(f"#{pr['number']}")
+                members[stack["number"]].append((pr["number"], stack))
             if stack and pr.get("baseRefName") != below:
                 stacks.add(f"#{stack['number']}")
                 stuck.append(f"PR #{pr['number']} must move onto {below}, but it sits in stack #{stack['number']}, "
                              f"and GitHub refuses a base change inside a stack")
-        for (number, size), ours in members.items():
-            # Linking only ever adds PRs to a stack, so the others would stay in it.
-            if size != len(ours):
-                stacks.add(f"#{number}")
-                stuck.append(f"stack #{number} holds {size} PRs, but only {', '.join(ours)} of them belong to this manifest")
+        problems = stack_errors(members)
+        if problems:
+            return problems + ["Nothing was changed. Check stack membership and order before retrying."]
         if stuck:
             return stuck + [f"Nothing was changed. Unstack {', '.join(sorted(stacks))} first (the stack's page on GitHub, or "
                             f"`gh stack unstack`), then check recorded PR bases and rerun preview."]
@@ -965,11 +1123,21 @@ def run_publish(args, cwd):
                 opened = True
                 link = step(f"open a draft PR for {s['branch']}", [gh, "pr", "create", "--repo", repo, "--draft",
                            "--base", below, "--head", s["branch"], "--title", s["title"], "--body-file", s["body_file"]])
-                numbers.append(link.strip().rstrip("/").rsplit("/", 1)[-1] if link else f"<PR {i + 1}>")
+                if args.dry_run:
+                    numbers.append(f"<PR {i + 1}>")
+                    continue
+                match = re.fullmatch(r"https?://[^/\s]+/" + re.escape(repo) + r"/pull/([1-9][0-9]*)/?",
+                                     link.strip(), re.I)
+                if not match or match[1] in numbers:
+                    raise Fail(f"Cannot confirm the created PR for {s['branch']}. Check GitHub before retrying.")
+                numbers.append(match[1])
+                completed[-1] += f" (#{match[1]})"
         if not args.dry_run:
-            update_manifest(args.manifest, {s["branch"]: {"pr": int(n)} for s, n in zip(slices, numbers)},
-                            f"The branches are pushed and the PRs are open ({', '.join('#' + n for n in numbers)}), but "
-                            f"not linked into a stack", remote_url=url)
+            results = {s["branch"]: {"pr": int(n)} for s, n in zip(slices, numbers)}
+            prs = ", ".join("#" + n for n in numbers)
+            args.version = update_manifest(args.manifest, args.version, results,
+                                           f"Branches published and PRs open ({prs}). Stack linking not confirmed.",
+                                           remote_url=url)
         already_stacked = not opened and not read_stacks(numbers)[1]
         if already_stacked:
             print("- the PRs already form one stack in this order; not linking again")
@@ -984,13 +1152,14 @@ def run_publish(args, cwd):
                    f"during the publish: take it in with `slice restack --verify`" for b, sha in shas.items()
                    if published.get(b) != sha]
         if errors:
-            return errors
+            raise Fail("\n".join(errors))
         print(f"Stack #{stacks.pop()}: " + " ".join(f"#{n}" for n in numbers))
         for b in behind:
             print(f"note: your local branch {b} is behind the published one; pull it when you use it")
         return []
-    except Fail as e:
-        return [str(e), "Nothing was forced; rerun publish after fixing — it skips what is already done."]
+    except (Fail, OSError, ValueError) as e:
+        progress = ["Already completed: " + ", ".join(completed)] if completed else []
+        return [str(e), *progress, "Nothing was forced. Check GitHub and the manifest before retrying."]
 
 
 def gh_json(argv, repo, cwd):
@@ -1011,15 +1180,20 @@ def run_status(args, cwd):
     if errors:
         return errors
     repo = url_repo(manifest.get("remote_url") or push_url(manifest["remote"], cwd))
-    stacks = set()
+    active, history = [], []
     for position, s in enumerate(manifest["slices"], 1):
         try:
-            fields = "number,state,isDraft,isCrossRepository"
+            fields = "number,state,isDraft,isCrossRepository,headRefName,baseRefName"
             if s.get("pr"):
                 prs = [gh_json(["pr", "view", str(s["pr"]), "--repo", repo, "--json", fields], repo, cwd)]
             else:
-                prs = [pr for pr in gh_json(["pr", "list", "--repo", repo, "--head", s["branch"], "--state", "all",
-                                             "--json", fields], repo, cwd) if not pr.get("isCrossRepository")]
+                listed = gh_json(["pr", "list", "--repo", repo, "--head", s["branch"], "--state", "all",
+                                  "--json", fields], repo, cwd)
+                if not isinstance(listed, list) or any(not isinstance(p, dict) for p in listed):
+                    raise Fail("invalid PR list")
+                prs = [pr for pr in listed if pr.get("isCrossRepository") is not True]
+            if any(not isinstance(p, dict) or type(p.get("number")) is not int for p in prs):
+                raise Fail("invalid PR identity")
             if len(prs) > 1:
                 raise Fail(f"{len(prs)} PRs used this branch name ({', '.join('#%s' % pr['number'] for pr in prs)}); "
                            f"set the slice's `pr` in the manifest")
@@ -1028,15 +1202,22 @@ def run_status(args, cwd):
                 print(f"  {position}. {s['branch']}: no PR")
                 continue
             pr = prs[0]
-            stack = gh_json(["api", f"repos/{repo}/pulls/{pr['number']}"], repo, cwd).get("stack") or {}
+            if (pr.get("isCrossRepository") is not False or pr["number"] != s.get("pr", pr["number"])
+                    or pr.get("headRefName") != s["branch"] or not pr.get("baseRefName")
+                    or pr.get("state") not in ("OPEN", "CLOSED", "MERGED")):
+                raise Fail("PR identity or state does not match the manifest")
+            stack = checked_stack(repo, pr["number"], s["branch"], pr["baseRefName"], cwd, pr["state"])
             checks = gh_json(["pr", "checks", str(pr["number"]), "--repo", repo, "--json", "name,bucket"], repo, cwd)
         except Fail as e:
             errors.append(f"{s['branch']}: status unknown, {e}")
             print(f"  {position}. {s['branch']}: status unknown")
             continue
-        stacks.add(stack.get("number"))
-        if stack.get("position") != position:
-            errors.append(f"PR #{pr['number']} is at stack position {stack.get('position')}, expected {position}")
+        row = (pr["number"], stack)
+        history.append(row)
+        if pr["state"] == "OPEN":
+            active.append(row)
+        elif pr["state"] != "MERGED":
+            errors.append(f"PR #{pr['number']} is {pr['state']}")
         count = collections.Counter(c.get("bucket") for c in checks)
         failing = [c["name"] for c in checks if c.get("bucket") in ("fail", "cancel")]
         summary = ", ".join(f"{v} {k}" for k, v in sorted(count.items())) or "no checks reported"
@@ -1046,8 +1227,21 @@ def run_status(args, cwd):
         for name in failing:
             print(f"      failing: {name}")
             errors.append(f"PR #{pr['number']} ({s['branch']}): check `{name}` fails")
-    if len(stacks) > 1 or None in stacks:
-        errors.append(f"the PRs are not in one stack: {sorted(map(str, stacks))}")
+    # GitHub may retain the original positions or compact the stack after a merge.
+    def coverage(rows):
+        members = collections.defaultdict(list)
+        for number, stack in rows:
+            if not isinstance(stack, dict) or any(type(stack.get(k)) is not int for k in ("number", "size", "position")):
+                return [f"PR #{number} has no usable stack metadata"]
+            members[stack["number"]].append((number, stack))
+        if len(members) != 1:
+            return ["the PRs are not in one stack"]
+        return stack_errors(members)
+
+    if active or any(stack for _, stack in history):
+        problems = coverage(active or history)
+        if problems and (not active or len(active) == len(history) or coverage(history)):
+            errors.append("INCOMPLETE stack status: " + "; ".join(problems))
     return errors
 
 
@@ -1104,9 +1298,10 @@ def checked_out(branches, cwd):
 
 
 def run_restack(args, cwd):
-    manifest, errors = read_manifest(args.manifest)
+    manifest, errors = read_manifest(args.manifest, version=args.version)
     if errors:
         return errors
+    require_current(args.manifest, args.version)
     source, branches = manifest["source"], [s["branch"] for s in manifest["slices"]]
     url = published_url(manifest, source)
     tips = {}
@@ -1118,6 +1313,7 @@ def run_restack(args, cwd):
     start = dict(tips)
     published = remote_tips(url, branches, source)
     if published:
+        require_current(args.manifest, args.version)
         git("fetch", "-q", url, *[f"+refs/heads/{b}:refs/slice-published/{b}" for b in published], cwd=source)
     for b, sha in published.items():
         if sha == tips[b] or is_ancestor(sha, tips[b], source):
@@ -1170,15 +1366,16 @@ def run_restack(args, cwd):
     errors = checked_out(moves, source)
     if errors:
         return errors
+    require_current(args.manifest, args.version)
     p = subprocess.run(["git", "update-ref", "--stdin"], cwd=source, capture_output=True, text=True,
                        input="".join(f"update refs/heads/{b} {new_tips[b]} {start[b]}\n" if b in moves
                                      else f"verify refs/heads/{b} {start[b]}\n" for b in branches))
     if p.returncode:
         return [f"a branch changed during the restack; nothing was moved: {p.stderr.strip()}"]
     if args.verify:
-        update_manifest(args.manifest, {b: {"sha": new_tips[b]} for b in branches},
-                        "The branches are moved and verified, but their new shas are not recorded; make the file "
-                        "writable and rerun restack")
+        moved = ", ".join(moves) or "none"
+        update_manifest(args.manifest, args.version, {b: {"sha": new_tips[b]} for b in branches},
+                        f"Verification passed. Branches moved: {moved}. Check the manifest and rerun restack --verify.")
     if published:
         review_after_restack(branches, published, new_tips, source)
     done = f"Restacked {len(branches)} branch(es), {len(moves)} moved"
@@ -1242,7 +1439,7 @@ def main(argv):
         if args.cmd == "preview":
             args.dry_run = True
         if args.cmd in ("publish", "preview"):
-            errors = run_publish(args, cwd)
+            errors = run_publish(args, cwd) if args.dry_run else run_locked(args, cwd, run_publish)
         elif args.cmd == "rebuild":
             errors = run_rebuild(args, cwd)
         elif args.cmd == "hunks":
@@ -1252,7 +1449,7 @@ def main(argv):
         elif args.cmd == "status":
             errors = run_status(args, cwd)
         elif args.cmd == "restack":
-            errors = run_restack(args, cwd)
+            errors = run_locked(args, cwd, run_restack)
         elif args.cmd == "check":
             _, errors = run_check(args, cwd)
         else:
@@ -1564,7 +1761,7 @@ if a[:2] == ["pr", "list"]:
     base = [l.split("--base ")[1].split()[0] for l in creates if f"--head {{b}} " in l + " "]
     fork = [{{"number": 900, "state": "OPEN", "isDraft": False, "baseRefName": "main", "isCrossRepository": True}}]
     if os.environ.get("FAKE_REUSED"): fork.append({{"number": 50, "state": "MERGED", "isDraft": False, "baseRefName": "main"}})
-    print(json.dumps(fork + ([{{"number": found[0], "state": "OPEN", "isDraft": True, "isCrossRepository": False, "baseRefName": base[0]}}] if found else [])))
+    print(json.dumps(fork + ([{{"number": found[0], "state": "OPEN", "isDraft": True, "isCrossRepository": False, "headRefName": b, "baseRefName": base[0]}}] if found else [])))
 elif a[:2] == ["pr", "edit"] and os.environ.get("FAKE_PUSH"):
     subprocess.run(["git", "update-ref", "refs/heads/S-1-a", os.environ["FAKE_PUSH"]], cwd={remote!r}, check=True)
 elif a[:2] == ["pr", "view"]:
@@ -1599,7 +1796,9 @@ elif a[:1] == ["api"]:
 
     def approve(path):
         listed = json.load(open(path))["slices"]
-        update_manifest(path, {s["branch"]: {"sha": out("rev-parse", s["branch"], cwd=src).strip()} for s in listed}, "")
+        with open(path, "rb") as f:
+            version = snapshot(f)
+        update_manifest(path, version, {s["branch"]: {"sha": out("rev-parse", s["branch"], cwd=src).strip()} for s in listed}, "")
 
     code, text = run(dev, "publish", "--manifest", manifest)
     case("publish refuses a manifest without approved shas", code == 1 and "approves no sha" in text
@@ -1727,11 +1926,11 @@ elif a[:1] == ["api"]:
          and out("rev-parse", "S-2-b", cwd=src) == before, text)
     git("branch", "-f", "S-1-a", tip, cwd=src)
     kept = open(manifest).read()
-    os.mkdir(f"{manifest}.new")
-    code, text = run(src, "restack", "--manifest", manifest, "--verify", "true")
-    os.rmdir(f"{manifest}.new")
+    from unittest.mock import patch
+    with patch.object(os, "replace", side_effect=OSError("write denied")):
+        code, text = run(src, "restack", "--manifest", manifest, "--verify", "true")
     case("a manifest that cannot be written says what is already done", code == 1 and "cannot write" in text
-         and "are moved and verified" in text and open(manifest).read() == kept, text)
+         and "Branches moved: S-2-b" in text and open(manifest).read() == kept, text)
     git("branch", "-f", "S-2-b", before.strip(), cwd=src)
     os.rename(bodies[0], bodies[0] + ".away")
     code, text = run(src, "restack", "--manifest", manifest)

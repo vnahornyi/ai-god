@@ -9,6 +9,13 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Stack integrity checks
+
+Publish checks existing PR positions before writing. Status flags incomplete stacks.
+Keep the manifest unchanged while publishing or restacking. Concurrent writers are refused
+and save failures report completed operations. The slicer also checks public PHP properties
+in named classes and traits, including constructor promotion.
+
 ### Stacks wait for full approval
 
 Keep observable changes in business slices. Check each commit after committing and use one
