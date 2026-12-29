@@ -9,6 +9,12 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Stacks wait for full approval
+
+Keep observable changes in business slices. Check each commit after committing and use one
+merge base throughout the split. Preview and publish stop on stale PR identities. The slicer
+checks exports by module and matches remote branches exactly.
+
 ### Credential files and connector writes wait for a yes in Claude Code's auto mode
 
 - What: the base settings hold two auto-mode rules and seventeen `ask` rules. In auto mode a command or the Read tool that

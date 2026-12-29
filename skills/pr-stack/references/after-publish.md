@@ -57,10 +57,11 @@ stack ready; a project's AI reviewer that skips drafts runs only from then on, o
   published commit and needs no force. Never rerun `slice build` on a published stack: it would
   replace every branch. The **Rebase stack** button on github.com commits unsigned, as whoever
   clicked it.
-- **Merging** is the developer's, bottom first: `refactor` as soon as it is approved, every other
-  slice once the whole stack is approved — a merged half of a feature blocks the release. A merged
-  lower slice retargets the ones above; after
-  a squash merge, `gh stack sync` rebases them.
+- **Merging** belongs to the developer. Merge bottom first after full stack approval.
+  After a squash merge the developer runs `gh stack sync` to rebase the remaining slices.
+  Before republishing, preview and publish check each recorded PR by number, head and base.
+  If a PR closed, merged or changed branches, stop and reconcile the remaining stack with
+  the developer before preparing a new manifest. Never recreate a merged slice.
 - **Stack retro.** When the developer says the last slice merged, read each PR's `createdAt`,
   `reviews` and `comments` (`gh pr view <n> --json …`, read-only) and append one row to
   `memory/<project>/stack-log.md` in the local overlay, staged and handed back like any memory row:

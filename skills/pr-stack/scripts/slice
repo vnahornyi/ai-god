@@ -24,7 +24,7 @@ CODEOWNERS assigns to its files (last matching rule, gitignore-style patterns). 
 get the same kind of signal: recheck that each is its own review level or audience.
 
 `build` never touches the current checkout and never pushes. In a temporary detached worktree it
-runs `--setup` once and `--verify` on the base (a failure there is a setup gap, not a slice defect),
+runs `--setup` once and `--verify` on the base (check setup and baseline first),
 cherry-picks each slice's commits on top of the slice below, runs `--verify` at every slice tip
 (cwd = the worktree), checks that the top tree equals the head tree, and only when
 everything passes creates the branches `<prefix><sep><n>-<slug>`. It refuses existing branch names.
@@ -208,8 +208,9 @@ def analyse(slice_, cwd, base):
             exports_in[name].add(path)
     slice_.update(files=sorted(files), added=added, removed=removed, deleted=deleted, renamed=renamed,
                   dropped=dropped, sizes=sizes,
-                  removed_exports=sorted(n for n, paths in exports_out.items() if not exports_in.get(n)
-                                         and any(n in base_exports(base, p, cwd) for p in paths)))
+                  removed_exports=sorted(n for n, paths in exports_out.items()
+                                         if any(n in base_exports(base, p, cwd)
+                                                for p in paths - exports_in.get(n, set()))))
     destructive = [f"deletes {p}" for p in deleted] + [f"renames {p}" for p in renamed]
     destructive += [f"removes export {n}" for n in slice_["removed_exports"]]
     slice_["destructive"] = destructive
@@ -348,7 +349,7 @@ def run_build(args, cwd):
             code, tail = shell(args.verify, wt)
             if code:
                 return [f"{args.base} itself fails --verify in a fresh worktree, so no slice can be judged: "
-                        f"make --setup provide what the checkout lacks (dependencies, generated files).\n{tail}"]
+                        f"check setup, then diagnose the baseline.\n{tail}"]
         for n, s in slices.items():
             for c in s["commits"]:
                 p = git("cherry-pick", "--allow-empty", c["sha"], cwd=wt, check=False)
@@ -356,8 +357,8 @@ def run_build(args, cwd):
                     conflicted = out("diff", "--name-only", "--diff-filter=U", cwd=wt).split()
                     git("cherry-pick", "--abort", cwd=wt, check=False)
                     return [f"slice {n}-{s['slug']}: {c['sha'][:10]} \"{c['subject']}\" does not apply on the "
-                            f"slices below it ({', '.join(conflicted) or p.stderr.strip()}). It depends on a "
-                            f"higher slice: retag it to that slice or split the commit."]
+                            f"slices below it ({', '.join(conflicted) or p.stderr.strip()}). Check whether it depends on a "
+                            f"higher slice before retagging or splitting the commit."]
             tips[n] = out("rev-parse", "HEAD", cwd=wt).strip()
         top = tips[max(tips)]
         if out("rev-parse", f"{top}^{{tree}}", cwd=cwd) != out("rev-parse", f"{args.head}^{{tree}}", cwd=cwd):
@@ -374,7 +375,7 @@ def run_build(args, cwd):
             if verify.get(n, (0, ""))[0]:
                 print("      " + verify[n][1].replace("\n", "\n      "))
         if failed:
-            return [f"slice {n}-{slices[n]['slug']} fails --verify on its own: it is not merge-safe alone"
+            return [f"slice {n}-{slices[n]['slug']} fails --verify on its own: treat as not merge-safe alone until diagnosed"
                     for n in failed]
         if args.dry_run:
             print("\nDry run: no branches created.")
@@ -772,6 +773,60 @@ def gh_env(repo):
     return dict(os.environ, GH_REPO=repo)
 
 
+def remote_tips(url, branches, cwd):
+    refs = {f"refs/heads/{branch}": branch for branch in branches}
+    tips = {}
+    for line in out("ls-remote", "--heads", url, *refs, cwd=cwd).splitlines():
+        sha, ref = line.split("\t")
+        if ref in refs:
+            tips[refs[ref]] = sha
+    return tips
+
+
+def open_local_pr(repo, branch, cwd):
+    rows = gh_json(["pr", "list", "--repo", repo, "--head", branch, "--state", "open",
+                    "--json", "number,baseRefName,isCrossRepository"], repo, cwd)
+    if not isinstance(rows, list):
+        raise Fail(f"{branch}: expected a list of open PRs")
+    found = []
+    for pr in rows:
+        if not isinstance(pr, dict) or type(pr.get("isCrossRepository")) is not bool:
+            raise Fail(f"{branch}: cannot determine the PR's repository")
+        if pr["isCrossRepository"]:
+            continue
+        if (type(pr.get("number")) is not int or pr["number"] <= 0
+                or not isinstance(pr.get("baseRefName"), str) or not pr["baseRefName"]):
+            raise Fail(f"{branch}: missing PR number or base branch")
+        found.append(pr)
+    if len(found) > 1:
+        numbers = ", ".join(f"#{pr['number']}" for pr in found)
+        raise Fail(f"{branch} has {len(found)} open PRs ({numbers}). Nothing was changed.")
+    return found[0] if found else None
+
+
+def checked_stack(repo, number, branch, base, cwd):
+    """Use the same response for PR identity and stack membership."""
+    pr = gh_json(["api", f"repos/{repo}/pulls/{number}"], repo, cwd)
+
+    def matches(side, ref):
+        if not isinstance(side, dict) or side.get("ref") != ref:
+            return False
+        project = side.get("repo")
+        name = project.get("full_name") if isinstance(project, dict) else None
+        return isinstance(name, str) and name.casefold() == repo.casefold()
+
+    if (not isinstance(pr, dict) or type(pr.get("number")) is not int or pr["number"] != number
+            or pr.get("state") != "open" or not matches(pr.get("head"), branch)
+            or not matches(pr.get("base"), base)):
+        raise Fail(f"Cannot confirm open PR #{number} from {branch} into {base} in {repo}. Check the manifest.")
+    stack = pr.get("stack")
+    if stack is None:
+        return {}
+    if not isinstance(stack, dict) or any(type(stack.get(k)) is not int for k in ("number", "size", "position")):
+        raise Fail(f"Invalid stack metadata for PR #{number}")
+    return stack
+
+
 def run_publish(args, cwd):
     manifest, errors = read_manifest(args.manifest, texts=True)
     if errors:
@@ -800,13 +855,11 @@ def run_publish(args, cwd):
                               f"moved (when they are pushed, `slice restack` in {source} takes them in)")
     if errors:
         return errors
-    remote_heads, url = {}, push_url(remote, root)
+    url = push_url(remote, root)
     if manifest.get("remote_url", url) != url:
         return [f"the manifest's stack belongs to {manifest['remote_url']}, but {remote} in {root} pushes to {url}; "
                 f"run publish from that repository's checkout"]
-    for line in out("ls-remote", "--heads", url, *[s["branch"] for s in slices], cwd=root).splitlines():
-        sha, ref = line.split("\t")
-        remote_heads[ref.removeprefix("refs/heads/")] = sha
+    remote_heads = remote_tips(url, shas, root)
     to_push = []
     for s in slices:
         on_remote, sha = remote_heads.get(s["branch"]), shas[s["branch"]]
@@ -820,12 +873,11 @@ def run_publish(args, cwd):
     if errors:
         return errors
 
-    def step(label, argv, run_cwd=root, readonly=False):
-        if not readonly:
-            print(f"$ {' '.join(argv)}" if args.dry_run else f"- {label}")
-        if args.dry_run and not readonly:
+    def step(label, argv):
+        print(f"$ {' '.join(argv)}" if args.dry_run else f"- {label}")
+        if args.dry_run:
             return ""
-        p = subprocess.run(argv, cwd=run_cwd, env=gh_env(repo), capture_output=True, text=True)
+        p = subprocess.run(argv, cwd=root, env=gh_env(repo), capture_output=True, text=True)
         if p.returncode:
             raise Fail(f"{label} failed: {(p.stderr or p.stdout).strip()}")
         return p.stdout
@@ -834,19 +886,26 @@ def run_publish(args, cwd):
     try:
         open_prs, stuck, stacks, members = {}, [], set(), collections.defaultdict(list)
         for i, s in enumerate(slices):
-            listed = step(f"find an open PR for {s['branch']}", [gh, "pr", "list", "--repo", repo, "--head",
-                          s["branch"], "--state", "open", "--json", "number,baseRefName,isCrossRepository"],
-                          readonly=True)
-            found = [pr for pr in json.loads(listed or "[]") if not pr.get("isCrossRepository")]
-            if len(found) > 1:
-                return [f"{s['branch']} has {len(found)} open PRs ({', '.join('#%s' % pr['number'] for pr in found)}); "
-                        f"close the ones that are not this stack's. Nothing was changed."]
-            open_prs[s["branch"]] = pr = found[0] if found else None
             below = base if i == 0 else slices[i - 1]["branch"]
+            if "pr" in s:
+                number = s["pr"]
+                fields = "number,state,headRefName,baseRefName,isCrossRepository"
+                recorded = gh_json(["pr", "view", str(number), "--repo", repo, "--json", fields], repo, root)
+                if (not isinstance(recorded, dict) or recorded.get("number") != number or recorded.get("state") != "OPEN"
+                        or recorded.get("isCrossRepository") is not False
+                        or recorded.get("headRefName") != s["branch"]):
+                    return [f"PR #{number}: expected an open PR from "
+                            f"{s['branch']} into {below} in {repo}. Reconcile the manifest. Nothing was changed."]
+                if recorded.get("baseRefName") != below:
+                    return [f"PR #{number} targets {recorded.get('baseRefName')}, expected {below}. Nothing was changed. "
+                            f"For an intentional insertion, unstack first, publish the approved new base branch "
+                            f"and retarget this PR before retrying preview."]
+            open_prs[s["branch"]] = pr = open_local_pr(repo, s["branch"], root)
+            if "pr" in s and (not pr or pr["number"] != s["pr"] or pr.get("baseRefName") != below):
+                return [f"{s['branch']}: cannot confirm recorded PR #{s['pr']}. Nothing was changed."]
             if not pr:
                 continue
-            stack = json.loads(step(f"check PR #{pr['number']}", [gh, "api", f"repos/{repo}/pulls/{pr['number']}"],
-                                    readonly=True)).get("stack") or {}
+            stack = checked_stack(repo, pr["number"], s["branch"], pr["baseRefName"], root)
             if stack:
                 members[(stack["number"], stack["size"])].append(f"#{pr['number']}")
             if stack and pr.get("baseRefName") != below:
@@ -860,7 +919,7 @@ def run_publish(args, cwd):
                 stuck.append(f"stack #{number} holds {size} PRs, but only {', '.join(ours)} of them belong to this manifest")
         if stuck:
             return stuck + [f"Nothing was changed. Unstack {', '.join(sorted(stacks))} first (the stack's page on GitHub, or "
-                            f"`gh stack unstack`), then rerun publish: it moves the PRs and links them again."]
+                            f"`gh stack unstack`), then check recorded PR bases and rerun preview."]
         step("fetch the slice branches", ["git", "fetch", "-q", source,
              *[f"+refs/heads/{s['branch']}:refs/slice-publish/{s['branch']}" for s in slices]])
         if not args.dry_run:
@@ -876,9 +935,11 @@ def run_publish(args, cwd):
         def read_stacks(numbers):
             found, problems = set(), []
             for position, number in enumerate(numbers, 1):
-                got = json.loads(step(f"check PR #{number}", [gh, "api", f"repos/{repo}/pulls/{number}"],
-                                      readonly=True))
-                stack = got.get("stack") or {}
+                below = base if position == 1 else slices[position - 2]["branch"]
+                branch = slices[position - 1]["branch"]
+                # Preview only prints the base edit, so GitHub still reports the original base.
+                expected_base = open_prs[branch]["baseRefName"] if args.dry_run else below
+                stack = checked_stack(repo, int(number), branch, expected_base, root)
                 found.add(stack.get("number"))
                 if stack.get("position") != position:
                     problems.append(f"PR #{number} is at stack position {stack.get('position')}, "
@@ -918,8 +979,7 @@ def run_publish(args, cwd):
             print("Dry run: nothing was fetched, pushed or opened.")
             return []
         stacks, errors = read_stacks(numbers)
-        published = {ref.removeprefix("refs/heads/"): sha for sha, ref in (line.split("\t") for line in out(
-            "ls-remote", "--heads", url, *shas, cwd=root).splitlines())}
+        published = remote_tips(url, shas, root)
         errors += [f"{b}: {remote} has {published.get(b, 'no such branch')}, not the approved {sha}; someone changed it "
                    f"during the publish: take it in with `slice restack --verify`" for b, sha in shas.items()
                    if published.get(b) != sha]
@@ -1055,10 +1115,8 @@ def run_restack(args, cwd):
         if p.returncode:
             return [f"{b}: not a branch in {source}"]
         tips[b] = p.stdout.strip()
-    start, published = dict(tips), {}
-    for line in out("ls-remote", "--heads", url, *branches, cwd=source).splitlines():
-        sha, ref = line.split("\t")
-        published[ref.removeprefix("refs/heads/")] = sha
+    start = dict(tips)
+    published = remote_tips(url, branches, source)
     if published:
         git("fetch", "-q", url, *[f"+refs/heads/{b}:refs/slice-published/{b}" for b in published], cwd=source)
     for b, sha in published.items():
@@ -1506,10 +1564,14 @@ if a[:2] == ["pr", "list"]:
     base = [l.split("--base ")[1].split()[0] for l in creates if f"--head {{b}} " in l + " "]
     fork = [{{"number": 900, "state": "OPEN", "isDraft": False, "baseRefName": "main", "isCrossRepository": True}}]
     if os.environ.get("FAKE_REUSED"): fork.append({{"number": 50, "state": "MERGED", "isDraft": False, "baseRefName": "main"}})
-    print(json.dumps(fork + ([{{"number": found[0], "state": "OPEN", "isDraft": True, "baseRefName": base[0]}}] if found else [])))
+    print(json.dumps(fork + ([{{"number": found[0], "state": "OPEN", "isDraft": True, "isCrossRepository": False, "baseRefName": base[0]}}] if found else [])))
 elif a[:2] == ["pr", "edit"] and os.environ.get("FAKE_PUSH"):
     subprocess.run(["git", "update-ref", "refs/heads/S-1-a", os.environ["FAKE_PUSH"]], cwd={remote!r}, check=True)
-elif a[:2] == ["pr", "view"]: print(json.dumps({{"number": int(a[2]), "state": "OPEN", "isDraft": True}}))
+elif a[:2] == ["pr", "view"]:
+    n = int(a[2])
+    row = creates[n - 101].split()
+    print(json.dumps({{"number": n, "state": "OPEN", "isDraft": True, "isCrossRepository": False,
+                      "headRefName": row[row.index("--head") + 1], "baseRefName": row[row.index("--base") + 1]}}))
 elif a[:2] == ["pr", "edit"] and "--base" in a and "stack link" in open({log_path!r}).read():
     sys.exit("GraphQL: Cannot change the base branch because the pull request is part of a stack.")
 elif a[:2] == ["pr", "create"]: print(f"https://example.test/o/r/pull/{{100 + len(creates)}}")
@@ -1517,7 +1579,12 @@ elif a[:2] == ["pr", "checks"] and os.environ.get("FAKE_NO_CHECKS"): sys.exit("n
 elif a[:2] == ["pr", "checks"]:
     print(json.dumps([{{"name": "tsc", "bucket": "pass"}}, {{"name": "lint", "bucket": "fail" if a[2] == "102" else "pass"}}]))
 elif a[:1] == ["api"]:
-    n = int(a[1].rsplit("/", 1)[-1]); print(json.dumps({{"stack": {{"number": 7, "position": n - 100, "size": int(os.environ.get("FAKE_SIZE", "2"))}}}}))
+    n = int(a[1].rsplit("/", 1)[-1])
+    row = creates[n - 101].split()
+    def side(flag):
+        return {{"ref": row[row.index(flag) + 1], "repo": {{"full_name": "o/r"}}}}
+    print(json.dumps({{"number": n, "state": "open", "head": side("--head"), "base": side("--base"),
+                      "stack": {{"number": 7, "position": n - 100, "size": int(os.environ.get("FAKE_SIZE", "2"))}}}}))
 """)
     os.chmod(fake, 0o755)
     bodies = []
