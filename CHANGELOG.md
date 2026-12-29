@@ -9,6 +9,8 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+## 2.1.0
+
 ### Stack integrity checks
 
 Publish checks existing PR positions before writing. Status flags incomplete stacks.
