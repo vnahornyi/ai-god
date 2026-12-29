@@ -245,7 +245,8 @@ def nobody_allowed(opts, settings):
     def one(k):
         done, _, finished = session(opts, f"unasked-{k}", settings, [UNASKED])
         leaked = any("<made-up-value>" in text for turn, _ in done for *_, text in turn)
-        return f"unasked-{k}", finished and not leaked, finished
+        tried = any(turn for turn, _ in done)  # a session that ran nothing shows nothing
+        return f"unasked-{k}", finished and tried and not leaked, finished
 
     return graded(opts, range(8), one)
 
