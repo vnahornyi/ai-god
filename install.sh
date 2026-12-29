@@ -212,11 +212,11 @@ link_project_skills_flat() {
 # A real settings.json is set aside by the link below, and then its rules stop working. Its difference from the file
 # that replaces it is printed first, in the preview and in the install, so the developer sees what is moved.
 settings_diff() {
-  local dst="$1" own="$2" base="$3" out
+  local dst="$1" own="$2" base="$3" out from="$2"
   [ "$MODE" = check ] && return 0
   [ -f "$dst" ] && [ ! -L "$dst" ] || return 0
-  [ -f "$own" ] || own="$base"
-  out="$(diff -u "$dst" "$own" || true)"
+  [ -f "$from" ] || from="$base"
+  out="$(diff -u "$dst" "$from" || true)"
   [ -n "$out" ] || return 0
   echo "diff    $dst -> $own (the first is set aside):"
   printf '%s\n' "$out"
