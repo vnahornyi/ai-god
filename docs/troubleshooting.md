@@ -10,7 +10,7 @@ Find the line that `install.sh` or `install.sh --check` printed, then the action
 | `DRIFT … (now: real file)` | A file sits where a link should be | `install.sh` moves the file to the backup and links |
 | `DRIFT … (now: missing)` | A link is gone | `install.sh` |
 | `STALE …` | A link points at a skill or rule that no longer exists | `install.sh` removes it |
-| `DRIFT … lacks <rule or hook>` | `local/claude/settings.json` lost a rule or hook of the public base. After a move of the checkout, the former path is named | add it by hand; `install.sh` never edits that file |
+| `DRIFT … lacks <rule or hook>` | `local/claude/settings.json` lost a rule or hook of the public base. Settings from before the one address lack the present hooks | add it by hand; `install.sh` never edits that file |
 | `NOTE … was set aside in …` | An earlier install moved your `~/.claude/settings.json` to the backup, so its rules are not in effect | copy the rules you keep into `local/claude/settings.json` by hand |
 | `diff <path> -> <file> (the first is set aside)` | The settings file that `install.sh` is about to set aside differs from the one that replaces it | read the diff before the install; the set-aside file stays in the backup |
 | `moved <path> -> <copy>` | `install.sh` set an own file aside; nothing is deleted | the copy is in the folder the line names, and its `manifest.tsv` lists every move |

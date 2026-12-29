@@ -1,5 +1,8 @@
 # 0030 — One address for the checkout
 
+Superseded in part by [0033](0033-settings-name-the-one-address.md): settings, hooks and the Codex push rule name the
+address too.
+
 **Context.** Instructions, skills and rules named the path of the author's clone. A model reads them as they are, so
 for anybody with the clone elsewhere the memory, the profile and the project rules were silently not found.
 

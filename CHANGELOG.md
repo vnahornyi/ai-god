@@ -11,7 +11,7 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ### Credential files and connector writes wait for a yes in Claude Code's auto mode
 
-- What: the base settings hold two auto-mode rules and sixteen `ask` rules. In auto mode a command or the Read tool that
+- What: the base settings hold two auto-mode rules and seventeen `ask` rules. In auto mode a command or the Read tool that
   opens `.env`, a private key or another credential file stops until you say yes, and so does a connector write that only a
   ticket, a document or another outside text asks for. Your own order, or a yes, lets it through. When several writes
   wait for you, name the action ("create all three"): a built-in check of auto mode often refuses part of a batch after a

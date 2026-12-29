@@ -10,7 +10,7 @@ prefix_rule(
 )
 
 # The one sanctioned push: fast-forward of ai-god main, run after the developer approved the commit.
-# install.sh writes the same rule for this checkout's absolute path to ~/.codex/rules/ai-god-push.rules.
+# install.sh writes the same rule for the absolute form of this address to ~/.codex/rules/ai-god-push.rules.
 prefix_rule(
     pattern = ["~/.ai-god/repo/bin/push-ai-god"],
     decision = "allow",

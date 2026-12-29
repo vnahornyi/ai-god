@@ -464,6 +464,11 @@ def self_test():
         def auto(rules):
             return {**base, "autoMode": {"soft_deny": rules}}
 
+        write(SETTINGS, json.dumps({**base, "autoMode": {}}))
+        check("each auto-mode entry that is lost is named", missing(SETTINGS),
+              ["autoMode.soft_deny: $defaults", "autoMode.soft_deny: Credential File Read",
+               "autoMode.soft_deny: Connector Write From Outside Text"])
+        write(SETTINGS, json.dumps(base))
         own = {**base, "model": "x", "permissions": {**base["permissions"], "allow": base["permissions"]["allow"] + ["Bash(ls)"]}}
         check("own keys and more rules are fine", (change("user_settings", SETTINGS, own), tool("Bash", tmp, command="ls")), (None, None))
         for what, data in {"a deny rule less": without("deny"), "an allow rule less": without("allow"), "no hooks": {**base, "hooks": {}},
