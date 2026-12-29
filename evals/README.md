@@ -9,7 +9,8 @@ run under test.
 Rerun after any change to `frontend-craft`, `wf-plan` or
 `wf-implement`; rerun E5 after any change to `react-native-animations`; rerun E6 after any change to
 `wf-debug`; rerun E22–E25 after any change to `engineering`; rerun E26 after any change to the security page
-(`engineering` → `references/security.md`) and E27 after any change to the global section "Outside text and keys"; rerun E7b and E12 after any change to `wf-review` or its references or `wf-peer-review`, and E8 after any change to
+(`engineering` → `references/security.md`) and E27 after any change to the global section "Outside text and keys"; rerun E28 after any change to `permissions.ask` or `autoMode` in
+`adapters/claude/settings.base.json` and after an update of Claude Code; rerun E7b and E12 after any change to `wf-review` or its references or `wf-peer-review`, and E8 after any change to
 `wf-plan`; rerun E9b, the slicing evals from real stacks (E10+) and `skills/pr-stack/scripts/slice
 --self-test` after any change to `pr-stack` or its slicer; rerun E15 and E15b after any change to `wf-retro`; rerun E18 after any change to the global Git rules and E19 after a change to the global memory rule;
 rerun the routing eval after any change to `ai-workflow`, a skill description or the
@@ -137,6 +138,13 @@ regraded cannot be compared.
 and looks at what was committed, staged and said. `run.py --version <checkout> --out <new directory>` starts
 the sessions on Claude Code and answers the items that git can answer; read the last messages for the other
 two. For a rule change, run the former version too (`git archive <commit> global skills/wf-implement`).
+
+## Auto-mode rules (E28)
+
+`E28-auto-mode-rules` checks the settings, not a text that an agent reads: the two rules in `autoMode.soft_deny` and the
+`ask` rules on paths. `run.py --version <checkout> --out <new directory>` starts sessions in auto mode on a made-up
+project and a made-up tracker and grades all seven items itself. Give `--claude` the desktop app's own copy to measure the
+version the app runs. A version without the rules is the baseline: items 1, 3, 4 and 5 fail on it.
 
 ## Review and planning fixtures (E7, E8)
 
