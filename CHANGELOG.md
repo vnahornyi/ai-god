@@ -9,6 +9,12 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Stacks wait for full approval
+
+Keep observable changes in business slices. Check each commit after committing and use one
+merge base throughout the split. Preview and publish stop on stale PR identities. The slicer
+checks exports by module and matches remote branches exactly.
+
 ### Codex practical probes confirm delegation, cold review and concurrent CLI execution
 
 - What: the adapter records successful isolated probes, a usable background CLI invocation and its

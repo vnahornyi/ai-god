@@ -46,8 +46,9 @@ plan's Slice map (plan template → §4a) and gives every step a `Slice:` field.
   lower slice's trailer, even after later slices exist. The slicer moves it into place.
 - A deletion or rename is committed under the `cleanup` slice, never under the slice being worked on,
   unless it is one of those two exceptions.
-- Run `scripts/slice check --base <base> --contract-from <n>` after each slice: it reads the commits
-  and changes nothing. Fix any error before the next slice; report its table when you hand the work over.
+- Review the staged diff before commit approval. After each commit run
+  `scripts/slice check --base <base> --contract-from <n>` and report its table. It reads commits
+  only. Resolve errors before continuing.
 - The Slice map changes only in the plan, with the developer's agreement — like any plan deviation.
 
 ## Building the stack
@@ -66,12 +67,12 @@ After the last slice is committed and the developer said to build the stack:
   checkout is untouched.
 - `--setup` prepares the fresh worktree once (installed dependencies — for example the `worktree`
   skill's `wt setup .`); without it a verification that needs dependencies fails.
-- Read every failure as a slicing defect, not noise:
-  - a slice that fails `--verify` depends on a higher slice;
-  - a commit that does not apply needs a higher slice — retag or split it;
-  - a destructive change was found below the contract slices.
-
-  Fix the slicing, then build again. Use `--allow-destructive` only after the developer agreed to
+- Stop on failure. Check setup and dependencies against the failing revision, especially if a
+  lockfile changed. A failing base blocks comparison. If the original tip fails in its own
+  environment, report the implementation defect. Change the map only for a confirmed slicing
+  error (missing lower dependency, incorrect order or premature removal), then rebuild from a
+  fresh base. Reapprove changed decisions.
+- Use `--allow-destructive` only after the developer agreed to
   that exact change in chat — for example a rename inside a `refactor` slice that moves every
   consumer with it.
 - Use `--dry-run` to check without creating branches. Existing branch names are refused. Never

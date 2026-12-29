@@ -39,8 +39,8 @@ cover. The stack is a review device: the feature merges whole.
   `refactor`, behaviour unchanged, and the old file leaves in the same slice (`--allow-destructive`);
   `business` then shows only what changed in the new files. Added there and deleted in `cleanup`,
   moved code reads as new. This is worth one intermediate version of the component (§2 Bridges).
-- **The feature merges whole.** Only `refactor` merges as soon as it is approved; every other slice
-  merges once the whole stack is approved, because a merged half of a feature blocks the release.
+- **The feature merges whole.** Merge bottom up only after the entire stack is approved.
+  A refactor that must ship earlier belongs in a separate PR outside the stack.
 - **Every slice is atomic** — one logical change that is *whole* (the trunk with it and nothing above
   is correct), *single* (one review level and audience), *indivisible* (no part of it belongs to
   another level or audience) and *revertible* on its own.
@@ -70,8 +70,8 @@ Bottom to top; skip a kind the change does not have.
 
 | Kind | Holds | Review | Slices |
 |---|---|---|---|
-| `vendor` | files copied in from outside (SDK binaries, bundled libraries) that nothing in the tree references yet; the body names the source, version and checksums; merges with the feature | agent | 0–1 |
 | `refactor` | moves, splits, renames, extractions and unification (how a screen or route is opened, where providers live) that add no data and no decision; verification proves them | agent | 0–1 |
+| `vendor` | files copied in from outside (SDK binaries, bundled libraries) that nothing in the tree references yet; the body names the source, version and checksums; merges with the feature | agent | 0–1 |
 | `business` | behaviour and data flow: contract (API schema, generated clients, types), logic, state, UI, wiring (navigation, entry points, flags, the wired strings' catalogues) — as commits in that order | human | one per decision unit |
 | `tests` | only when the project layer moves tests nobody reads (snapshots, screenshots) out of `business` | agent | 0–1 |
 | `cleanup` | removals: dead code, modules, exports, fields nothing uses any more | agent | 0–1 |
@@ -84,10 +84,8 @@ Bottom to top; skip a kind the change does not have.
   taken, why, and where it is used. The author checks every row before the stack leaves draft.
 - **agent** — verification, CI and the project's AI reviewer cover it; a human reviewer only
   confirms it matches its sentence.
-- A refactor a reviewer must judge (a new abstraction, a changed contract) is not `refactor`: it is a
-  `business` decision. A unification that changes something observable (an analytics name, a log
-  scope, focus order) stays `refactor`; its body lists each as a was → now row, and the author
-  accepts it or fixes it in the code before the stack leaves draft.
+- A new abstraction, changed contract or observable change (analytics event, log scope, request
+  order, focus order) belongs in a decision commit in the relevant `business` slice.
 - After a fix, only the slices whose own diff changed go back to review; `slice restack` reports
   them.
 
@@ -98,8 +96,8 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
 1. **Read.** `gh pr view <n> --json baseRefName,headRefOid,title,body`; fetch the base, and the PR
    head as `git fetch origin +refs/pull/<n>/head:refs/remotes/pr/<n>` (without a PR:
    `refs/heads/<branch>`). `pr/<n>` must equal `headRefOid`; it is the source below, never a local
-   branch. The PR's base is the stack's base; the change is the diff from their merge base. Rebuild
-   and build on that merge base, so every slice's diff on GitHub is only its own; the manifest's
+   branch. The PR's base is the stack's base; the change is the diff from their merge base. Use the
+   same SHA for seams, hunks, rebuild and build. The manifest's
    `base` stays the branch name. When the branch lags the base so far that its diff carries other
    work, stop: merging the base in is the developer's commit.
 2. **Map.**
@@ -111,7 +109,7 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
       only changed files of its own or a lower slice — a lower file may import a higher one only when
       it uses nothing new from it (check the symbol, not the file). Write it as a `slice rebuild` map
       file (format: `scripts/slice --help`), each slice with the project's commit subject. A file two
-      slices share is mapped by hunk, `<path>#1,3`, with the numbers `slice hunks --source
+      slices share is mapped by hunk, `<path>#1,3`, with the numbers `slice hunks --base <merge base> --source
       pr/<n> <path>` prints.
    4. **Cut `business` into decision units, then into commits by decision.** One `business` slice
       per unit, the shared audience's lowest (a part it needs from a platform slice takes a bridge,
@@ -133,7 +131,7 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
       PRs, and the slice count. Build only after the developer approves the table; a change to it
       restarts at 2.4.
 3. **Rebuild** in a scratch clone (`git clone --local --no-checkout <repo> <scratch dir>`), on a branch
-   at the base, after the project's setup (dependencies, compiled generated files). The clone has
+   at the merge base, after the project's setup (dependencies, compiled generated files). The clone has
    only local branches: fetch the PR head into it first (`git fetch <repo>
    +refs/remotes/pr/<n>:refs/remotes/pr/<n>`). When the base is not what the developer's
    checkout holds, `--setup` installs the base's own dependencies from its lockfile; copied ones fail
@@ -142,15 +140,15 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
    `slice rebuild --map <map> --source pr/<n> --after-each '<project hook>'`. It fails unless
    the result equals the PR.
 4. **Build and verify** there: `slice build` as in
-   [references/planned-stack.md](references/planned-stack.md) → Building the stack. A failure is a
-   slicing defect: fix the map and repeat from step 3 in a fresh clone.
+   [references/planned-stack.md](references/planned-stack.md) → Building the stack. Diagnose failures
+   there before changing the map.
 5. **Texts.** One title and body per slice from the project's PR template, each in its own file, by
    [references/after-publish.md](references/after-publish.md) → Texts: the roadmap, the review level,
    and for a `business` slice its data flow. The top slice's body ends with the map file in a
    collapsed block: it is the record of how the change was split.
 6. **Manifest** for `slice publish` (JSON): `source` (the scratch clone), `remote`, `base`, `slices`
    bottom first, each `{branch, sha, title, body_file}` (`sha` from `slice build`). Check it from
-   the developer's repo with `slice preview --manifest <manifest>`, which validates everything and changes nothing.
+   the developer's repo with `slice preview --manifest <manifest>`, which checks the stack without writing.
 7. **The final stop.** Show the stack table — slice, kind, audience, review level, its sentence,
    files, code size without generated files, exposure, the decision commits, verification result,
    owners when the repository has CODEOWNERS — what was not verified, every bridge, the texts as one
@@ -164,15 +162,15 @@ When the developer names a PR or branch to stack, run steps 1–2 and stop for t
    below (or retitles that branch's open PR), links them into one GitHub stack and checks the stack
    through the API. It forces nothing and skips what is already done, so a rerun after a failure is
    safe. A slice inserted into a published stack moves an open PR onto a new base, which GitHub
-   refuses inside a stack: publish then stops before changing anything, and the developer unstacks
-   first. A change the developer asks for here restarts from step 2 with a new branch prefix.
+   refuses inside a stack. Publish stops before writing. For an intentional insertion the developer
+   unstacks, publishes the approved new base branch and retargets the recorded PR before preview.
+   A change the developer asks for here restarts from step 2 with a new branch prefix.
 8. **After.** The stack stays draft until the author has checked every data-flow row; the developer
    then marks it ready, which is when a project's AI reviewer that skips drafts runs. When the
    developer says it ran, run `slice status --manifest <manifest>` (read-only): every PR's stack
    position and its CI checks. Report the stack link and, per slice, the checks that fail or are
-   still running. A failing slice is fixed as a review fix (after-publish). Merging follows the hard
-   rules: `refactor` early, the rest together. The original PR stays open until the developer closes
-   it. When `slice status` shows every slice merged, write the stack
+   still running. A failing slice is fixed as a review fix (after-publish). Merge only after full
+   stack approval. The original PR stays open until the developer closes it. When `slice status` shows every slice merged, write the stack
    retro row.
 
 Done when the developer has the stack link, or the stop is open with a verified build.
