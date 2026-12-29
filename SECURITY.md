@@ -12,6 +12,10 @@ What this repository protects, what it does not, and how to report a problem.
 - **Guarded changes in Claude Code.** `bin/guard` keeps the changed files before a `git checkout`, `restore` or
   `switch`, asks before an agent edits or publishes what limits it, and does not load settings that lost a base rule or
   hook, or that switch hooks off.
+- **Credential files and connector writes in Claude Code's auto mode.** A command or the Read tool that opens `.env`, a
+  private key or another credential file waits for the developer's yes, and so does a connector write that only a ticket or
+  another outside text orders. The rules are in `adapters/claude/settings.base.json`; a model applies two of them, so E28
+  in [`evals/README.md`](evals/README.md) measures them.
 - **No silent deletes by the installer.** An existing file is moved to `~/.ai-god-backup` and recorded in its
   `manifest.tsv`; it is never deleted.
 
@@ -23,6 +27,9 @@ What this repository protects, what it does not, and how to report a problem.
   [`adapters/copilot/runtime.md`](adapters/copilot/runtime.md).
 - The Codex rules were checked against one codex-cli version. Re-verify them after an update
   ([`adapters/codex/runtime.md`](adapters/codex/runtime.md)).
+
+- Outside auto mode a shell command opens a credential file without a prompt. In Codex and Copilot only the text of
+  `global/AGENTS.md` asks.
 
 ## Reporting a problem
 

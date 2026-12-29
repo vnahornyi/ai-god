@@ -59,7 +59,7 @@ PLANNING ─▶ IMPLEMENTING ─▶ INDEPENDENT REVIEW ─▶ APPROVED FIXES (if
 | `adapters/codex/runtime.md` | How the shared workflow runs in Codex | — | `~/.codex/ai-god-runtime.md` | — |
 | `adapters/copilot/runtime.md` | How the shared workflow runs in both Copilot interfaces | — | — | `~/.copilot/ai-god-runtime.md` |
 | `adapters/_template/runtime.md` | Skeleton for a new runtime's adapter | — | — | — |
-| `adapters/claude/settings.base.json` | Public Claude policy (deny `git push`, allow `bin/push-ai-god`, start `bin/guard`, plugins); copied into `local/claude/settings.json` on first install | via `local/claude/settings.json` → `~/.claude/settings.json` (`--check` verifies every base entry is there) | — | — |
+| `adapters/claude/settings.base.json` | Public Claude policy (deny `git push`, allow `bin/push-ai-god`, stop credential reads and connector writes that only outside text orders, start `bin/guard`, plugins); copied into `local/claude/settings.json` on first install | via `local/claude/settings.json` → `~/.claude/settings.json` (`--check` verifies every base entry is there) | — | — |
 | `adapters/codex/rules/*.rules` | Codex execpolicy (forbid `git push`, allow `bin/push-ai-god`) | — | `~/.codex/rules/*.rules` | — |
 | Copilot tool approvals | Runtime-managed; installer does not edit user settings | — | — | CLI flags and VS Code approval controls |
 | `bin/push-ai-god` | The only push an agent may run: `main` of this repo and of `local/`, fast-forward only, after `bin/check-public`; `local/` only to a private repository | run by path | run by path | run by path |

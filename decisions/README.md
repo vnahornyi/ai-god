@@ -47,6 +47,8 @@ them. Before proposing one of those again, read its file.
 | [0029](0029-evals-run-on-the-cheapest-class.md) | Evals run on the cheapest class only |
 | [0030](0030-one-address-for-the-checkout.md) | Every text names the checkout by one link that `install.sh` makes |
 | [0031](0031-plans-live-in-the-overlay.md) | Plans and drafts live in the overlay's untracked `local/plans/`, not in a project repository |
+| [0032](0032-auto-mode-rules-guard-credentials.md) | Auto-mode rules and path rules guard credential files and connector writes, not a hook |
+| [0033](0033-settings-name-the-one-address.md) | Settings, hooks and rules name `~/.ai-god/repo`, never the place of the clone |
 
 | Out of scope | Reopen when |
 |---|---|

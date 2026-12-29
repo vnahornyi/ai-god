@@ -94,7 +94,9 @@ fresh moved
 run --agent all >/dev/null
 mv "$R" "$R-new"; R="$R-new"; rm -r "$R/skills/worktree"; run --agent all > "$TMP/output"
 expect "after a move every link leads to the new place" test -z "$(find "$H" -type l -exec readlink {} + | grep -v -e "^$R/" -e "^$R\$")"
-expect "and the settings with the former path are named" grep -q "^DRIFT .*settings.json lacks hooks.PreToolUse: .*$R/bin/guard" "$TMP/output"
+expect "the settings need no hand edit: the hooks name the one address" test "$(grep -c "^DRIFT .*lacks" "$TMP/output")" -eq 0
+expect "and their guard is found at the new place" test -f "$H/.ai-god/repo/bin/guard"
+expect "no written file names the place of a checkout" test -z "$(grep -l -e "$R/" -e "${R%-new}/" "$R/local/claude/settings.json" "$H/.codex/rules/ai-god-push.rules")"
 
 fresh address
 ADDRESS="$H/.ai-god/repo"

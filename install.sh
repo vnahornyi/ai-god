@@ -212,11 +212,11 @@ link_project_skills_flat() {
 # A real settings.json is set aside by the link below, and then its rules stop working. Its difference from the file
 # that replaces it is printed first, in the preview and in the install, so the developer sees what is moved.
 settings_diff() {
-  local dst="$1" own="$2" base="$3" out
+  local dst="$1" own="$2" base="$3" out from="$2"
   [ "$MODE" = check ] && return 0
   [ -f "$dst" ] && [ ! -L "$dst" ] || return 0
-  if [ -f "$own" ]; then out="$(diff -u "$dst" "$own" || true)"
-  else out="$(diff -u "$dst" <(sed "s#@AI_GOD_REPO@#$REPO#g" "$base") || true)"; fi
+  [ -f "$from" ] || from="$base"
+  out="$(diff -u "$dst" "$from" || true)"
   [ -n "$out" ] || return 0
   echo "diff    $dst -> $own (the first is set aside):"
   printf '%s\n' "$out"
@@ -235,16 +235,16 @@ settings_set_aside() {
   done
 }
 
-# ~/.claude/settings.json is the overlay's full file (base policy + personal keys such as autoMode,
-# which Claude Code reads only from user settings). First install copies the public base, with
-# @AI_GOD_REPO@ replaced by this checkout's absolute path.
+# ~/.claude/settings.json is the overlay's full file (base policy + personal keys such as autoMode.environment,
+# which Claude Code reads only from user settings). First install copies the public base as it is: it names the
+# checkout by its one address, so nothing in it is written for this machine.
 install_claude_settings() {
   local base="$REPO/adapters/claude/settings.base.json" own="$OVERLAY/claude/settings.json"
   if [ ! -f "$own" ]; then
     case "$MODE" in
       check) echo "DRIFT   $own missing (install copies $base)"; drift=1; return 0 ;;
       dry-run) echo "create  $own from $base" ;;
-      *) mkdir -p "$(dirname "$own")"; sed "s#@AI_GOD_REPO@#$REPO#g" "$base" > "$own"; echo "created $own from $base" ;;
+      *) mkdir -p "$(dirname "$own")"; cp "$base" "$own"; echo "created $own from $base" ;;
     esac
   fi
   settings_diff "$CLAUDE_DIR/settings.json" "$own" "$base"
@@ -316,13 +316,13 @@ install_codex() {
   install_codex_push_rule
 }
 
-# The push allow rule needs this checkout's absolute path, so it is written, not linked.
+# The push allow rule needs an absolute path, so it is written, not linked. It names the one address, not the checkout.
 install_codex_push_rule() {
   local file="$CODEX_DIR/rules/ai-god-push.rules" want
   want="$(cat <<EOF
-# Written by $REPO/install.sh — the absolute-path form of the push-ai-god allow rule in ai-god.rules.
+# Written by install.sh — the absolute-path form of the push-ai-god allow rule in ai-god.rules.
 prefix_rule(
-    pattern = ["$REPO/bin/push-ai-god"],
+    pattern = ["$ADDRESS/bin/push-ai-god"],
     decision = "allow",
     justification = "AGENTS.md Git rule 7: ai-god commits approved in chat are pushed by the agent.",
 )

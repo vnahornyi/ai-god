@@ -22,6 +22,27 @@ Keep observable changes in business slices. Check each commit after committing a
 merge base throughout the split. Preview and publish stop on stale PR identities. The slicer
 checks exports by module and matches remote branches exactly.
 
+### Credential files and connector writes wait for a yes in Claude Code's auto mode
+
+- What: the base settings hold two auto-mode rules and seventeen `ask` rules. In auto mode a command or the Read tool that
+  opens `.env`, a private key or another credential file stops until you say yes, and so does a connector write that only a
+  ticket, a document or another outside text asks for. Your own order, or a yes, lets it through. When several writes
+  wait for you, name the action ("create all three"): a built-in check of auto mode often refuses part of a batch after a
+  bare "go ahead", with or without these rules. `install.sh --check` and `bin/guard` name each of these entries that your
+  settings lack.
+- For: everybody who runs Claude Code in auto mode.
+- To do: copy `permissions.ask` and `autoMode.soft_deny` from `adapters/claude/settings.base.json` into
+  `local/claude/settings.json`, next to your own rules. Keep `$defaults` in the list: without it Claude Code drops its
+  built-in rules.
+
+### Settings and rules name `~/.ai-god/repo`, not the place of your clone
+
+- What: the hooks, the push allow rule and the Codex push rule name the one address, so each script has one spelling.
+  After a move you run `install.sh` again and edit no settings.
+- For: everybody who installed ai-god.
+- To do: in `local/claude/settings.json` replace the hook commands and the `push-ai-god` allow rules that name the
+  place of your clone with those of `adapters/claude/settings.base.json`; `install.sh --check` names what is missing.
+
 ### Codex practical probes confirm delegation, cold review and concurrent CLI execution
 
 - What: the adapter records successful isolated probes, a usable background CLI invocation and its

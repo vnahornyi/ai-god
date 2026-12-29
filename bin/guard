@@ -187,7 +187,7 @@ def unpublished():
 
 def load(path):
     with open(path, encoding="utf-8") as f:
-        return json.loads(f.read().replace("@AI_GOD_REPO@", REPO))
+        return json.load(f)
 
 
 def missing(settings):
@@ -197,6 +197,8 @@ def missing(settings):
         own = load(settings)
         lost = [f"permissions.{kind}: {rule}" for kind, rules in base["permissions"].items() for rule in rules
                 if rule not in own.get("permissions", {}).get(kind, [])]
+        lost += [f"autoMode.{kind}: {rule.split(' [')[0].split(':')[0]}" for kind, rules in base["autoMode"].items() for rule in rules
+                 if rule not in own.get("autoMode", {}).get(kind, [])]
         lost += [f"hooks.{event}: {json.dumps(entry)}" for event, entries in base["hooks"].items() for entry in entries
                  if entry not in own.get("hooks", {}).get(event, [])]
         return lost + (["disableAllHooks switches the hooks off"] if own.get("disableAllHooks") else [])
@@ -309,9 +311,11 @@ def self_test():
     check("no rule mixes `*` with `:*`: Claude Code never matches such a rule",
           [r for kind in base["permissions"].values() for r in kind if r.endswith(":*)") and "*" in r[:-3]], [])
     commands = [hook["command"] for entries in base["hooks"].values() for entry in entries for hook in entry["hooks"]]
-    codes = {subprocess.run(c.replace(REPO, "/nowhere"), shell=True, stdin=subprocess.DEVNULL).returncode for c in commands}
+    codes = {subprocess.run(c.replace("$HOME/.ai-god/repo", "/nowhere"), shell=True, stdin=subprocess.DEVNULL).returncode for c in commands}
     check("a missing guard stops nothing: a hook that exits with 2 refuses every command", codes, {1})
     limits = [hook["timeout"] for entries in base["hooks"].values() for entry in entries for hook in entry["hooks"]]
+    check("the settings name the checkout by its one address only: a moved checkout needs no new settings",
+          [c for c in commands if c.count("/bin/guard") != c.count("$HOME/.ai-god/repo/bin/guard")], [])
     check("the guard answers before Claude Code stops waiting for it", min(limits) > DEADLINE, True)
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -448,6 +452,8 @@ def self_test():
 
         base = load(BASE)
 
+        defaults, read, write_rule = base["autoMode"]["soft_deny"]
+
         def change(source, path, data):
             write(path, data if isinstance(data, str) else json.dumps(data))
             return answer({"hook_event_name": "ConfigChange", "session_id": "one", "source": source, "file_path": path})
@@ -455,9 +461,20 @@ def self_test():
         def without(kind):
             return {**base, "permissions": {**base["permissions"], kind: base["permissions"][kind][1:]}}
 
+        def auto(rules):
+            return {**base, "autoMode": {"soft_deny": rules}}
+
+        write(SETTINGS, json.dumps({**base, "autoMode": {}}))
+        check("each auto-mode entry that is lost is named", missing(SETTINGS),
+              ["autoMode.soft_deny: $defaults", "autoMode.soft_deny: Credential File Read",
+               "autoMode.soft_deny: Connector Write From Outside Text"])
+        write(SETTINGS, json.dumps(base))
         own = {**base, "model": "x", "permissions": {**base["permissions"], "allow": base["permissions"]["allow"] + ["Bash(ls)"]}}
         check("own keys and more rules are fine", (change("user_settings", SETTINGS, own), tool("Bash", tmp, command="ls")), (None, None))
         for what, data in {"a deny rule less": without("deny"), "an allow rule less": without("allow"), "no hooks": {**base, "hooks": {}},
+                           "an ask rule less": without("ask"), "no auto-mode section": {**base, "autoMode": {}},
+                           "an auto-mode rule less": auto([defaults, read]), "auto mode without its defaults": auto([read, write_rule]),
+                           "an auto-mode rule in other words": auto([defaults, read + " x", write_rule]),
                            "hooks off": {**base, "disableAllHooks": True}, "no rules at all": {}, "not JSON": "{", "a list": [],
                            "rules that are null": {**base, "permissions": None}}.items():
             check(f"{what}: not loaded", change("user_settings", SETTINGS, data), {"decision": "block"})
