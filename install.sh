@@ -235,7 +235,7 @@ settings_set_aside() {
   done
 }
 
-# ~/.claude/settings.json is the overlay's full file (base policy + personal keys such as autoMode,
+# ~/.claude/settings.json is the overlay's full file (base policy + personal keys such as autoMode.environment,
 # which Claude Code reads only from user settings). First install copies the public base as it is: it names the
 # checkout by its one address, so nothing in it is written for this machine.
 install_claude_settings() {

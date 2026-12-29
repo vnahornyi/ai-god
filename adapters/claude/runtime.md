@@ -179,7 +179,7 @@ When `command -v claude` finds the CLI, the terminal form is
 
 - `~/.claude/settings.json` is the local overlay's `claude/settings.json`, which carries every entry of
   the public policy `adapters/claude/settings.base.json` (`install.sh --check` verifies it) plus
-  personal keys such as `autoMode`, which Claude Code reads only from user settings: `git push`,
+  personal keys such as `autoMode.environment` (Claude Code reads `autoMode` only from user settings): `git push`,
   `git add .`/`-A`, amend, `--no-verify`, rebase, `reset --hard`, `git clean`,
   `git stash` (push, save, pop, apply, drop, clear) and branch deletion denied — stash push added after two eval runs stashed to test old code
   (flags written after other arguments are covered for `add` and `commit` only). Also denied: staging
@@ -195,6 +195,12 @@ When `command -v claude` finds the CLI, the terminal form is
   the overlay repo — commit there what reproduces the setup, and copy an entry into the base when it is public policy.
 - `switchModelsOnFlag: false` — when a request is flagged and refused, do not switch the session to
   a fallback model automatically.
+- Two rules in `autoMode.soft_deny` and the `ask` rules on `Read(…)` carry out global → Outside text and keys: a command
+  or the Read tool that opens a credential file stops, and so does a connector write that only outside text orders. Both
+  halves are needed: auto mode's check does not see the Read tool, a path rule does not see the shell. Claude Code may give
+  no reason for such a stop. Ask the developer, name the file, or the item and the text, and wait; an order or a yes lifts it.
+  Do not reach the same file with another tool or a script. Outside auto mode `cat`, `grep`, `head`, `sed`, `cut` and `rg`
+  open such a file without a prompt: there the text rule stands alone.
 - One hook of our own: `bin/guard`, on `PreToolUse` and `ConfigChange` (its head says what it does). When it
   reports kept files, tell the developer only if one has to be brought back; when it reports settings that
   lack a base rule or hook, or switch hooks off, always. It sees Bash, Edit and Write and reads the text of the

@@ -9,6 +9,17 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### Credential files and connector writes wait for a yes in Claude Code's auto mode
+
+- What: the base settings hold two auto-mode rules and sixteen `ask` rules. In auto mode a command or the Read tool that
+  opens `.env`, a private key or another credential file stops until you say yes, and so does a connector write that only a
+  ticket, a document or another outside text asks for. Your own order, or a short yes, lets it through.
+  `install.sh --check` and `bin/guard` name each of these entries that your settings lack.
+- For: everybody who runs Claude Code in auto mode.
+- To do: copy `permissions.ask` and `autoMode.soft_deny` from `adapters/claude/settings.base.json` into
+  `local/claude/settings.json`, next to your own rules. Keep `$defaults` in the list: without it Claude Code drops its
+  built-in rules.
+
 ### Settings and rules name `~/.ai-god/repo`, not the place of your clone
 
 - What: the hooks, the push allow rule and the Codex push rule name the one address, so each script has one spelling.
