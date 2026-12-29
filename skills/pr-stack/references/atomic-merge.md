@@ -40,6 +40,16 @@ readers and writers are gone and required data has been migrated. This also appl
    squash and reports a linear stack. If GitHub requires a rebase, stop for the developer.
    After any rewrite, reconcile the manifest with freshly verified tips and repeat the migration,
    review and CI checks. Never substitute new SHAs by hand or force-push.
+4. Check every PR with `gh pr view <number> --json autoMergeRequest` in the target repository.
+   Require an explicit null for each. An existing [auto-merge request](https://docs.github.com/en/pull-requests/reference/stacked-pull-requests#auto-merge)
+   can land a prefix or race the manual merge. Stop if any request exists or cannot be verified.
+   Flag this risk as soon as the stack is published, before marking drafts ready.
+5. Inspect the branch protection and rulesets applying to the trunk. If a
+   [merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)
+   applies, confirm its configured merge method is squash. The CLI flag alone cannot establish
+   the queue method. Stop if queue applicability or method is unknown, conflicting or incompatible.
+   Report the blocker to the developer. Never change settings, disable auto-merge or bypass rules.
+   Recheck all conditions after the developer resolves a blocker.
 
 Only then give the developer this command, from the verified top branch in an interactive terminal:
 
