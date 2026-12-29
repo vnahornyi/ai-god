@@ -783,6 +783,50 @@ def remote_tips(url, branches, cwd):
     return tips
 
 
+def open_local_pr(repo, branch, cwd):
+    rows = gh_json(["pr", "list", "--repo", repo, "--head", branch, "--state", "open",
+                    "--json", "number,baseRefName,isCrossRepository"], repo, cwd)
+    if not isinstance(rows, list):
+        raise Fail(f"{branch}: expected a list of open PRs")
+    found = []
+    for pr in rows:
+        if not isinstance(pr, dict) or type(pr.get("isCrossRepository")) is not bool:
+            raise Fail(f"{branch}: cannot determine the PR's repository")
+        if pr["isCrossRepository"]:
+            continue
+        if (type(pr.get("number")) is not int or pr["number"] <= 0
+                or not isinstance(pr.get("baseRefName"), str) or not pr["baseRefName"]):
+            raise Fail(f"{branch}: missing PR number or base branch")
+        found.append(pr)
+    if len(found) > 1:
+        numbers = ", ".join(f"#{pr['number']}" for pr in found)
+        raise Fail(f"{branch} has {len(found)} open PRs ({numbers}). Nothing was changed.")
+    return found[0] if found else None
+
+
+def checked_stack(repo, number, branch, base, cwd):
+    """Use the same response for PR identity and stack membership."""
+    pr = gh_json(["api", f"repos/{repo}/pulls/{number}"], repo, cwd)
+
+    def matches(side, ref):
+        if not isinstance(side, dict) or side.get("ref") != ref:
+            return False
+        project = side.get("repo")
+        name = project.get("full_name") if isinstance(project, dict) else None
+        return isinstance(name, str) and name.casefold() == repo.casefold()
+
+    if (not isinstance(pr, dict) or type(pr.get("number")) is not int or pr["number"] != number
+            or pr.get("state") != "open" or not matches(pr.get("head"), branch)
+            or not matches(pr.get("base"), base)):
+        raise Fail(f"Cannot confirm open PR #{number} from {branch} into {base} in {repo}. Check the manifest.")
+    stack = pr.get("stack")
+    if stack is None:
+        return {}
+    if not isinstance(stack, dict) or any(type(stack.get(k)) is not int for k in ("number", "size", "position")):
+        raise Fail(f"Invalid stack metadata for PR #{number}")
+    return stack
+
+
 def run_publish(args, cwd):
     manifest, errors = read_manifest(args.manifest, texts=True)
     if errors:
@@ -829,12 +873,11 @@ def run_publish(args, cwd):
     if errors:
         return errors
 
-    def step(label, argv, run_cwd=root, readonly=False):
-        if not readonly:
-            print(f"$ {' '.join(argv)}" if args.dry_run else f"- {label}")
-        if args.dry_run and not readonly:
+    def step(label, argv):
+        print(f"$ {' '.join(argv)}" if args.dry_run else f"- {label}")
+        if args.dry_run:
             return ""
-        p = subprocess.run(argv, cwd=run_cwd, env=gh_env(repo), capture_output=True, text=True)
+        p = subprocess.run(argv, cwd=root, env=gh_env(repo), capture_output=True, text=True)
         if p.returncode:
             raise Fail(f"{label} failed: {(p.stderr or p.stdout).strip()}")
         return p.stdout
@@ -847,31 +890,22 @@ def run_publish(args, cwd):
             if "pr" in s:
                 number = s["pr"]
                 fields = "number,state,headRefName,baseRefName,isCrossRepository"
-                recorded = json.loads(step(f"check recorded PR #{number}", [
-                    gh, "pr", "view", str(number), "--repo", repo, "--json", fields], readonly=True))
-                if (recorded.get("number") != number or recorded.get("state") != "OPEN"
+                recorded = gh_json(["pr", "view", str(number), "--repo", repo, "--json", fields], repo, root)
+                if (not isinstance(recorded, dict) or recorded.get("number") != number or recorded.get("state") != "OPEN"
                         or recorded.get("isCrossRepository") is not False
                         or recorded.get("headRefName") != s["branch"]):
-                    return [f"PR #{number} ({recorded.get('state', 'unknown')}): expected an open PR from "
+                    return [f"PR #{number}: expected an open PR from "
                             f"{s['branch']} into {below} in {repo}. Reconcile the manifest. Nothing was changed."]
                 if recorded.get("baseRefName") != below:
                     return [f"PR #{number} targets {recorded.get('baseRefName')}, expected {below}. Nothing was changed. "
                             f"For an intentional insertion, unstack first, publish the approved new base branch "
                             f"and retarget this PR before retrying preview."]
-            listed = step(f"find an open PR for {s['branch']}", [gh, "pr", "list", "--repo", repo, "--head",
-                          s["branch"], "--state", "open", "--json", "number,baseRefName,isCrossRepository"],
-                          readonly=True)
-            found = [pr for pr in json.loads(listed or "[]") if not pr.get("isCrossRepository")]
-            if len(found) > 1:
-                return [f"{s['branch']} has {len(found)} open PRs ({', '.join('#%s' % pr['number'] for pr in found)}); "
-                        f"close the ones that are not this stack's. Nothing was changed."]
-            open_prs[s["branch"]] = pr = found[0] if found else None
+            open_prs[s["branch"]] = pr = open_local_pr(repo, s["branch"], root)
             if "pr" in s and (not pr or pr["number"] != s["pr"] or pr.get("baseRefName") != below):
                 return [f"{s['branch']}: cannot confirm recorded PR #{s['pr']}. Nothing was changed."]
             if not pr:
                 continue
-            stack = json.loads(step(f"check PR #{pr['number']}", [gh, "api", f"repos/{repo}/pulls/{pr['number']}"],
-                                    readonly=True)).get("stack") or {}
+            stack = checked_stack(repo, pr["number"], s["branch"], pr["baseRefName"], root)
             if stack:
                 members[(stack["number"], stack["size"])].append(f"#{pr['number']}")
             if stack and pr.get("baseRefName") != below:
@@ -901,9 +935,11 @@ def run_publish(args, cwd):
         def read_stacks(numbers):
             found, problems = set(), []
             for position, number in enumerate(numbers, 1):
-                got = json.loads(step(f"check PR #{number}", [gh, "api", f"repos/{repo}/pulls/{number}"],
-                                      readonly=True))
-                stack = got.get("stack") or {}
+                below = base if position == 1 else slices[position - 2]["branch"]
+                branch = slices[position - 1]["branch"]
+                # Preview only prints the base edit, so GitHub still reports the original base.
+                expected_base = open_prs[branch]["baseRefName"] if args.dry_run else below
+                stack = checked_stack(repo, int(number), branch, expected_base, root)
                 found.add(stack.get("number"))
                 if stack.get("position") != position:
                     problems.append(f"PR #{number} is at stack position {stack.get('position')}, "
@@ -1528,7 +1564,7 @@ if a[:2] == ["pr", "list"]:
     base = [l.split("--base ")[1].split()[0] for l in creates if f"--head {{b}} " in l + " "]
     fork = [{{"number": 900, "state": "OPEN", "isDraft": False, "baseRefName": "main", "isCrossRepository": True}}]
     if os.environ.get("FAKE_REUSED"): fork.append({{"number": 50, "state": "MERGED", "isDraft": False, "baseRefName": "main"}})
-    print(json.dumps(fork + ([{{"number": found[0], "state": "OPEN", "isDraft": True, "baseRefName": base[0]}}] if found else [])))
+    print(json.dumps(fork + ([{{"number": found[0], "state": "OPEN", "isDraft": True, "isCrossRepository": False, "baseRefName": base[0]}}] if found else [])))
 elif a[:2] == ["pr", "edit"] and os.environ.get("FAKE_PUSH"):
     subprocess.run(["git", "update-ref", "refs/heads/S-1-a", os.environ["FAKE_PUSH"]], cwd={remote!r}, check=True)
 elif a[:2] == ["pr", "view"]:
@@ -1543,7 +1579,12 @@ elif a[:2] == ["pr", "checks"] and os.environ.get("FAKE_NO_CHECKS"): sys.exit("n
 elif a[:2] == ["pr", "checks"]:
     print(json.dumps([{{"name": "tsc", "bucket": "pass"}}, {{"name": "lint", "bucket": "fail" if a[2] == "102" else "pass"}}]))
 elif a[:1] == ["api"]:
-    n = int(a[1].rsplit("/", 1)[-1]); print(json.dumps({{"stack": {{"number": 7, "position": n - 100, "size": int(os.environ.get("FAKE_SIZE", "2"))}}}}))
+    n = int(a[1].rsplit("/", 1)[-1])
+    row = creates[n - 101].split()
+    def side(flag):
+        return {{"ref": row[row.index(flag) + 1], "repo": {{"full_name": "o/r"}}}}
+    print(json.dumps({{"number": n, "state": "open", "head": side("--head"), "base": side("--base"),
+                      "stack": {{"number": 7, "position": n - 100, "size": int(os.environ.get("FAKE_SIZE", "2"))}}}}))
 """)
     os.chmod(fake, 0o755)
     bodies = []
