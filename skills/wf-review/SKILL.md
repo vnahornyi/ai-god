@@ -98,6 +98,9 @@ keeps one and says so.
 
 ## After the review
 
+In a background run (`wf-implement` → `references/background.md`) the orchestrating session makes the decisions this
+section leaves to the developer, and goes on to the fixes without waiting.
+
 Findings and Reader questions go to the developer in the conversation. Fix nothing until they decide; accepted findings are
 fixed directly (no fixes plan), exactly as the review decided them (`ai-workflow` → model policy →
 Review → fix routing). The orchestrating

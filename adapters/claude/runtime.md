@@ -14,7 +14,7 @@ app, as of 2026-10-13: `low · medium · high · extra · max · ultracode`). Re
 | FRONTIER_REASONING | Opus 5.6 · medium | `opus`, `medium` | Planning, architecture decisions, independent review and its fix decisions, escalation questions |
 | FRONTIER_REASONING — high-risk | Opus 5.6 · high | `opus`, `high` | Security, data-loss, architectural or ambiguous review/escalation |
 | STRONG_GENERAL — `interactive` run mode | Sonnet 5.6 · medium | `sonnet`, `medium` | Interactive implementation and fixes. Sonnet 5.5 was the fastest measured implementer (~27 s per eval task, 77/78 — `evals/results/2026-10-14-models.md`); 5.6 is not yet measured |
-| STRONG_GENERAL — `background` run mode (**trial since 2026-10-13**) | Haiku 5.5 · extra | `haiku`, `xhigh` | Planned work the developer does not wait on: ~1.7 min, ≈1/30 of Opus cost per eval task, 75/78. Trial: **one** failed meaningful attempt ends the run; the developer decides whether to rerun on Opus 5.6 medium. No ultracode |
+| STRONG_GENERAL — `background` run mode (**trial since 2026-10-13**) | Haiku 5.5 · extra | `haiku`, `xhigh` | Planned work the developer does not wait on: ~1.7 min, ≈1/30 of Opus cost per eval task, 75/78. Trial: **one** failed meaningful attempt ends the implementer's run; the orchestrating session reruns it on Opus 5.6 medium and says so in the report. No ultracode |
 | FAST_ROUTINE | Haiku 5.5 · low | `haiku`, `low` | Mechanical subagents; inline is usually cheaper |
 
 Alternative for implementation: Opus 5.6 · medium. Sonnet 5 (not 5.5) could not implement from a

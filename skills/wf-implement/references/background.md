@@ -1,8 +1,37 @@
-# Background run — implement without blocking the developer
+# Background run — from plan to pull request without blocking the developer
 
-A plan with `Run mode: background` is implemented while the developer keeps working on something
-else. How to start it and which model runs it: runtime adapter → Run modes. The rules below hold in
-every runtime.
+A task the developer hands over "in the background" (a plan with `Run mode: background`, or their word for this
+task) is taken from planning to a pull request without stopping for them. They push the finished branch and review
+the final PR; everything between is the orchestrating session's work. How to start an implementer and which model
+runs it: runtime adapter → Run modes. The rules below hold in every runtime.
+
+## The whole flow
+
+The orchestrating session runs each step itself and asks nothing in between:
+
+1. **Plan** (`wf-plan`) when the task has none. Its question round and approval are answered from the sources.
+2. **Implement** (`wf-implement`) in the run's worktree and commit each finished step there.
+3. **Review** (`wf-review`): every review the risk tier requires, in cold contexts. The session takes the developer's
+   decision on each finding and Reader question, fixes, and re-reviews by `wf-review` → Fixes and re-review.
+4. **Retro** (`wf-retro`). Its memory records are staged; their yes is asked in the final report and holds nothing up.
+5. **Hand over** the final branch and ask for the push.
+6. **Open the PR** once the developer has pushed: the session writes the title and description and creates it
+   without showing the text first.
+
+## Open points
+
+Nothing on the way waits for the developer: not a stop condition, an undecided business state, a failed attempt or a
+third review round that still ends with a finding.
+
+- Settle it from the task, the documents, the project memory and the existing behaviour, and correct the plan.
+- When they support no answer, take the narrowest option that is easy to reverse.
+- A failed attempt or a trial implementer that stops: escalate by the model policy and continue.
+- Every such choice, assumption and open finding goes into the PR description under **To confirm**, with its
+  `file:line` and what would change the answer.
+
+What the global instructions reserve for the developer stays theirs: the push, comments and replies, connector
+writes, credential files, rewriting history and deleting. A step that needs one is left out, the rest is finished,
+and the PR names it.
 
 ## Isolation
 
@@ -18,22 +47,20 @@ every runtime.
   tests — and leaves simulators, devices, dev servers and the browser to the developer. Work that
   needs them is interactive by definition.
 
-## During the run
+## The implementer's part
+
+A spawned implementer covers step 2 only.
 
 - It follows `wf-implement` in full: stop conditions, business rules, verification, the report.
-- It never waits on a question in the background. A stop condition or an undecided state ends the
-  run with the question in the report; the rest of the work stays as it is.
-- It never escalates on its own. A failed meaningful attempt (one under a trial mapping) ends the run
-  with the failure, the hypothesis tried and the evidence in the report; whether to rerun on a
-  stronger mapping is the developer's decision.
-- It reports once, at the end. The developer's main session gets no progress chatter.
+- It never waits on a question and never escalates on its own. A stop condition, an undecided state or a failed
+  meaningful attempt (one under a trial mapping) ends its run with the question or the evidence in the report; the
+  orchestrating session settles it by Open points and continues.
+- It never commits. The orchestrating session reads the diff and commits in that worktree.
+- It reports once, at the end. The developer gets no progress chatter.
 
 ## Handing back
 
-1. The run's commits live on its branch (a background subagent never commits — its orchestrating session
-   does, in that worktree, after reading the diff); the report shows the branch as a whole.
-2. The developer approves the branch, not each commit.
-3. Bringing the branch into the developer's branch is the developer's call: give the exact
-   `git merge` (or `git cherry-pick`) command; never rebase or reset their branch.
-4. After the merge, the worktree is removed on the developer's yes; the plan stays (`ai-workflow`
-   §4), then review and retro follow as usual.
+1. Show what the branch holds, the verification and the review result, what **To confirm** will say, and the push
+   command. This is the run's one stop.
+2. After the push, create the PR against the base branch and give its link. Merging it is the developer's.
+3. The worktree is removed on the developer's yes, and the plan stays (`ai-workflow` §4).

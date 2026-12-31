@@ -84,6 +84,8 @@ Escalation, de-escalation, review→fix routing and fallbacks: `references/model
   writes only project memory: `implementation-log`, `review-lessons` and `decisions`, and the overlay texts that a
   decision replaces (`wf-retro` → Decisions).
 - Never stage or commit a plan.
+- A background run takes every stage and decision above itself and ends with a PR: `wf-implement` →
+  `references/background.md`.
 
 ## 5. Every change is traceable
 

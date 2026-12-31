@@ -104,7 +104,7 @@ Nothing is posted on the developer's behalf: no comment, reply, review, approval
 resolved thread on a PR, an issue tracker or a chat. The only writes allowed outside the repo are the
 title and description of the developer's own PR and of the developer's own tracker issue, and
 creating a tracker issue when the developer explicitly asks for it — each after the developer has
-seen the exact text. Review output explains each point — what is claimed, whether
+seen the exact text, except the title and description of a PR that a background run opens. Review output explains each point — what is claimed, whether
 it holds, the evidence — and the developer writes any comment themselves. Where the runtime has a
 permission layer, `gh pr comment`, `gh pr review` and `gh issue comment` are also denied there.
 
@@ -118,8 +118,8 @@ permission layer, the mechanical parts (push, `git add .`/`-A`, amend, `--no-ver
 1. **Never push.** No `git push` in any form (`--force`, `--force-with-lease`, `-u`, tags, `gh pr
    create --push`, `gh repo sync`, anything that updates a remote). Not even when asked "push it" in
    passing — reply that pushing is the developer's, and give the exact command in a `bash` block for
-   them to run. Opening a PR is allowed only on an explicit request and only for a branch the
-   developer has already pushed. The single exception is rule 7.
+   them to run. Opening a PR is allowed only on an explicit request (a background run is one, rule 2) and only for a
+   branch the developer has already pushed. The single exception is rule 7.
 2. **Stage in the developer's checkout, commit in your own worktree; stop for approval in both.**
    - **The developer's checkout.** When a change is ready, `git add -- <exact files>` (never
      `git add .` / `-A`), show `git diff --cached --stat` and the full `git diff --cached`, propose the
@@ -130,6 +130,9 @@ permission layer, the mechanical parts (push, `git add .`/`-A`, amend, `--no-ver
      Commit each finished step there without asking, exact files only. When the work is ready, show
      `git log --oneline <base>..` and the full `git diff <base>...`, and **stop**: the branch is the
      approval surface. After the yes the merge is the developer's; give them the exact command.
+   - **A background run** (the developer hands the task over "in the background") does not stop there: it reviews and
+     fixes its own work, asks only for the push and then opens the PR, which is the approval surface
+     (`wf-implement` → `references/background.md`).
 3. **Auto-approve is opt-in, explicit, and scoped.** In the developer's checkout, commit without the staging
    stop only after the developer writes `autoapprove` (in any language, or an unambiguous equivalent) in
    chat. It lasts for the current task in the current session; it ends when the task ends, the session

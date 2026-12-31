@@ -9,6 +9,12 @@ Each change adds its entry under `## Unreleased`: what, for whom, what to do. To
 
 ## Unreleased
 
+### A background run ends with a pull request
+
+For developers who hand a task over "in the background": the session now plans, implements, reviews, decides on the
+findings and fixes without stopping. It asks only for the push, then opens the PR without showing its text first.
+Open points are listed in the PR under **To confirm**.
+
 ### Merge approved stacks atomically
 
 Stop if a merge queue applies or its status is unknown. A queue can split a stack across
